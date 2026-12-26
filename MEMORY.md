@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 19 ("New character: Hoot").
+**Last updated:** Dec 26, 2026, after change log entry 20 ("Character select").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -108,6 +108,12 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
 | 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids he also sees who the boss will hit |
 
+**Choosing a character**
+- The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
+- **In raids there is only one of each character** (the owner agreed after seeing that five Bjorns or Gingers won 45% on Nightmare instead of 21%). `settle` enforces it: whoever joined first keeps theirs, a later copy gets a free character and a message, and gets the first choice back if it frees up. Regular matches and teams allow copies. Bots never copy anyone.
+- Online, a tap counts at once (message `char`), and the host checks it, including the Krampus code.
+- The pictures are drawn by the game itself (`portrait` in `world.js`), so a new character gets one automatically.
+
 **Hoot's Night eyes** (the owner picked him and asked for a great horned owl look in snow colors)
 - It adds a second picking step: `peekPhase` in `ui.js` (host) and `peek` (every device). `phase` is `peek`, and `phaseV` is `pick` for the owl and `watch` for everyone else. Nobody else can change their move by then, so the picks can safely go to every device.
 - His real move reaches `resolve` with `eyes: 1`. If the clock runs out, he drops out, or he's a bot, `peekMove` in the engine picks the best move for him by trying each one on a copy of the match.
@@ -184,12 +190,12 @@ Everything is measured with thousands of simulated matches. **Targets:** a basic
 
 | Raid | Health | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| Krampus, Easy | 43 | 76 | 76 | 76 | 76 | 76 |
-| Krampus, Normal | 44 | 55 | 53 | 53 | 52 | 57 |
-| Krampus, Nightmare | 36 | 26 | 23 | 21 | 17 | 22 |
-| Frostfang, Easy | 44 | 76 | 81 | 83 | 81 | 74 |
-| Frostfang, Normal | 42 | 56 | 53 | 53 | 54 | 51 |
-| Frostfang, Nightmare | 39 | 27 | 21 | 20 | 19 | 20 |
+| Krampus, Easy | 43 | 76 | 76 | 75 | 76 | 76 |
+| Krampus, Normal | 44 | 55 | 53 | 52 | 52 | 56 |
+| Krampus, Nightmare | 36 | 26 | 23 | 20 | 18 | 21 |
+| Frostfang, Easy | 44 | 76 | 82 | 84 | 81 | 75 |
+| Frostfang, Normal | 42 | 56 | 53 | 53 | 53 | 52 |
+| Frostfang, Nightmare | 39 | 28 | 22 | 20 | 20 | 20 |
 
 Every new character shifts these a little, so measure again after adding one.
 
@@ -221,6 +227,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `python3 tools/online_character_select.py` | Three people choosing characters in one room: taken ones, taps at the same time, swaps, rematches |
 | `python3 tools/raid_team_menus.py` | Every way to fill a raid: solo, one phone, online, a 6th person, switching modes |
 | `python3 tools/full_raid.py dragon 1 4 0` | A whole raid: boss, difficulty 0 to 2, unused number, character. Reports errors, announcer overlaps and sounds |
 | `python3 tools/online_*.py` | Three devices in one room, including dropouts. Checks that everyone sees the same result |
@@ -264,6 +271,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 20 | Dec 26 | Character select screen after picking a mode, and one of each character in raids |
 | 19 | Dec 26 | Hoot, a great horned snow owl with Night eyes. Raid bots retuned to keep Nightmare near 21 to 22% |
 | 18 | Dec 26 | Nightmare raids harder: 1 more health for each boss, smarter bots |
 | 17 | Dec 26 | Raids are always a team of 5, one health number per difficulty |

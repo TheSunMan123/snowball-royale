@@ -1,5 +1,5 @@
 s=open('dist.html').read();k="window.__sb={get V(){return V},";assert s.count(k)==1
-s=s.replace('return{gaze:(id,f)=>gaze(by(id),f),SEAT,CH,setHero,','return{tw:()=>[tws.length,scale,freeze,+now.toFixed(2),tws.slice(0,4).map(w=>[w.t,w.d])],dbgcam(p,l){mode="x";goal.p.set(...p);goal.l.set(...l);goal.off=0;view.p.copy(goal.p);view.l.copy(goal.l);view.off=0},gaze:(id,f)=>gaze(by(id),f),SEAT,CH,setHero,',1)
+s=s.replace('return{portrait,gaze:(id,f)=>gaze(by(id),f),SEAT,CH,setHero,','return{tw:()=>[tws.length,scale,freeze,+now.toFixed(2),tws.slice(0,4).map(w=>[w.t,w.d])],dbgcam(p,l){mode="x";goal.p.set(...p);goal.l.set(...l);goal.off=0;view.p.copy(goal.p);view.l.copy(goal.l);view.off=0},portrait,gaze:(id,f)=>gaze(by(id),f),SEAT,CH,setHero,',1)
 s=s.replace('vsrc.start();return','window.VO&&VO.push({n:k,t:performance.now()/1000,d:b.duration,r:window.__sb&&__sb.V?__sb.V.round:0});vsrc.start();return',1)
 s=s.replace('s.connect(g).connect(sg);s.start();return{s,g','s.connect(g).connect(sg);s.start();window.SX&&SX.push([k,+(performance.now()/1000).toFixed(2)]);return{s,g',1)
 assert 'VO.push' in s and 'SX.push' in s
