@@ -355,7 +355,8 @@ function how(){Snd.fx('tap');sheet(`<h2>How to play</h2><p>Everyone picks a move
 const LOG=[
 {v:23,t:'Shard odds',d:'Dec 26',l:[
  ['balance','Krampus shards now drop from 15% of Easy wins, 25% of Normal wins and 75% of Nightmare wins.'],
- ['balance','The next shard is certain within 10 Easy, 6 Normal or 2 Nightmare wins. Shards you already have stay.']]},
+ ['balance','The next shard is certain within 10 Easy, 6 Normal or 2 Nightmare wins. Shards you already have stay.'],
+ ['fix','This change log has more room, and older updates fold up. Tap one to open it.']]},
 {v:22,t:'Krampus shards',d:'Dec 26',l:[
  ['new','Krampus is now earned. Win Krampus raids to find his shards, and six of them unlock him for good.'],
  ['new','Each win can drop a shard: 20% on Easy, 35% on Normal and every time on Nightmare. Chances add up, so bad luck runs out.'],
@@ -453,7 +454,7 @@ const LOG=[
 {v:1,t:'Launch',d:'Dec 25',l:[
  ['new','Snowball fights for up to 8: free for all or teams, online, on one phone, or against bots.']]}];
 const logDot=()=>$('blog').classList.toggle('fresh',P.log!==LOG[0].v);
-function changes(){Snd.fx('tap');P.log=LOG[0].v;keep();logDot();const K={new:'New',balance:'Balance',change:'Change',fix:'Fix'};sheet(`<h2>Change log</h2>${LOG.map((u,i)=>`<section class="upd"><h3><b>${u.t}</b><span>${i?'':'<i>Latest</i>'}${u.d}</span></h3><ul>${u.l.map(([k,x])=>`<li><em class="${k}">${K[k]}</em><span>${x}</span></li>`).join('')}</ul></section>`).join('')}`);$('card').scrollTop=0}
+function changes(){Snd.fx('tap');P.log=LOG[0].v;keep();logDot();const K={new:'New',balance:'Balance',change:'Change',fix:'Fix'};sheet(`<h2>Change log</h2>${LOG.map((u,i)=>`<details class="upd" ${i<2?'open':''}><summary><span><b>${u.t}</b><small>${i?'':'<i>Latest</i>'}${u.d}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>${[...new Set(u.l.map(x=>x[0]))].map(k=>`<em class="${k}">${K[k]}</em><ul>${u.l.filter(x=>x[0]===k).map(x=>`<li>${x[1]}</li>`).join('')}</ul>`).join('')}</details>`).join('')}`);$('card').scrollTop=0}
 $('blog').onclick=changes;logDot();
 $('bhow').onclick=how;$('bset').onclick=settings;$('bmenu').onclick=settings;
 function sizeBox(){const h=$('dock').offsetHeight;W.box((innerWidth>innerHeight?92:112)+(V&&V.boss?innerWidth>innerHeight?innerHeight<480?-34:14:52:0),h?h+(innerWidth>innerHeight?64:76):230)}addEventListener('resize',()=>setTimeout(sizeBox,50));

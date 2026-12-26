@@ -289,7 +289,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
-| 23 | Dec 26 | Shard odds lowered to 15%, 25% and 75% |
+| 23 | Dec 26 | Shard odds lowered to 15%, 25% and 75%. Change log layout fixed: roomier, grouped by kind, older entries fold up |
 | 22 | Dec 26 | Krampus is unlocked with six shards from his raid. The secret code is gone |
 | 21 | Dec 26 | Player accounts, saved matches and a profile page |
 | 20 | Dec 26 | Character select screen after picking a mode, and one of each character in raids |
