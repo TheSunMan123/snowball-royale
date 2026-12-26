@@ -18,6 +18,7 @@ L={
 'bwin':"You did it! Krampus is buried!",'blose':"Krampus wins this one. Shake it off and try again.",'slam':"What a slam! That shook the whole mountain.",
 'p0':"Smooth move! Slid right out of trouble.",'p1':"Good as new! That's a life back.",'p2':"Here comes the charge! Straight through.",'p3':"Sticky fingers! Those snowballs are gone.",'p4':"Special delivery! That present came express.",'p5':"That's not a snowball, that's a boulder!",'p6':"It's a sugar rush! Two at once!",'p7':"Frozen solid! Now that's ice cold.",
 'p8':"Oh no. He's got the naughty list, and you're all on it!",
+'p9':"She was never there! That's a snow decoy.",
 'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
 'pass':"Pass the phone, and no peeking!"}
 have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}

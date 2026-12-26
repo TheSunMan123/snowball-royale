@@ -12,7 +12,10 @@ const POWERS=[
 {k:'double',n:'Sugar rush',s:'Double',d:'Throw two free snowballs at once',aim:1},
 {k:'freeze',n:'Deep freeze',s:'Freeze',d:'A rival loses their next turn',aim:1},
 // Krampus, unlocked with a code. Deliberately overpowered: twice a match, and he starts a round early
-{k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival, even through forts, and heals you. Works twice'}];
+{k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival, even through forts, and heals you. Works twice'},
+{k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'}];
+// characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
+const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:char===8?2:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
@@ -62,7 +65,7 @@ function resolve(m,acts,rnd=Math.random){
  const P=m.players,by=id=>P.find(p=>p.id===id),live=P.filter(p=>p.alive),A={},ev=[],dmg={},from={},shots=[],boss=bossOf(m),dbl=openB(m)?2:1;
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  const hurt=(v,n,b)=>{if(v.boss)n*=dbl;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
- const st=q=>{const a=A[q.id];return a.t==='power'&&q.char===0?'dodge':a.t};
+ const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9)?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
  for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
@@ -91,13 +94,16 @@ function resolve(m,acts,rnd=Math.random){
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
   if(a.t==='pass'){const q=by(a.to);q.ammo=Math.min(RULES.maxAmmo,q.ammo+1);ev.push({e:'pass',by:p.id,to:q.id})}}
- for(const[p,q,g]of shots){const s=st(q);let res='hit',n=g?2:1;
+ for(const[p,q0,g]of shots){let q=q0,by2=p,via;
+  // a throw at the snow bunny's decoy glances off at one of her other rivals
+  if(q0.char===9&&A[q0.id].t==='power'){via=q0.id;q0.grudge[p.id]=(q0.grudge[p.id]||0)+1;const o=live.filter(x=>x!==p&&isFoe(m,q0,x)&&!gone.has(x.id)&&!(x.char===9&&A[x.id].t==='power'));if(!o.length){ev.push({e:'ball',by:p.id,to:via,via,g,res:'decoy',n:0});continue}q=o[Math.floor(rnd()*o.length)];by2=q0}
+  const s=st(q);let res='hit',n=g?2:1;
   if(s==='dodge'){res='dodge';n=0}
   else if(s==='mirror'||q.boss&&m.intent.k==='guard'){res='mirror';n=hurt(p,n,q)}
-  else if(s==='block'){res=g?'smash':'block';n=g?1:0;if(!g)q.blocks++;if(n)hurt(q,n,p)}
-  else n=hurt(q,n,p);
-  q.grudge[p.id]=(q.grudge[p.id]||0)+(res==='mirror'?0:1);
-  ev.push({e:'ball',by:p.id,to:q.id,g,res,n})}
+  else if(s==='block'){res=g?'smash':'block';n=g?1:0;if(!g)q.blocks++;if(n)hurt(q,n,by2)}
+  else n=hurt(q,n,by2);
+  q.grudge[by2.id]=(q.grudge[by2.id]||0)+(res==='mirror'?0:1);
+  ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{})})}
  let heal=0;
  // the boss swings after everyone has thrown, unless that finished him
  if(boss&&boss.alive&&dmg.boss<boss.hp&&!openB(m)&&m.intent.k!=='guard'){const I=m.intent,e={e:'boss',k:I.k,out:[]},n=1+(m.round>=RULES.rage?1:0)+(I.k==='boulder'?1:0);
@@ -140,7 +146,7 @@ function botMove(m,id,rnd=Math.random){
   add({t:'throw',to:q.id},s*2.4/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?3.4:2)/foes.length);
   if(['rush','boulder','double','freeze'].includes(K))add({t:'power',to:q.id},s*(open?K==='freeze'?.1:1.6:.8)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
- if(K==='slide')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='wrath')add({t:'power'},4);
+ if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='wrath')add({t:'power'},4);
  for(const q of mates){add({t:'dig',to:q.id},aimed?.8:m.boss?3.4:2.4);add({t:'pass',to:q.id},p.ammo>1&&q.ammo===0?.7:0)}
  add({t:'load'},(p.ammo===0?3.2:p.ammo<3?1.5:.3)*(aimed?.5:1));
  add({t:'block'},heat*2.1*(p.fort===RULES.fort||m.boss?1:.5));
@@ -148,4 +154,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1));
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={CLUE,BHP,RULES,ITEMS,POWERS,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={CLUE,BHP,RULES,ITEMS,POWERS,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
