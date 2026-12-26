@@ -6,5 +6,5 @@ snd={f[:-4]:b(f) for f in ('battle.mp3','menu.mp3')}; snd.update({'v_'+f[2:-4]:b
 lib=lambda f:'<script>'+open(f).read().replace('</script','<\\/script').replace('//# sourceMappingURL','//')+'\n</script>\n'
 src=lambda f:'<script>\n'+open('src/'+f).read()+'</script>\n'
 s=open('src/index.html').read()
-s=s.replace('/*FONTS*/',fonts).replace('<!--SCRIPTS-->','<script type="application/json" id="snd">'+json.dumps(snd)+'</script>\n<script>const LOOPS={battle:34.285714,menu:29.090909},VLEN='+open('vlen.json').read()+';</script>\n'+lib('node_modules/three/build/three.min.js')+lib('node_modules/peerjs/dist/peerjs.min.js')+src('engine.js')+src('world.js')+src('audio.js')+src('net.js')+src('ui.js'))
+s=s.replace('/*FONTS*/',fonts).replace('<!--SCRIPTS-->','<script type="application/json" id="snd">'+json.dumps(snd)+'</script>\n<script>const LOOPS={battle:34.285714,menu:29.090909},VLEN='+open('vlen.json').read()+';</script>\n'+lib('node_modules/three/build/three.min.js')+lib('node_modules/peerjs/dist/peerjs.min.js')+src('engine.js')+src('world.js')+src('audio.js')+src('net.js')+src('acct.js')+src('ui.js'))
 open('dist.html','w').write(s); print(len(s)//1024,'KB')

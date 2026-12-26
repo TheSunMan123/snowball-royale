@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 20 ("Character select").
+**Last updated:** Dec 26, 2026, after change log entry 21 ("Player accounts").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -54,6 +54,8 @@ Standing wishes, gathered from the whole project:
 | `src/world.js` | The 3D world: arena, characters, animations, camera, effects (three.js 0.149). Exposes `W` |
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
+| `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
+| `db/schema.sql` | The whole Supabase database: tables, rules and the calls the game can make |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -160,9 +162,21 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 ## Online play
 
 - 4-letter room codes. The host's device runs the match and sends results to everyone.
-- Messages travel over free public relays (MQTT: emqx, hivemq, mosquitto, eclipseprojects), several at once, with a direct connection (PeerJS) as a backup. No accounts and no server of our own.
+- Messages travel over free public relays (MQTT: emqx, hivemq, mosquitto, eclipseprojects), several at once, with a direct connection (PeerJS) as a backup. Rooms need no server of our own.
 - Inside Claude it uses Claude's own room feature instead, where friends must be signed in and invited.
 - The host switching apps, dropped connections and rejoining are all handled. Everyone should refresh after an update, because an old page doesn't know new characters or bosses.
+
+## Accounts and saves
+
+- **Where:** a free Supabase project called `snowball-royale` in the owner's account (project id `cozcqoiwwcqwpiudohkf`). Change it with a migration and keep `source/db/schema.sql` matching. Don't touch his other two projects, `cortexhub` and `anki-clash`.
+- **Before the menu** there's a login screen (`gate` in `ui.js`): log in, create an account (in-game name and password, no email), or play as a guest. Guests save nothing.
+- **What's saved:** one row per finished match (mode, raid and difficulty, character, win or loss, hits, knockouts, rounds, time played), plus visits and last seen. The profile page shows the totals. Leaving after round 1 counts as a loss. One phone games aren't saved. A tie counts as a win.
+- **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
+- **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
+- **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
+- Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password.
+- A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
 
@@ -227,6 +241,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
+| `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
 | `python3 tools/online_character_select.py` | Three people choosing characters in one room: taken ones, taps at the same time, swaps, rematches |
 | `python3 tools/raid_team_menus.py` | Every way to fill a raid: solo, one phone, online, a 6th person, switching modes |
 | `python3 tools/full_raid.py dragon 1 4 0` | A whole raid: boss, difficulty 0 to 2, unused number, character. Reports errors, announcer overlaps and sounds |
@@ -271,6 +287,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 21 | Dec 26 | Player accounts, saved matches and a profile page |
 | 20 | Dec 26 | Character select screen after picking a mode, and one of each character in raids |
 | 19 | Dec 26 | Hoot, a great horned snow owl with Night eyes. Raid bots retuned to keep Nightmare near 21 to 22% |
 | 18 | Dec 26 | Nightmare raids harder: 1 more health for each boss, smarter bots |

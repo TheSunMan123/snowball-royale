@@ -3,4 +3,5 @@ s=s.replace('return{portrait,gaze:(id,f)=>gaze(by(id),f),SEAT,CH,setHero,','retu
 s=s.replace('vsrc.start();return','window.VO&&VO.push({n:k,t:performance.now()/1000,d:b.duration,r:window.__sb&&__sb.V?__sb.V.round:0});vsrc.start();return',1)
 s=s.replace('s.connect(g).connect(sg);s.start();return{s,g','s.connect(g).connect(sg);s.start();window.SX&&SX.push([k,+(performance.now()/1000).toFixed(2)]);return{s,g',1)
 assert 'VO.push' in s and 'SX.push' in s
+s=s.replace('<head>','<head><script>if(!window.SB_GATE)window.SB_GUEST=1</script>',1);assert 'SB_GUEST=1' in s
 open('dbg.html','w').write(s.replace(k,"window.__x=c=>eval(c);"+k))
