@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 21 ("Player accounts").
+**Last updated:** Dec 26, 2026, after change log entry 22 ("Krampus shards").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -55,7 +55,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/schema.sql` | The whole Supabase database: tables, rules and the calls the game can make |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`. Already run changes are never edited; add a new numbered file |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -77,7 +77,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 **Player object:** `id, name, char, team, bot, hp, ammo, fort, item, pow, frozen, alive, dug, hits, kos, blocks, taken, paid`. Bosses are a player with `boss: true` and `max`.
 
-**Saved settings** live in the browser under `sbroyale` (name, character, volumes, last mode, unlocked code, last change log seen).
+**Saved settings** live in the browser under `sbroyale` (name, character, volumes, last mode, last change log seen).
 
 ## Game rules
 
@@ -127,7 +127,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Payback (passive):** a snowball for every life he loses, in matches and raids. Not when he's buried.
 - **In 1v1** (exactly two players): the list doesn't heal, and Payback works once, for 1 snowball. His card says so.
 - Payback has a red glowing card on the menu and a red badge in matches. Hover, hold or tap it to read it. It flares when it triggers and dims when it's used up.
-- **Locked behind a code.** Only the code's fingerprint is stored, as `KEY` in `ui.js`. The current code is a temporary one; the owner will pick the real one. To change it: `node -e "console.log(require('crypto').createHash('sha256').update('sbroyale|'+process.argv[1].trim().toUpperCase()).digest('hex'))" NEWCODE`, put the result in `KEY`, and everyone has to unlock him again.
+- **Unlocked with six shards**, saved on the account (see [Accounts and saves](#accounts-and-saves)). The old secret code is gone, because the owner asked for that. Online, the host checks with the database that a player really has him (`prove` in `ui.js`, `sb_ticket` and `sb_owns`).
 - **Krampus as a bot:** in about 1 in 8 regular matches (per match, not per bot; `LURK` in `ui.js`) one bot turns out to be Krampus, and the announcer warns everyone. Never in 1v1 or raids, or when someone already plays him. It started at 1 in 10 and the owner raised it.
 - **Playable Krampus and the raid boss Krampus are different things.** They share a model, not abilities.
 
@@ -168,14 +168,16 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 
 ## Accounts and saves
 
-- **Where:** a free Supabase project called `snowball-royale` in the owner's account (project id `cozcqoiwwcqwpiudohkf`). Change it with a migration and keep `source/db/schema.sql` matching. Don't touch his other two projects, `cortexhub` and `anki-clash`.
+- **Where:** a free Supabase project called `snowball-royale` in the owner's account (project id `cozcqoiwwcqwpiudohkf`). Change it with a migration, and add the same SQL to `source/db/` as the next numbered file. Don't touch his other two projects, `cortexhub` and `anki-clash`.
 - **Before the menu** there's a login screen (`gate` in `ui.js`): log in, create an account (in-game name and password typed twice, no email), or play as a guest. Guests save nothing.
 - **What's saved:** one row per finished match (mode, raid and difficulty, character, win or loss, hits, knockouts, rounds, time played), plus visits and last seen. The profile page shows the totals. Leaving after round 1 counts as a loss. One phone games aren't saved. A tie counts as a win.
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
+- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 20% on Easy, 35% on Normal, 100% on Nightmare, so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 8 Easy or 5 Normal wins. On average that's about 24 Easy, 15 Normal or 6 Nightmare wins to unlock him. The database rolls the dice in `sb_save`; `ODDS` in `ui.js` only shows them. Frostfang drops nothing yet.
+- The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives shards, and a minus number takes them back.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
@@ -243,6 +245,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
 | `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
+| `python3 tools/shards_in_game.py`, `online_krampus_ownership.py` | Shard drops, the unlock, bad luck protection, and that nobody can fake having Krampus online |
 | `python3 tools/online_character_select.py` | Three people choosing characters in one room: taken ones, taps at the same time, swaps, rematches |
 | `python3 tools/raid_team_menus.py` | Every way to fill a raid: solo, one phone, online, a 6th person, switching modes |
 | `python3 tools/full_raid.py dragon 1 4 0` | A whole raid: boss, difficulty 0 to 2, unused number, character. Reports errors, announcer overlaps and sounds |
@@ -269,7 +272,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 ## What's next
 
 **Waiting on the owner**
-- The real Krampus code.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Ideas to come back to (nothing built)**
@@ -287,6 +289,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 22 | Dec 26 | Krampus is unlocked with six shards from his raid. The secret code is gone |
 | 21 | Dec 26 | Player accounts, saved matches and a profile page |
 | 20 | Dec 26 | Character select screen after picking a mode, and one of each character in raids |
 | 19 | Dec 26 | Hoot, a great horned snow owl with Night eyes. Raid bots retuned to keep Nightmare near 21 to 22% |

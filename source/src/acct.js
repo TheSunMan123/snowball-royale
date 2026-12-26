@@ -3,7 +3,7 @@
 const Acct=(()=>{
 const URL0='https://cozcqoiwwcqwpiudohkf.supabase.co',PUB='sb_publishable_X8nKPyPTEZk_vurNqbARfQ_hrF9vszs',base=()=>window.SB_DB||URL0;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
-let user=get('sbroyale_acct',null),wait=get('sbroyale_wait',[]),busy=false,on=()=>{},timer=0;if(!user||!user.token||!user.name)user=null;if(!Array.isArray(wait))wait=[];
+let saved=()=>{};let user=get('sbroyale_acct',null),wait=get('sbroyale_wait',[]),busy=false,on=()=>{},timer=0;if(!user||!user.token||!user.name)user=null;if(!Array.isArray(wait))wait=[];
 async function call(f,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(`${base()}/rest/v1/rpc/${f}`,{method:'POST',headers:{'content-type':'application/json',apikey:PUB},body:JSON.stringify(b),signal:c.signal});if(!r.ok)return{error:'net'};return await r.json()||{error:'net'}}catch(e){return{error:'net'}}finally{clearTimeout(t)}}
 const hash=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('sbroyale-pw|'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const set=u=>{user=u;put('sbroyale_acct',u);if(u)put('sbroyale_had',1);on()};
@@ -14,8 +14,10 @@ async function resume(){if(!user)return;const u=user,r=await call('sb_me',{p_tok
 function record(m){if(!user)return;wait.push({who:user.name,m});wait=wait.slice(-100);put('sbroyale_wait',wait);return flush()}
 async function flush(){clearTimeout(timer);if(busy||!user)return;busy=true;try{for(;;){const u=user,i=u?wait.findIndex(w=>w.who===u.name):-1;if(i<0)break;const w=wait[i],r=await call('sb_save',{p_token:u.token,p_match:w.m});if(user!==u&&(!user||user.name!==u.name))break;
   if(r.error==='login'){set(null);break}if(r.error==='net'||r.error==='slow'){timer=setTimeout(flush,r.error==='net'?20000:300000);break}
-  wait=wait.filter(x=>x!==w);put('sbroyale_wait',wait);if(r.me){user.me=r.me;set(user)}}}finally{busy=false;on()}}
+  wait=wait.filter(x=>x!==w);put('sbroyale_wait',wait);if(r.me){const was=user.me.shards|0;user.me=r.me;set(user);saved(w.m,r,was)}}}finally{busy=false;on()}}
 addEventListener('online',()=>flush());
-return{enter,resume,record,flush,get user(){return user},get waiting(){return user?wait.filter(w=>w.who===user.name).length:0},get had(){return!!get('sbroyale_had',0)},onchange:f=>on=f,
+return{enter,resume,record,flush,get user(){return user},get waiting(){return user?wait.filter(w=>w.who===user.name).length:0},get had(){return!!get('sbroyale_had',0)},onchange:f=>on=f,onsaved:f=>saved=f,
+ // online proof of owning Krampus: the player gets a ticket, the host checks it with the database
+ async ticket(){if(!user)return'';const r=await call('sb_ticket',{p_token:user.token});return r.ticket||''},async owns(t){if(typeof t!=='string'||!t)return false;const r=await call('sb_owns',{p_ticket:t.slice(0,60)});return r.krampus===true},
  out(){const u=user;set(null);if(u)call('sb_logout',{p_token:u.token})},
  async password(o,n){if(!user)return'login';try{const r=await call('sb_password',{p_token:user.token,p_old:await hash(o),p_new:await hash(n)});return r.ok?'':r.error||'net'}catch(e){return'secure'}}}})();
