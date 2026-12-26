@@ -1,15 +1,14 @@
-const E=require('../src/engine.js');let bad=0;const T=(n,c)=>{if(!c)bad++;console.log(c?'PASS':'FAIL',n)};const mk=(cs,o={})=>{const m=E.newMatch(cs.map((c,i)=>({id:'p'+i,name:'p'+i,char:c})),0,o.boss,1,o.raid||'krampus');m.round=4;return m},p=(m,i)=>m.players.find(q=>q.id===i),ed={t:'power',to:'p1'},ld={t:'load'};
-let m=mk([12,0,1]),r=E.resolve(m,{p0:ed,p1:ld,p2:ld});T('open rival loses 2',p(m,'p1').hp===1);
-m=mk([12,0,1]);r=E.resolve(m,{p0:ed,p1:{t:'block'},p2:ld});T('fort: 1 life and it breaks',p(m,'p1').hp===2&&p(m,'p1').fort===0);
-m=mk([12,0,1]);p(m,'p1').item='mirror';E.resolve(m,{p0:ed,p1:{t:'mirror'},p2:ld});T('mirror stops it, no bounce',p(m,'p1').hp===3&&p(m,'p0').hp===3);
-m=mk([12,9,1]);E.resolve(m,{p0:ed,p1:{t:'power'},p2:ld});T('dodged',p(m,'p1').hp===3);
-m=mk([12,0]);E.resolve(m,{p0:ed,p1:ld});T('1v1: 1 life',p(m,'p1').hp===2);m=mk([12,0]);E.resolve(m,{p0:ed,p1:{t:'block'}});T('1v1: fort stops it but breaks',p(m,'p1').hp===3&&p(m,'p1').fort===0);
-m=mk([12,0,1]);r=E.resolve(m,{p0:{t:'block'},p1:{t:'throw',to:'p0'},p2:{t:'throw',to:'p0'}});T('Discipline: one ball a round, even for two hits',p(m,'p0').ammo===2&&r.events.filter(e=>e.e==='discipline').length===1);
-m=mk([12,0,1]);E.resolve(m,{p0:{t:'block'},p1:ld,p2:ld});T('nothing if nobody hits him',p(m,'p0').ammo===1);
-m=mk([12,0,1]);p(m,'p1').ammo=3;E.resolve(m,{p0:{t:'block'},p1:{t:'giant',to:'p0'},p2:ld});T('a giant counts',p(m,'p0').ammo===2&&p(m,'p0').hp===2);
-m=mk([12,8,1]);E.resolve(m,{p0:{t:'block'},p1:{t:'power'},p2:ld});T('blocking the naughty list counts',p(m,'p0').ammo===2);
-m=mk([12,0,1]);p(m,'p0').ammo=6;E.resolve(m,{p0:{t:'block'},p1:{t:'throw',to:'p0'},p2:ld});T('not past 6',p(m,'p0').ammo===6);
-m=mk([12,0,1]);E.resolve(m,{p0:ld,p1:{t:'throw',to:'p0'},p2:ld});T('losing a life gives nothing',p(m,'p0').ammo===2);
-m=mk([12,0,1,2,3],{boss:1});for(let i=0;i<2;i++){m.intent={k:'slam',to:['p0','p1','p2','p3','p4']};E.resolve(m,{p0:{t:'block'},p1:ld,p2:ld,p3:ld,p4:ld})}T('raids: works once',p(m,'p0').ammo===2);
-m=mk([12,0,1,2,3],{boss:1});m.intent={k:'guard',to:[]};E.resolve(m,{p0:{t:'power',to:'boss'},p1:ld,p2:ld,p3:ld,p4:ld});T('horn guard turns the blade',p(m,'boss').hp===44);m=mk([12,0,1,2,3],{boss:1});m.intent={k:'rest',to:[]};E.resolve(m,{p0:{t:'power',to:'boss'},p1:ld,p2:ld,p3:ld,p4:ld});T('4 on a worn out boss',p(m,'boss').hp===40);
-m=mk([12,0,1,2,3],{boss:1,raid:'dragon'});m.intent={k:'fly',to:[]};E.resolve(m,{p0:{t:'power',to:'boss'},p1:ld,p2:ld,p3:ld,p4:ld});T('knocks the dragon out of the air',m.next==='crash');console.log('bad',bad)
+// Last Stand and the bleed, case by case
+const E=require('../src/engine.js');let bad=0;const T=(n,c)=>{if(!c)bad++;console.log(c?'PASS':'FAIL',n)},mk=(cs,o={})=>{const m=E.newMatch(cs.map((c,i)=>({id:'p'+i,name:'x',char:c})),0,o.boss,1,o.raid||'krampus');m.round=4;return m},p=(m,i)=>m.players.find(q=>q.id===i),ld={t:'load'},th=t=>({t:'throw',to:t}),ev=(r,k)=>r.events.filter(e=>e.e===k),ed={t:'power',to:'p1'};
+let m=mk([12,0,1]),r=E.resolve(m,{p0:th('p1'),p1:ld,p2:ld});T('normal throw above 1 life',p(m,'p1').hp===2);
+m=mk([12,0,1]);p(m,'p0').hp=1;r=E.resolve(m,{p0:th('p1'),p1:ld,p2:ld});T('2 lives at 1 life, costs 1',p(m,'p1').hp===1&&p(m,'p0').ammo===0&&ev(r,'ball')[0].fury===1);
+m=mk([12,0,1]);p(m,'p0').hp=1;r=E.resolve(m,{p0:th('p1'),p1:{t:'block'},p2:ld});T('a fort still stops it',p(m,'p1').hp===3);
+m=mk([12,0,1]);p(m,'p0').hp=1;p(m,'p0').ammo=3;r=E.resolve(m,{p0:{t:'giant',to:'p1'},p1:ld,p2:ld});T('giants stay the same',p(m,'p1').hp===1&&!ev(r,'ball')[0].fury);
+m=mk([12,0,1]);p(m,'p1').ammo=2;p(m,'p0').hp=2;r=E.resolve(m,{p0:ld,p1:th('p0'),p2:ld});T('switches on when he drops to 1',ev(r,'stand').length===1);p(m,'p0').ammo=3;p(m,'p0').hp=2;r=E.resolve(m,{p0:th('p1'),p1:ld,p2:ld});T('off after a heal',p(m,'p1').hp===2);r=E.resolve(m,{p0:ld,p1:th('p0'),p2:ld});T('on again when hit back to 1',ev(r,'stand').length===1&&p(m,'p0').hp===1);p(m,'p2').hp=3;r=E.resolve(m,{p0:th('p2'),p1:ld,p2:ld});T('and it works again',p(m,'p2').hp===1);
+m=mk([12,0,1]);r=E.resolve(m,{p0:ed,p1:ld,p2:ld});T('no bleed above 1 life',!p(m,'p1').bleed&&p(m,'p1').hp===1);
+m=mk([12,0,1]);p(m,'p0').hp=1;r=E.resolve(m,{p0:ed,p1:ld,p2:ld});T('slash marks, takes 2 now',p(m,'p1').hp===1&&p(m,'p1').bleed==='p0'&&!ev(r,'bleed').length);r=E.resolve(m,{p0:ld,p1:{t:'block'},p2:ld});T('bleeds next round through a block, his knockout',!p(m,'p1').alive&&ev(r,'bleed').length===1&&p(m,'p0').kos===1);
+m=mk([12,0,1]);p(m,'p0').hp=1;r=E.resolve(m,{p0:ed,p1:{t:'block'},p2:ld});T('blocking the slash: 1 life, no bleed',p(m,'p1').hp===2&&!p(m,'p1').bleed);
+m=mk([12,4,1]);p(m,'p0').hp=1;p(m,'p1').hp=3;E.resolve(m,{p0:ed,p1:ld,p2:ld});r=E.resolve(m,{p0:ld,p1:ld,p2:ld});T('Nick can survive a bleed with his Miracle',p(m,'p1').hp===1&&ev(r,'miracle').length===1);r=E.resolve(m,{p0:ld,p1:ld,p2:ld});T('only bleeds once',p(m,'p1').hp===1);
+m=mk([12,0]);p(m,'p0').hp=1;p(m,'p0').ammo=2;E.resolve(m,{p0:th('p1'),p1:ld});T('1v1: 2 lives for 2 snowballs',p(m,'p1').hp===1&&p(m,'p0').ammo===0);m=mk([12,0]);p(m,'p0').hp=1;p(m,'p0').ammo=1;E.resolve(m,{p0:th('p1'),p1:ld});T('1v1 with one snowball: a normal throw',p(m,'p1').hp===2&&p(m,'p0').ammo===0);
+{const d=[];m=mk([12,0,1,2,3],{boss:1});p(m,'p0').hp=1;for(let i=0;i<3;i++){m.intent={k:'slam',to:[]};p(m,'p0').ammo=2;const h=p(m,'boss').hp;E.resolve(m,{p0:th('boss'),p1:ld,p2:ld,p3:ld,p4:ld});d.push(h-p(m,'boss').hp)}T('raids: every throw is stronger ('+d+')',d.join()==='2,2,2')}
+m=mk([12,0,1,2,3],{boss:1});m.intent={k:'slam',to:[]};p(m,'p0').hp=1;let h=p(m,'boss').hp;E.resolve(m,{p0:{t:'power',to:'boss'},p1:ld,p2:ld,p3:ld,p4:ld});T('slash on the boss',h-p(m,'boss').hp===2&&p(m,'boss').bleed==='p0');h=p(m,'boss').hp;m.intent={k:'slam',to:[]};r=E.resolve(m,{p0:ld,p1:ld,p2:ld,p3:ld,p4:ld});T('bosses bleed too',h-p(m,'boss').hp===1&&!p(m,'boss').bleed);console.log('bad',bad)

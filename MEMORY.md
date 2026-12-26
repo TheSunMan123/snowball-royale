@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 30 ("Bjorn nerf and Ginger nerf").
+**Last updated:** Dec 26, 2026, after change log entry 31 ("Shogun rework").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -111,7 +111,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
 | 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids the whole team sees it (below) |
-| 12 | **Wandering Shogun**, epic | Winter's Edge + **Discipline** | See below |
+| 12 | **Wandering Shogun**, epic | Winter's Edge + **Last Stand** | See below |
 
 **Choosing a character**
 - The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
@@ -147,7 +147,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 **Wandering Shogun** (epic, the owner's idea: a samurai Frostfang froze in ice)
 - **Winter's Edge:** he dashes in and slashes a rival for 2 lives. A fort takes one of them, but breaks. Dodges, mirrors and Krampus's horn guard stop it. It reaches Frostfang in the air. Once per match. In 1v1 it takes 1 life (`EDGE`).
-- **Discipline (passive):** when his fort or mirror stops a hit, he gets a snowball. Once per raid (`CALM`), no limit in matches.
+- **Last Stand (passive, replaced Discipline):** at 1 life his normal throws take 2 lives (`fierce`), and Winter's Edge makes whoever it hits **bleed**: 1 more life at the end of the next round, blocking or not (`p.bleed`, event `bleed`). Giants don't change, because the owner thought an instant kill would be too strong. It depends only on being at 1 life, so it switches off after a heal and back on after the next hit.
+- **It works the same everywhere, bosses included,** because the owner wants it simple. The one exception is 1v1: the stronger throw costs 2 snowballs (without that he won 67%).
 - **Unlocked with six shards from Frostfang's raid**, same odds and rules as Krampus's.
 - The strike is `edge` in `world.js`: blade raised, glint, low stance, dash, then he stops in the open in front of the target with his back turned and the blade out, sheathes, and hops home. Name tags fade while he's away (`edging`). His sword is `a.kat`.
 - `SP` in `ui.js` holds everything the menus need for shard characters, so a new one is mostly one more entry there.
@@ -263,7 +264,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger were as strong as a Legendary in 1v1 (71% and 66%) until their powers cost a snowball there, which the owner chose over making Nick's coal take 2 (that won 81%). A cost of 2 was too much (about 45%). Yuki is now the best free character in 1v1 and Krampus rose to 74%; watch both. Bjorn and Ginger still lead the free characters in raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
 - **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Against each character in 1v1: Krampus 48, Bjorn 64, Ginger 66, Shogun 59, Yuki 60, Rudy 64, Hoot 68, Pip 70, Jingle 72, Frosty 72, Mochi 74. With Krampus in the same match: 49 to 41 (3 players), 41 to 40 (4), 36 to 34 (6), 32 to 29 (8). Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
-- **Wandering Shogun:** 58% in 1v1, 42% (3 players), 31% (4), 19% (6), 14% (8). In raids about level with playable Krampus and above the free characters. At 2 lives in 1v1 he won 72%, and with unlimited Discipline in raids he beat Krampus by 8 points, so both were cut before release.
+- **Wandering Shogun:** 60% in 1v1 (Nick 40, Krampus 33, Yuki 48, Bjorn 53), 46% (3 players), 33% (4), 22% (6), 16% (8). Raids: Krampus 85/73/39, Frostfang 84/67/34, now the best raid character on Nightmare. Limiting him to one strong throw per raid gives 36 and 32, but adds a rule to remember. Making the bleed or a freeze always on won 73 to 75% of 1v1s.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
 ## Testing tools
@@ -286,7 +287,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/one_of_each_legendary.py` | The Legendary rule online and on one phone, and the surprise bot odds |
 | `node tools/sim_shard_raids.js` | Wins and raids needed to unlock each character |
 | `python3 tools/film_nick.py open,fort,dragon,krampus`, `photo_nick.py`, `online_nick.py` | His cutscene, menus and Miracle, and a match online |
-| `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge and Discipline case by case, and his strength |
+| `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge, Last Stand and the bleed case by case, and his strength |
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
 | `python3 tools/shogun_shards_online.py`, `shared_look.py`, `shared_look_one_phone.py` | Shogun ownership, shards and menus, and Night eyes in raids with bots, online and on one phone |
 | `python3 tools/film_shogun_strike.py open,fort,dragon,krampus`, `film_shogun_moves.py` | His strike and other moves, frame by frame |
@@ -325,7 +326,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 **Ideas to come back to (nothing built)**
 - **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
-- **Shogun buff** (offered, not tested): he's fine in 1v1 (61%) and raids, but no better than a free character with 6 or 8 players (18% and 13%). Discipline could give 2 snowballs with 4 or more players. `tools/sim_matchups.js` measures any character against all the others.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
@@ -339,6 +339,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 31 | Dec 26 | Shogun rework: Last Stand replaces Discipline, and his slash can make rivals bleed |
 | 30 | Dec 26 | Bjorn nerf and Ginger nerf: their powers cost 1 snowball in 1v1 |
 | 29 | Dec 26 | Santa and Krampus face-off scene, a loud new roar (`kroar.mp3`), one of each Legendary per match, Krampus takes 7 shards, better shard odds, surprise bots 1 in 8 and 1 in 5. Fixed a crash when opening the profile |
 | 28 | Dec 26 | Nick becomes Saint Nick, a free Legendary with Sleigh Ride and Christmas Miracle, and Krampus's rival |

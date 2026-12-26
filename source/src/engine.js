@@ -21,12 +21,12 @@ const POWERS=[
 // the Wandering Shogun, unlocked with shards from the ice dragon. One rival, one big strike
 {k:'edge',n:'Winter\'s Edge',s:'Edge',d:'Slash a rival for 2 lives. A fort takes one of them, but breaks',aim:1}];
 // always on, for legendary characters only. Playable versions, not raid bosses
-const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be buried, you survive with 1 life'},8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'},12:{k:'discipline',n:'Discipline',d:'Blocking a hit gives you a snowball'}};
+const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be buried, you survive with 1 life'},8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'},12:{k:'stand',n:'Last Stand',d:'At 1 life, your throws take 2 lives and Winter\'s Edge makes your rival bleed'}};
 // with only two players nobody can gang up on Krampus, so his kit is toned down there
 const duel=m=>!m.boss&&m.players.length===2,DUEL={5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
-12:{note:'Winter\'s Edge takes 1 life',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'Blocking a hit gives you a snowball'}};
+12:{note:'Winter\'s Edge takes 1 life, and the stronger throws cost 2 snowballs',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'At 1 life, throws that land take 2 lives and cost 2 snowballs, and Winter\'s Edge makes your rival bleed'}};
 // the same idea for raids
-const RAIDK={4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick'},12:{note:'Discipline works once',pas:'The first time you block a hit, you get a snowball. Works once in raids'}};
+const RAIDK={4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9,11],ORDER=[...FREE.filter(c=>c!==4),12,4,8],BOTC=FREE.filter(c=>c!==4);
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
@@ -113,7 +113,7 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='mirror'||t==='blizzard')p.item=null;
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
- const chill=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
+ const chill=[],cuts=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
  for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;p.ammo-=price(m,p);const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined,...(price(m,p)?{cost:price(m,p)}:{})};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='patch')p.hp=Math.min(RULES.lives,p.hp+1);
@@ -125,7 +125,7 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
   // the hammer: a life and a lost turn. A fort takes the blow instead and is smashed, a mirror just stops it
   // Winter's Edge: two lives. A fort takes one and breaks, a mirror or Krampus' horns just turn the blade
-  if(w==='edge'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){q.fort=0;guard.add(q.id);e.n=EDGE(m)>1?hurt(q,1,p):0}if(e.r==='hit')e.n=hurt(q,EDGE(m),p)}
+  if(w==='edge'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){q.fort=0;guard.add(q.id);e.n=EDGE(m)>1?hurt(q,1,p):0}if(e.r==='hit'){e.n=hurt(q,EDGE(m),p);if(p.hp===1){e.bleed=1;cuts.push([q,p.id])}}}
   if(w==='hammer'){const z=st(q);e.r=z==='dodge'?'dodge':z==='block'?'fort':z==='mirror'?'mirror':'hit';if(e.r==='fort'){q.fort=0;q.blocks++}if(e.r==='mirror')q.blocks++;if(e.r==='hit'){e.n=hurt(q,1,p);chill.push(q)}}}
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
@@ -133,14 +133,14 @@ function resolve(m,acts,rnd=Math.random){
  for(const[p,q0,g]of shots){let q=q0,by2=p,via;
   // a throw at the snow bunny's decoy glances off at one of her other rivals
   if(q0.char===9&&A[q0.id].t==='power'){via=q0.id;q0.grudge[p.id]=(q0.grudge[p.id]||0)+1;const o=live.filter(x=>x!==p&&isFoe(m,q0,x)&&!gone.has(x.id)&&!(x.char===9&&A[x.id].t==='power'));if(!o.length){ev.push({e:'ball',by:p.id,to:via,via,g,res:'decoy',n:0});continue}q=o[Math.floor(rnd()*o.length)];by2=q0}
-  const s=st(q);let res='hit',n=g?2:1;
+  const s=st(q);let res='hit',n=g?2:1,fury=0;
   if(s==='dodge'){res='dodge';n=0}
   else if(air&&q.boss&&!g){res='dodge';n=0}
   else if(s==='mirror'||q.boss&&m.intent.k==='guard'){res='mirror';n=hurt(p,n,q)}
   else if(s==='block'){guard.add(q.id);res=g?'smash':'block';n=g?1:0;if(!g)q.blocks++;if(n)hurt(q,n,by2)}
-  else n=hurt(q,n,by2);
+  else{if(!g&&fierce(m,p)&&(!duel(m)||p.ammo>0)){if(duel(m))p.ammo--;n++;fury=1}n=hurt(q,n,by2)}
   q.grudge[by2.id]=(q.grudge[by2.id]||0)+(res==='mirror'?0:1);
-  ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{})})}
+  ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{}),...(fury?{fury}:{})})}
  let heal=0;
  // the boss swings after everyone has thrown, unless that finished him
  if(boss&&m.raid==='dragon'&&dmg.boss<boss.hp&&!openB(m)){const I=m.intent,e={e:'boss',k:I.k,out:[]},n=1+(m.round>=RULES.rage?1:0),T=live.filter(q=>!q.boss&&!gone.has(q.id)&&dmg[q.id]<q.hp),safe=q=>['block','mirror','dodge'].includes(st(q)),out=(q,r,n)=>e.out.push([q.id,r,n]);
@@ -167,15 +167,15 @@ function resolve(m,acts,rnd=Math.random){
  if(grab.length===1){const p=grab[0];
   if(dmg[p.id])ev.push({e:'drop',id:p.id});
   else{m.gift=false;m.giftWait=2;ev.push({e:'item',id:p.id,k:openGift(p,rnd)})}}
- // Discipline: a snowball when his fort takes a hit, one a round
- const steady=live.filter(p=>PASSIVE[p.char]&&PASSIVE[p.char].k==='discipline'&&!p.boss&&A[p.id].t==='block'&&(guard.has(p.id)||p.blocks>was.get(p.id)||lists.some(x=>isFoe(m,x,p))||ev.some(e=>e.e==='blizzard'&&isFoe(m,by(e.by),p))||ev.some(e=>e.e==='boss'&&e.out.some(o=>o[0]===p.id&&['block','break','smash'].includes(o[1])))));
- const down=[];
+ // a cut from Winter's Edge takes one more life at the end of the round after it
+ for(const q of live)if(q.bleed){const b=by(q.bleed);q.bleed='';if(!gone.has(q.id)){hurt(q,1,b);ev.push({e:'bleed',id:q.id,by:b.id,n:1})}}for(const[q,b]of cuts)q.bleed=b;
+ const down=[],one=new Set(live.filter(p=>p.hp===1).map(p=>p.id));
  for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;if(p.hp<=0&&p.char===4&&!p.boss&&!p.saved&&!duel(m)){if(from[p.id].some(([b])=>b.char===8&&!b.boss))ev.push({e:'grudge',id:p.id});else{p.saved=true;p.hp=1;ev.push({e:'miracle',id:p.id})}}
   from[p.id].forEach(([b,n])=>b.hits+=n);
-  if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}
+  if(p.hp<=0){p.alive=false;p.bleed='';p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}
   // Payback: a snowball for every life he loses, as long as he's still standing
   else if(PASSIVE[p.char]&&PASSIVE[p.char].k==='payback'&&!p.boss&&lost&&!p.paid&&p.ammo<RULES.maxAmmo){const n=duel(m)?1:Math.min(lost,RULES.maxAmmo-p.ammo);if(duel(m))p.paid=true;p.ammo+=n;ev.push({e:'payback',id:p.id,n})}}
- for(const p of steady)if(p.alive&&p.ammo<RULES.maxAmmo&&(p.calm||0)<CALM(m)){p.calm=(p.calm||0)+1;p.ammo++;ev.push({e:'discipline',id:p.id,n:1})}
+ for(const p of live)if(p.alive&&p.hp===1&&!one.has(p.id)&&!p.boss&&PASSIVE[p.char]&&PASSIVE[p.char].k==='stand')ev.push({e:'stand',id:p.id});
  if(heal&&boss.alive)boss.hp=Math.min(boss.max,boss.hp+heal);
  chill.forEach(q=>{if(q.alive)q.frozen=true});
  const late=down.filter(i=>!gone.has(i));if(late.length)ev.push({e:'ko',ids:late});
@@ -188,8 +188,10 @@ function resolve(m,acts,rnd=Math.random){
   else{const c=P.filter(p=>down.includes(p.id)),b=Math.max(...c.map(p=>p.hits));m.winners=c.filter(p=>p.hits===b).map(p=>p.id);m.tie=m.winners.length>1}}
  return{acts:A,events:ev,dmg}}
 // The rivals cancel out: Krampus's list can't touch Nick, and Nick's Miracle can't save him from Krampus. That keeps them level
-// tuned by simulation: one life in 1v1, and Discipline once in raids, where he gets hit far more often
-const COAL=(m,q)=>duel(m)||m.boss||q&&q.char===8?1:2,EDGE=m=>duel(m)?1:2,CALM=m=>m.boss?1:99;
+// tuned by simulation: one life in 1v1. Last Stand is the same everywhere, bosses included, except that its throws cost an extra snowball in 1v1 (the owner wanted it simple)
+const COAL=(m,q)=>duel(m)||m.boss||q&&q.char===8?1:2,EDGE=m=>duel(m)?1:2;
+// Last Stand: the Shogun's plain throws hit harder at 1 life
+const fierce=(m,p)=>!p.boss&&!!PASSIVE[p.char]&&PASSIVE[p.char].k==='stand'&&p.hp===1;
 const usesEyes=(m,p,a)=>!!a&&!!POWERS[p.char]&&POWERS[p.char].k==='eyes'&&(a.t==='power'||!!a.eyes)&&!p.frozen&&powerOk(m,p);
 // the best answer once every other pick is known: try each move on a copy of the match and keep the one that ends best
 function peekMove(m,id,acts,rnd=Math.random){
@@ -245,4 +247,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={fierce,price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
