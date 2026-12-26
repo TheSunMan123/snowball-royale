@@ -10,9 +10,11 @@ const POWERS=[
 {k:'gift',n:'Special delivery',s:'Gift',d:'Open a present on the spot'},
 {k:'boulder',n:'Boulder',s:'Boulder',d:'Throw a free giant snowball',aim:1},
 {k:'double',n:'Sugar rush',s:'Double',d:'Throw two free snowballs at once',aim:1},
-{k:'freeze',n:'Deep freeze',s:'Freeze',d:'A rival loses their next turn',aim:1}];
+{k:'freeze',n:'Deep freeze',s:'Freeze',d:'A rival loses their next turn',aim:1},
+// Krampus, unlocked with a code. Deliberately overpowered: twice a match, and he starts a round early
+{k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival, even through forts, and heals you. Works twice'}];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
-const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
+const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:char===8?2:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
 const BHP=[[3,12,23,32,45,57,66,78],[4,14,23,34,42,46,53,63],[6,13,22,30,38,43,48,56]];
 function newMatch(ps,teams,boss,dif=1){const m={teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
@@ -40,7 +42,7 @@ function startRound(m,rnd=Math.random){
  if(m.boss)plan(m,ev,rnd);
  if(!m.gift&&m.round>1&&--m.giftWait<=0&&rnd()<.7){m.gift=true;ev.push({e:'gift'})}
  return ev}
-const powerOk=(m,p)=>p.pow>0&&m.round>=RULES.power&&!(p.char===1&&p.hp>=RULES.lives);
+const powerOk=(m,p)=>p.pow>0&&m.round>=RULES.power-(p.char===8?1:0)&&!(p.char===1&&p.hp>=RULES.lives);
 function legal(m,p,a){
  if(!p||!p.alive||p.frozen||p.boss||!a)return false;const foe=m.players.find(q=>q.id===a.to);
  switch(a.t){
@@ -68,7 +70,7 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
  const chill=[];
- for(const p of live){const a=A[p.id];if(a.t!=='power')continue;p.pow=0;const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined};ev.push(e);
+ for(const p of live){const a=A[p.id];if(a.t!=='power')continue;p.pow--;const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='patch')p.hp=Math.min(RULES.lives,p.hp+1);
   if(w==='steal'){const n=Math.min(3,q.boss?3:q.ammo,RULES.maxAmmo-p.ammo);if(!q.boss)q.ammo-=n;p.ammo+=n;e.n=n}
@@ -76,6 +78,7 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='boulder')shots.push([p,q,true]);
   if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q);shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
+  if(w==='wrath'){e.out=[];for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else{const g=s==='block'||s==='mirror';e.out.push([x.id,g?'smash':'hit',hurt(x,x.boss?3:g?1:2,p)])}}p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);e.heal=p.hp<RULES.lives?1:0;p.hp+=e.heal}
   if(w==='freeze'){e.ok=st(q)!=='dodge';if(e.ok)chill.push(q)}}
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
@@ -129,7 +132,7 @@ function botMove(m,id,rnd=Math.random){
   add({t:'throw',to:q.id},s*2.4/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?3.4:2)/foes.length);
   if(['rush','boulder','double','freeze'].includes(K))add({t:'power',to:q.id},s*(open?K==='freeze'?.1:1.6:.8)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
- if(K==='slide')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);
+ if(K==='slide')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='wrath')add({t:'power'},4);
  for(const q of mates){add({t:'dig',to:q.id},aimed?.8:m.boss?3.4:2.4);add({t:'pass',to:q.id},p.ammo>1&&q.ammo===0?.7:0)}
  add({t:'load'},(p.ammo===0?3.2:p.ammo<3?1.5:.3)*(aimed?.5:1));
  add({t:'block'},heat*2.1*(p.fort===RULES.fort||m.boss?1:.5));
