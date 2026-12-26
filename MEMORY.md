@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 23 ("Shard odds").
+**Last updated:** Dec 26, 2026, after change log entry 24 ("Earn your shards").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -55,7 +55,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`. Already run changes are never edited; add a new numbered file |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -174,7 +174,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
-- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. Frostfang drops nothing yet.
+- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. Frostfang drops nothing yet. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots (idlers do 0; under 1 in 25 wins by good players are below 3).
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
 - **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives shards, and a minus number takes them back.
@@ -218,6 +218,8 @@ Every new character shifts these a little, so measure again after adding one.
 
 One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for finer steps.
 
+**Yuki in raids (checked Dec 26, no nerf needed):** his freeze adds about 8 damage and skips one boss turn. Timed well he's tied with Bjorn and Ginger: Krampus Normal 59% against 60 and 59, Nightmare 27% against 26 and 25. Without the double damage he drops to last (Nightmare 16%). Rerun with `sim_yuki_raids.js`. Playable Krampus is the strongest raid character, about 10 to 14 points above average.
+
 **Characters in regular matches** (win rate against ordinary bots):
 
 | | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi | Hoot |
@@ -244,6 +246,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `node tools/sim_shards.js`, `sim_yuki_raids.js`, `sim_raid_damage.js` | Raids needed to unlock Krampus, Yuki against other characters, and damage by kind of player |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
 | `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
 | `python3 tools/shards_in_game.py`, `online_krampus_ownership.py` | Shard drops, the unlock, bad luck protection, and that nobody can fake having Krampus online |
@@ -290,6 +293,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 24 | Dec 26 | Shards need at least 3 damage to Krampus in the raid |
 | 23 | Dec 26 | Shard odds lowered to 15%, 25% and 75%. Change log layout fixed: roomier, grouped by kind, older entries fold up |
 | 22 | Dec 26 | Krampus is unlocked with six shards from his raid. The secret code is gone |
 | 21 | Dec 26 | Player accounts, saved matches and a profile page |
