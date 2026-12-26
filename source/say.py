@@ -1,0 +1,28 @@
+import os, sherpa_onnx as so, soundfile as sf, subprocess, re
+D='../kok/kokoro-multi-lang-v1_0/'
+L={
+'welcome':"Welcome to Snowball Royale!",
+'r1':"Alright everyone, pick your target.",
+'first':"And that's the first hit of the match!",
+'ko0':"And that's a knockout!",'ko1':"Buried! See you in the spring.",'ko2':"Oh, that one hurt. They're out!",
+'dko':"A double knockout! Unbelievable!",'tko':"They're all going down at once!",
+'block':"What a block! Nothing gets through.",'giant':"Wow, look at the size of that snowball!",
+'mirror':"Right back at you! What a reflection!",'blizzard':"It's a blizzard! Everybody, take cover!",
+'gift':"A present just landed. Who's feeling brave?",'bump':"They crashed into each other! Nobody gets the present.",
+'cocoa':"Hot cocoa! That's an extra life.",'pile':"Jackpot! That's a whole pile of snowballs.",'getmirror':"An ice mirror. Now that's dangerous.",'getblizzard':"No way. They've got the blizzard!",
+'final2':"Only two left standing. This is it!",'storm':"It's sudden death! The forts are melting, and there's nowhere left to hide.",
+'quiet':"Nobody got hit? Come on, somebody throw something!",
+'win':"Victory! You are the snowball champion!",'lose':"And we have a winner! Better luck next time.",'winner':"And we have a winner! What a match!",'draw':"They took each other out! It's a tie!",
+'boss':"Look out, everyone. Krampus is here!",'tslam':"He's going to slam the ground. Everybody, block!",'trest':"He's out of breath. Hit him now!",'angry':"Now he's angry. Watch yourselves!",'rage':"He's lost it completely! Finish him, fast!",
+'bwin':"You did it! Krampus is buried!",'blose':"Krampus wins this one. Shake it off and try again.",'slam':"What a slam! That shook the whole mountain.",
+'p0':"Smooth move! Slid right out of trouble.",'p1':"Good as new! That's a life back.",'p2':"Here comes the charge! Straight through.",'p3':"Sticky fingers! Those snowballs are gone.",'p4':"Special delivery! That present came express.",'p5':"That's not a snowball, that's a boulder!",'p6':"It's a sugar rush! Two at once!",'p7':"Frozen solid! Now that's ice cold.",
+'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
+'pass':"Pass the phone, and no peeking!"}
+have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}
+print('missing',sorted({w.lower() for x in L.values() for w in re.findall(r"[A-Za-z']+",x)}-have))
+if __name__=='__main__':
+    t=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=so.OfflineTtsKokoroModelConfig(model=D+'model.onnx',voices=D+'voices.bin',tokens=D+'tokens.txt',data_dir=D+'espeak-ng-data',dict_dir=D+'dict',lexicon='../lex-us.txt'),num_threads=2),max_num_sentences=1))
+    for k,x in L.items():
+        if os.path.exists(f'v/{k}.mp3'): continue
+        a=t.generate(x,sid=16,speed=.96); sf.write('x.wav',a.samples,a.sample_rate)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i','x.wav','-af','silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.03,loudnorm=I=-14:TP=-1.5,apad=pad_dur=0.12','-ar','24000','-ac','1','-b:a','72k',f'v/{k}.mp3'],check=True)
