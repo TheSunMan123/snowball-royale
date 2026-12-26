@@ -10,12 +10,12 @@ window.__man=v=>man=v;(function pump(){if(!man)window.__step(40);st(()=>rr(pump)
 with P() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
     g=b.new_page(viewport={'width':w,'height':h}); g.on('pageerror',lambda e:print('ERR',str(e)[:400])); X=lambda c:g.evaluate("c=>__x(c)",c)
-    g.add_init_script(VC+"localStorage.setItem('sbroyale',JSON.stringify({char:%d,rivals:3,name:'Sunny',seen:true,log:99}));"%(8 if scene=='wrath' else 4)); g.goto('file://'+__import__('os').path.abspath('dbg.html')); g.wait_for_timeout(1500)
-    X("lurker=()=>{seats[2].char=%d}"%(4 if scene=='wrath' else 8)); g.click('.raidb.krampus' if scene=='raid' else '#bsolo'); g.click('#go'); g.wait_for_timeout(300)
+    g.add_init_script(VC+"localStorage.setItem('sbroyale',JSON.stringify({char:%d,rivals:3,name:'Sunny',seen:true,log:99}));"%(8 if scene=='wrath' else 13 if scene.startswith('sammy') else 4)); g.goto('file://'+__import__('os').path.abspath('dbg.html')); g.wait_for_timeout(1500)
+    X("lurker=()=>{seats[2].char=%d}"%(4 if scene=='wrath' else 1 if scene.startswith('sammy') else 8)); g.click('.raidb.krampus' if scene=='raid' else '.raidb.dragon' if scene=='sammyd' else '#bsolo'); g.click('#go'); g.wait_for_timeout(300)
     if scene in('intro','raid'): g.evaluate("__man(true)"); X("$('go').click()"); n=int(sys.argv[5]) if len(sys.argv)>5 else 110
     else:
         g.click('#go'); g.wait_for_function("__sb.phase==='pick'",timeout=120000); g.wait_for_timeout(1500); g.evaluate("__man(true)")
-        X("(()=>{clearTimeout(timer);M.round=4;const id=M.players.map(p=>p.id);M.players.forEach(p=>{p.ammo=2;p.pow=1;p.fort=2});V=clone(M);acts={};id.forEach(i=>acts[i]={t:'load'});acts[id[0]]={t:'power'%s};resolveNow()})()"%('' if scene=='wrath' else ",to:id[2]")); n=int(sys.argv[5]) if len(sys.argv)>5 else 250
+        X("(()=>{clearTimeout(timer);M.round=4;const id=M.players.map(p=>p.id);M.players.forEach(p=>{p.ammo=2;p.pow=1;p.fort=2});V=clone(M);acts={};id.forEach(i=>acts[i]=i==='boss'?{t:'boss'}:{t:'load'});acts[id[0]]={t:'power'%s};resolveNow()})()"%('' if scene=='wrath' else (',to:"boss"' if scene=='sammyd' else ',to:id[2]'))); n=int(sys.argv[5]) if len(sys.argv)>5 else 250
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r','30','-i','-','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-crf','20',out],stdin=subprocess.PIPE)
     for i in range(n): g.evaluate("(async()=>{await __step(16.67);await __step(16.67)})()"); ff.stdin.write(g.screenshot(type='jpeg',quality=90))
     ff.stdin.close(); ff.wait()

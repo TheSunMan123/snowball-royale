@@ -244,6 +244,30 @@ CH.push({n:'Shogun',d:'Wandering Shogun',b:'#2a2b55',hd:'#232145',f(a){const pl=
  // empty scabbard on his hip, the katana in his hand
  a.t.add(mesh(G.cap,bk,[-.6,.34,-.16],[.1,.5,.075],[1.1,0,.12]),mesh(G.t,lc,[-.6,.42,.02],[.06,.06,.05],[.3,0,0]),mesh(G.t,lc,[-.6,.3,-.24],[.06,.06,.05],[.3,0,0]));
  a.kat=katana();a.kat.position.set(0,-.47,.05);a.kat.rotation.x=-.62;a.R.add(a.kat);foot(a,'#efe6ff',1.15);for(const s of[-1,1])a.f.add(mesh(G.b,sd,[s*.24,.035,.1],[.36,.05,.5]),mesh(G.t,lc,[s*.24,.13,.2],[.12,.06,.05],[.5,0,0]))}});
+// Sammy the leopard seal: a sleek spotted body, a long flat snout, a grin with too many teeth, and a jaw that opens
+CH.push({n:'Sammy',d:'Leopard seal',b:'#5f6b80',hd:'#5f6b80',f(a){const g=mat('#5f6b80',{roughness:.42}),dk=mat('#39435a',{roughness:.42}),bl=mat('#dfe5ee',{roughness:.5}),sp=mat('#2a3246',{roughness:.5}),gum=mat('#a8344a',{roughness:.5}),mouth=mat('#4a1022'),w=mat('#fffdf2',{roughness:.3}),nz=mat('#171b27',{roughness:.3}),F=(m,p,q,r)=>mesh(G.f,m,p,typeof q==='number'?[q,q,q]:q,r);
+ // body: pale belly, spots down the flanks and back
+ a.t.add(S(bl,[0,.55,.14],[.43,.5,.405]),S(dk,[0,.72,-.16],[.44,.5,.38]));
+ const spot=(host,x,y,rx,ry,rz,cy,q,sg=1,m=sp)=>{const k=1-(x/rx)**2-((y-cy)/ry)**2;if(k<.04)return;const z=sg*rz*Math.sqrt(k)*.985;host.add(F(m,[x,y,z],[q,q*.8,.016],[-(y-cy)*1.1*sg,Math.atan2(x/rx/rx,z/rz/rz),0]))};
+ for(const[x,y,q]of[[-.4,.78,.05],[-.46,.6,.06],[-.42,.42,.045],[.41,.76,.055],[.47,.55,.05],[.41,.38,.055],[-.34,.92,.04],[.33,.93,.045]])spot(a.t,x,y,.56,.59,.51,.6,q);
+ for(const[x,y,q]of[[-.2,.68,.035],[.22,.62,.03],[-.12,.42,.032],[.14,.36,.035],[-.27,.5,.03],[.05,.75,.026],[.27,.45,.028]])spot(a.t,x,y,.435,.505,.415,.55,q,1,mat('#7d879b',{roughness:.5}));
+ for(const[x,y,q]of[[-.25,.88,.07],[.2,.8,.08],[-.05,.62,.07],[-.33,.62,.06],[.34,.58,.065],[.1,.4,.07],[-.2,.38,.06],[.02,.96,.05]])spot(a.t,x,y,.56,.6,.56,.62,q,-1);
+ // tail: two flukes swept back
+ a.t.add(S(dk,[0,.2,-.5],[.2,.15,.28],[-.35,0,0]));for(const q of[-1,1])a.t.add(S(dk,[q*.17,.12,-.82],[.13,.045,.27],[-.1,q*.5,q*.12]));
+ // flippers instead of mittens: long, with dark claws
+ for(const[m,q]of[[a.L,-1],[a.R,1]]){m.add(S(g,[q*.03,-.2,0],[.13,.27,.15],[0,0,q*.12]),S(dk,[q*.07,-.5,.02],[.15,.27,.075],[0,q*.25,q*.16]));for(let i=-1;i<=1;i++)m.add(mesh(G.k,nz,[q*.1+i*.075,-.72+Math.abs(i)*.03,.045],[.02,.075,.02],[Math.PI,0,i*-.2]))}
+ // head: low and long, the snout pushed forward, heavy brow ridges
+ a.h.add(S(dk,[0,.12,-.08],[.47,.4,.44]),S(g,[0,-.02,.36],[.335,.215,.36]),S(g,[0,-.035,.6],[.25,.15,.18]),S(nz,[0,.055,.735],[.095,.062,.06]));for(const q of[-1,1])a.h.add(S(g,[q*.13,-.07,.62],[.135,.105,.15]),S(nz,[q*.036,.045,.785],[.02,.026,.02]));
+ for(const[x,y,q]of[[-.3,.25,.05],[.28,.3,.055],[-.1,.42,.05],[.1,.38,.04],[.38,.12,.045],[-.39,.1,.05]])spot(a.h,x,y,.475,.41,.4,.1,q);for(const[x,y,q]of[[-.2,.25,.07],[.2,.1,.07],[0,.35,.06],[-.25,.0,.06],[.3,.28,.05]])spot(a.h,x,y,.48,.42,.53,.1,q,-1);
+ for(const[x,z,q]of[[-.2,.42,.026],[.21,.38,.028],[-.09,.32,.022],[.11,.5,.02]])a.h.add(F(sp,[x,-.02+.215*Math.sqrt(Math.max(.05,1-(x/.335)**2-((z-.36)/.36)**2)),z],[q,.012,q]));
+ // whiskers, and a line of teeth that never quite closes
+ for(const q of[-1,1])for(let i=0;i<3;i++)a.h.add(mesh(G.cap,bl,[q*(.31+i*.012),-.085-i*.035,.6-i*.03],[.012,.17,.012],[0,q*.35,q*(1.35+i*.2)]));
+ const row=(host,n,y,z,rx,rz,up,big)=>{for(let i=0;i<n;i++){const t=(i/(n-1)-.5)*2.7,c=Math.abs(Math.abs(t)-.62)<.2,h=c?big:big*.55;host.add(mesh(G.k,w,[Math.sin(t)*rx,y+(up?h*.32:-h*.32),z+Math.cos(t)*rz],[c?.034:.026,h,c?.034:.026],[up?0:Math.PI,0,0]))}};row(a.h,13,-.155,.44,.235,.3,false,.13);a.h.add(S(gum,[0,-.13,.43],[.245,.05,.32]));
+ // the lower jaw swings on its own
+ const j=a.jaw=new T.Group();j.position.set(0,-.17,.08);j.add(S(bl,[0,-.085,.33],[.27,.1,.38]),S(g,[0,-.11,.22],[.3,.11,.33]),S(mouth,[0,-.03,.34],[.235,.045,.33]),S(gum,[0,-.015,.4],[.13,.035,.23]));row(j,11,.0,.36,.215,.31,true,.12);a.h.add(j);j.rotation.x=.1;
+ // narrow amber eyes under a hard brow
+ for(const q of[-1,1])a.eyes.add(S(nz,[q*.225,.165,.315],[.105,.085,.07],[0,q*.45,q*.2]),S(amberM,[q*.232,.162,.36],[.07,.058,.04],[0,q*.45,q*.2]),S(nz,[q*.236,.16,.392],[.017,.048,.02],[0,q*.45,0]),S(white,[q*.215,.19,.396],[.016,.016,.01]));
+ for(const q of[-1,1])a.h.add(mesh(G.cap,dk,[q*.22,.255,.345],[.095,.21,.12],[.25,0,1.57+q*.5]));foot(a,'#39435a',1.15);for(const q of[-1,1])for(let i=-1;i<=1;i++)a.f.add(mesh(G.k,nz,[q*.24+i*.07,.05,.36],[.022,.09,.022],[1.57,0,0]))}});
 // a curved ice blade, pointing along +z from the grip
 function katana(){const g=new T.Group(),wr=mat('#4b2a96'),lc=mat('#e7dcff'),sil=mat('#d9c8ff',{roughness:.22,metalness:.3}),sh=(w,o)=>{const s=new T.Shape();s.moveTo(.1,-w);s.quadraticCurveTo(.75,-w+.02,1.38,.17);s.lineTo(1.3,.2+o);s.quadraticCurveTo(.72,w+.03+o,.1,w+o);s.closePath();return s},ex=(s,d)=>{const e=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:14});e.translate(0,0,-d/2);e.rotateY(-Math.PI/2);return e};
  g.add(mesh(G.cap,wr,[0,0,-.1],[.085,.24,.085],[1.57,0,0]));for(let i=0;i<4;i++)g.add(mesh(G.b,lc,[0,0,-.24+i*.085],[.092,.092,.026],[0,0,.785]));g.add(mesh(G.y,sil,[0,0,.08],[.115,.03,.115],[1.57,0,0]));
@@ -410,7 +434,7 @@ function avatar(ci,seat){
  for(const[m,s]of[[a.L,-1],[a.R,1]]){m.position.set(s*.5,.86,0);m.add(mesh(G.cap,bm,[0,-.2,0],[.24,.24,.24]),S(sm,[0,-.44,0],[.16,.17,.16]));a.t.add(m)}
  a.eyes=new T.Group();a.shut=new T.Group();a.shut.visible=false;
  for(const s of[-1,1]){const x=s*.175;a.eyes.add(S(legO,[x,.07,.445],[.068,.092,.04]),S(white,[x+.024,.105,.482],.024));for(const r of[-.75,.75])a.shut.add(mesh(G.cap,legO,[x,.07,.47],[.04,.1,.04],[0,0,r]));a.eyes.add(mesh(G.cap,mat(ci===1||ci===5||ci===9?'#4a4560':'#3a2430'),[x,.23,.425],[.035,.06,.035],[0,0,1.57+s*.24]))}
- if(ci===8||ci===11||ci===12)a.eyes.clear();if(ci===12)a.shut.position.set(0,-.02,.05);if(ci===11){a.shut.position.set(0,-.03,.085);a.shut.scale.set(1.1,1.25,1)}a.eyes.traverse(o=>o.castShadow=false);a.h.add(a.eyes,a.shut);c.f(a);
+ if(ci===8||ci===11||ci===12||ci===13)a.eyes.clear();if(ci===13)a.shut.position.set(0,.09,-.09);if(ci===12)a.shut.position.set(0,-.02,.05);if(ci===11){a.shut.position.set(0,-.03,.085);a.shut.scale.set(1.1,1.25,1)}a.eyes.traverse(o=>o.castShadow=false);a.h.add(a.eyes,a.shut);c.f(a);
  if(ci!==8)a.t.add(mesh(G.t,sm,[0,1,0],[.36,.36,.5],[1.57,0,0]),mesh(G.cap,sm,[.2,.76,.46],[.17,.22,.1],[-.25,0,.12]),mesh(G.cap,sm,[.02,.8,.48],[.15,.16,.1],[-.2,0,-.25]))}
  a.splat=new T.Group();for(const[x,y,s]of[[0,0,.2],[.17,.1,.12],[-.16,.08,.13],[.05,-.17,.12],[-.1,-.12,.09]])a.splat.add(S(snowM,[x,y,.42],[s,s,.1]));a.splat.visible=false;a.h.add(a.splat);
  a.b.add(a.t,a.h);a.g.add(a.b,a.f);sc.add(a.g);a.b.traverse(o=>{if(o.isMesh)o.userData.m=1});
@@ -424,7 +448,7 @@ function avatar(ci,seat){
  a.ice=mesh(G.b,iceBox,[0,.98,.02],[1.5,2,1.35],[0,.12,0],false);a.ice.add(mesh(G.b,snowM,[0,.51,0],[1.04,.07,1.04],[0,0,0],false));a.ice.visible=false;
  a.warn=new T.Group();a.warn.add(mesh(new T.CircleGeometry(1.05,40),new T.MeshBasicMaterial({color:'#ff1f3a',transparent:true,opacity:.35,depthWrite:false}),[0,0,0],[1,1,1],[0,0,0],false),mesh(new T.RingGeometry(1,1.13,40),new T.MeshBasicMaterial({color:'#ff1f3a',transparent:true,opacity:.95,depthWrite:false}),[0,0,.005],[1,1,1],[0,0,0],false));a.warn.rotation.x=-1.57;a.warn.position.y=.055;a.warn.visible=false;
  a.g.add(a.w,a.am,a.ring,a.aim,a.mound,a.sh,a.ice,a.warn);
- weld(a.L);weld(a.R,true,a.kat?[a.kat]:[]);if(a.kat)weld(a.kat);weld(a.t,true,[a.L,a.R,...stops]);weld(a.h,true,[a.splat,...stops]);if(a.dr){a.splat.scale.setScalar(.001);shellOf(a)}weld(a.f);weld(a.w);a.mound.scale.setScalar(1);weld(a.mound);a.mound.scale.setScalar(.001);a.am.children.forEach(c=>c.add(ink(c.geometry)));
+ weld(a.L);weld(a.R,true,a.kat?[a.kat]:[]);if(a.kat)weld(a.kat);weld(a.t,true,[a.L,a.R,...stops]);weld(a.h,true,[a.splat,...(a.jaw?[a.jaw]:[]),...stops]);if(a.jaw&&!a.dr)weld(a.jaw);if(a.dr){a.splat.scale.setScalar(.001);shellOf(a)}weld(a.f);weld(a.w);a.mound.scale.setScalar(1);weld(a.mound);a.mound.scale.setScalar(.001);a.am.children.forEach(c=>c.add(ink(c.geometry)));
  if(ci===8){a.scy=scythe();a.t.add(a.scy)}
  a.sp={x:0,vx:0,z:0,vz:0,y:0,vy:0};a.look=0;return a}
 // ---- tweens on the game clock
@@ -532,7 +556,7 @@ async function play(res,after,cb){
   if(e.k==='gift'){const g=gift2('#22b573','#ffd24a');tmp.add(g);await tw(.5,t=>g.position.set(P0.x,7*(1-t)+1.2,P0.z+.9*a.s),ez.in);tmp.remove(g);burst(g.position,44,5,.13,['#ffd24a','#fff','#22b573']);shock(g.position.clone(),2.2,'#ffd24a');kick(.12);cb.on('item',{id:e.by,k:e.item});to(a.p,{hop:.5},.18,ez.out).then(()=>to(a.p,{hop:0},.2,ez.in));await wait(.5)}
   if(e.k==='steal'){to(a.p,{turn:lerpA(0,yawTo(P0,v.home)-a.yaw,1),aR:-1.5,aL:-1.5},.2);for(let i=0;i<Math.max(1,e.n);i++){if(e.n){if(v!==boss)setAmmo(v,Math.max(0,v.ammo-1));cb.on('sfx','pick');fly(head(v),head(a),false,.5).then(()=>setAmmo(a,Math.min(6,a.ammo+1)));await wait(.13)}}await wait(.45);to(a.p,{turn:0,aR:0,aL:0},.25);cb.on('stole',e)}
   if(e.k==='rush'){const s=P0.clone(),f=v.home.clone().lerp(s,(1.1*v.s*.8)/Math.max(1.2,s.distanceTo(v.home)));a.run=f;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1),lean:.75},.14);cb.on('sfx','whoosh');await tw(.42,t=>{a.g.position.lerpVectors(s,f,t);if(Math.random()<.7)burst(up(.15),3,2,.12)},ez.in);if(e.ok){to(v,{fort:-.4},.1);kick(.25);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}))}else cb.on('dodge',{to:v.id});await wait(.4);to(a.p,{lean:0,turn:0},.25);await tw(.32,t=>{a.g.position.lerpVectors(f,s,t);a.p.hop=Math.abs(Math.sin(t*9))*.15},ez.io);a.run=null}
-  if(e.k==='edge')return edge(e,cb);if(e.k==='sleigh')return sleighRide(e,cb,pows.filter(x=>x.k==='sleigh').indexOf(e)>0);
+  if(e.k==='frenzy')return frenzy(e,cb);if(e.k==='edge')return edge(e,cb);if(e.k==='sleigh')return sleighRide(e,cb,pows.filter(x=>x.k==='sleigh').indexOf(e)>0);
   if(e.k==='hammer'){const f=v.home.clone().sub(P0).setY(0).normalize(),R0=hammer(),sz=1.12*Math.max(a.s,1),L=1.95*sz,T1=new T.Vector3(v.g.position.x,0,v.g.position.z),big=v.s>1.8,hy=e.r==='fort'?.75:big?2.1+(v.dr?v.drop||0:0):1.15*v.s,gp=P0.clone().setY(1.95*a.s).addScaledVector(f,.15),q0=new T.Quaternion(),ax=new T.Vector3().crossVectors(new T.Vector3(0,1,0),f).normalize();
    // aim points the handle: 0 is straight up, 1.6 is level and coming down on the target
    const q1=new T.Quaternion(),side=v.home.x>P0.x+.3?1:-1,aim=(p,th,roll=0)=>{R0.position.copy(p);R0.quaternion.setFromAxisAngle(f,roll*side).multiply(q1.setFromAxisAngle(ax,th)).multiply(q0.setFromUnitVectors(new T.Vector3(0,0,1),f))};
@@ -549,7 +573,7 @@ async function play(res,after,cb){
    if(e.r==='mirror'){v.sh.visible&&tw(.12,t=>v.sh.scale.setScalar(Math.max(.01,1-t))).then(()=>v.sh.visible=false);burst(c,40,5,.14,['#bff0ff','#fff']);cb.on('block',{to:v.id})}
    if(e.r==='dodge')cb.on('dodge',{to:v.id});
    await wait(.34);const hd=R0.localToWorld(new T.Vector3(0,1.75,0));tmp.remove(R0);burst(hd,60,5.5,.2,['#bdf1ff','#fff','#8fe4ff']);burst(R0.position.clone(),14,3,.12,['#bdf1ff','#c98a5a']);cb.on('sfx','shatter');to(a.p,{turn:0,lean:0,sq:0,aR:0,aL:0},.3);await wait(.45)}};
- const self=pows.filter(e=>e.k==='patch'||e.k==='slide'&&sl.length),aimed=pows.filter(e=>['steal','rush','hammer','edge','sleigh'].includes(e.k)),free=pows.filter(e=>e.k==='boulder'||e.k==='double'),T1=aimed.length+self.length>3?.65:.85;
+ const self=pows.filter(e=>e.k==='patch'||e.k==='slide'&&sl.length),aimed=pows.filter(e=>['steal','rush','hammer','edge','sleigh','frenzy'].includes(e.k)),free=pows.filter(e=>e.k==='boulder'||e.k==='double'),T1=aimed.length+self.length>3?.65:.85;
  for(let i=0;i<self.length;i+=3){const L=self.slice(i,i+3);await cut(L,T1);if(!balls.length&&!blz.length&&!bs&&L.some(e=>e.k==='slide')&&sl.length){slide();await wait(1)}await Promise.all(L.map(run));done(L.map(e=>e.by));await wait(.15)}
  for(const e of aimed){if(e.k==='sleigh')cb.on('cue',[e]);else await cut([e],T1);await run(e);done([e.by]);await wait(.1)}
  // 4. quiet moves: packing, passing, walking to the present or to a buried friend
@@ -628,6 +652,25 @@ async function wrath(e,cb,short,slide){const a=by(e.by),s=a.s,yaw=a.yaw+a.p.turn
  for(const o of cs){if(o.res==='block'||o.res==='nice')continue;if(o.res==='dodge'){cb.on('dodge',{to:o.v.id});continue}const n=e.out.find(x=>x[0]===o.v.id)[2],P=o.v.g.position.clone(),Q=P.clone().addScaledVector(o.d,-.75);tw(.12,t=>o.v.g.position.lerpVectors(P,Q,t),ez.out).then(()=>wait(.25)).then(()=>tw(.35,t=>o.v.g.position.lerpVectors(Q,P,t)));hitFx(o.v,true,()=>cb.on('hit',{id:o.v.id,n,by:a.id}))}
  await wait(.3);scale=1;cs.forEach(o=>{tmp.remove(o.c.g);if(o.c.w){burst(o.c.w.position,14,3.5,.1,['#8a92a8','#ffc62e']);tmp.remove(o.c.w)}});
  if(e.heal){for(let i=0;i<3;i++)wait(i*.1).then(()=>shock(g0,1.8+i*.7,'#ffc62e',true));cb.on('heal',e)}cb.on('cine',{s:'close'});const f0=fire.intensity;tw(.7,t=>{sun.intensity=lerp(.16,s0,t);hemi.intensity=lerp(.09,.6,t);night(1-t);fire.intensity=f0*(1-t)});sty(a,null);to(a.p,{lean:0,aR:0,aL:0,sq:0},.4);await wait(.75);cineK=0}
+// Feeding frenzy: he slips under the ice, a wake races across the snow, and he comes up jaws first. Then again for the next one
+async function frenzy(e,cb){const a=by(e.by),P0=a.home.clone(),s=a.s,ice=['#bfe9ff','#fff','#8fd4f5'],J=a.jaw,j0=J?J.rotation.x:0,jaw=(x,d,f)=>J&&to(J.rotation,{x},d,f);let from=P0.clone();
+ // down he goes: a crouch, a grin, and a dive
+ to(a.p,{turn:lerpA(0,yawTo(P0,by(e.to).home)-a.yaw,1),sq:.2,lean:.12},.2);jaw(.42,.2);await wait(.24);cb.on('sfx','whoosh');to(a.p,{hop:.55,lean:.9,sq:-.12,aR:.7,aL:.7},.16,ez.out);await wait(.17);jaw(j0,.1);to(a.p,{hop:0,sink:-1.35,lean:1.1},.16,ez.in);await wait(.15);const hole=p=>{const g=p.clone().setY(.12);burst(g,44,5,.18);burst(g,20,4,.12,ice);shock(g,2.3,'#bfe9ff',true);cb.on('sfx','shatter')};hole(P0);kick(.16);a.ring.visible=a.am.visible=false;await wait(.16);
+ const bumps=[];
+ for(let i=0;i<e.out.length;i++){const[id,res,n]=e.out[i],v=by(id),big=v===boss,T0=v.home.clone(),d=T0.clone().sub(from).setY(0),L=Math.max(.01,d.length());d.normalize();const again=big&&i>0,side=new T.Vector3(d.z,0,-d.x),U=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion).setY(0).normalize(),N0=new T.Vector3(-U.z,0,U.x),at3=q=>T0.clone().addScaledVector(U,q*(big?.95*v.s+.2:1.06*v.s)).addScaledVector(N0,N0.dot(new T.Vector3().copy(cam.position).sub(T0))>0?(big?1.25:-.62):(big?-1.25:.62)),room=q=>Math.min(9,...avs.filter(x=>x!==a&&x!==v&&!x.dead).map(x=>x.home.distanceTo(at3(q)))),tx=vA.copy(T0).dot(U),sg2=big?(i?1:-1):Math.abs(tx)>.5?-Math.sign(tx):room(1)>room(-1)+.2?1:-1,spot=at3(sg2);
+  // the wake: humps of snow rise and fall along the line
+  if(!again||1){const A=from.clone(),B=spot.clone(),n2=Math.max(4,Math.round(A.distanceTo(B)/.36)),t2=Math.min(.55,.2+A.distanceTo(B)*.05);cb.on('sfx','crunch');for(let k=0;k<n2;k++){const q=(k+.5)/n2,p=A.clone().lerp(B,q),m=S(snowM,[p.x+rr(-.07,.07),0,p.z+rr(-.07,.07)],.01);tmp.add(m);bumps.push(m);wait(t2*q).then(()=>{burst(p.clone().setY(.15),3,2,.09,k%2?ice:null);tw(.5,t=>{const h=Math.sin(Math.min(1,t*1.25)*Math.PI);m.scale.set(.34*s*(.5+h*.5),.26*s*h+.004,.34*s*(.5+h*.5));if(t===1)tmp.remove(m)},ez.lin)})}if(!reduce&&!i)focus(head(v),.2,.9);await wait(t2+.05)}
+  // up through the ice, jaws wide, then shut
+  a.run=spot;a.g.position.copy(spot);a.p.turn=lerpA(0,big?yawTo(spot,T0):yawTo(spot,T0.clone().addScaledVector(U,sg2*.2).addScaledVector(N0,(N0.dot(vA.copy(cam.position).sub(T0))>0?1:-1)*.55))-a.yaw,1);a.p.sink=-1.35;a.p.lean=-.35;jaw(1,.06);hole(spot);if(big)cb.on('strike',e);to(a.p,{sink:0,hop:big?1.75+(v.dr?v.drop||0:0):.42,sq:-.2,aR:-1.9,aL:-1.9},.13,ez.out);await wait(.13);to(a.p,{lean:.55,sq:.06,aR:-1,aL:-1},.08,ez.in);await wait(.07);jaw(-.02,.045);cb.on('sfx','bite');kick(.3);
+  const m=head(v);m.addScaledVector(U,sg2*.4*v.s);
+  if(res==='hit'){to(v,{fort:-.4},.1);burst(m,30,4.5,.12,ice);hitFx(v,!again,()=>cb.on('hit',{id:v.id,n,by:a.id}),'#7fd0ff',.55)}
+  else if(res==='block'){burst(m,24,4,.14);to(v,{fort:.72},.06).then(()=>to(v,{fort:1},.22));cb.on('block',{to:v.id})}
+  else if(res==='mirror'){shock(m,2,'#bff0ff');cb.on('sfx','clang');cb.on('block',{to:v.id})}
+  else cb.on('dodge',{to:v.id});
+  await wait(.3);from=spot.clone();
+  if(i<e.out.length-1){jaw(.3,.1);to(a.p,{hop:.5+(big&&v.dr?v.drop||0:0),lean:.9,sq:-.1,aR:.7,aL:.7},.11,ez.out);await wait(.11);to(a.p,{hop:0,sink:-1.35,lean:1.1},.13,ez.in);await wait(.12);hole(from)}}
+ // a look back over his shoulder, then he swims home
+ jaw(.3,.12);await wait(.12);to(a.p,{hop:.4,lean:.9,aR:.7,aL:.7},.12,ez.out);await wait(.12);to(a.p,{hop:0,sink:-1.35,lean:1.1},.13,ez.in);await wait(.13);hole(from);await wait(.26);a.g.position.copy(P0);a.run=null;a.p.turn=0;a.p.lean=0;hole(P0);a.ring.visible=a.am.visible=true;to(a.p,{sink:0,hop:.35,sq:-.15,aR:-1.5,aL:-1.5},.15,ez.out);await wait(.15);to(a.p,{hop:0,sq:.18,aR:0,aL:0},.12,ez.in).then(()=>to(a.p,{sq:0},.25,ez.back));jaw(j0,.3);await wait(.32)}
 // ---- Santa's sleigh. Reindeer in pairs with a red-nosed leader, all facing +z, with him standing in it
 function deer(lead){const g=new T.Group(),b=new T.Group(),c=mat('#9a5a34'),d=mat('#7a4426'),lt=mat('#d9ad80'),an=mat('#e8cfa0'),rd=mat('#c01a33'),au=goldM(),hf=mat('#2b1a16');
  b.add(mesh(G.cap,c,[0,1,0],[.5,.62,.5],[1.57,0,0]),S(lt,[0,.88,.12],[.2,.17,.4]),mesh(G.cap,c,[0,1.33,.5],[.26,.36,.26],[.55,0,0]),S(c,[0,1.62,.68],[.17,.17,.19]),mesh(G.cap,lt,[0,1.56,.88],[.19,.16,.17],[1.5,0,0]),lead?S(lit('#ff2a3c',1.8),[0,1.6,1.06],.085):S(hf,[0,1.6,1.04],.055),S(lt,[0,1.12,-.56],[.08,.11,.08]));
