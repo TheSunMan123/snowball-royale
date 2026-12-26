@@ -21,6 +21,7 @@ L={
 'dboss':"Look up! The ice dragon has found us!",'ticicle':"Look out above! Falling ice will shatter your fort.",'tbeam':"He's taking a deep breath. Block together!",'ttail':"Watch the tail! Don't get caught reloading.",'tfly':"He's in the air! Only a giant snowball can reach him.",'tarmor':"He's locked himself in ice. Crack it open!",
 'dangry':"Now he's furious. Stay on your feet!",'drage':"The whole mountain is shaking! Finish him, fast!",'dwin':"You did it! The dragon has fallen!",'dlose':"The dragon wins this one. Rest up, and try again.",'dfell':"He's down! Everyone, hit him now!",'dcrack':"The ice is broken! This is your chance!",'dheld':"What a wall! You held back the storm!",
 'p9':"She was never there! That's a snow decoy.",
+'p11':"Nothing gets past those eyes! He sees every move.",
 'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
 'pass':"Pass the phone, and no peeking!"}
 have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}

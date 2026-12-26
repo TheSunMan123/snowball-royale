@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 18 ("Harder Nightmare raids").
+**Last updated:** Dec 26, 2026, after change log entry 19 ("New character: Hoot").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -106,6 +106,13 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
+| 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids he also sees who the boss will hit |
+
+**Hoot's Night eyes** (the owner picked him and asked for a great horned owl look in snow colors)
+- It adds a second picking step: `peekPhase` in `ui.js` (host) and `peek` (every device). `phase` is `peek`, and `phaseV` is `pick` for the owl and `watch` for everyone else. Nobody else can change their move by then, so the picks can safely go to every device.
+- His real move reaches `resolve` with `eyes: 1`. If the clock runs out, he drops out, or he's a bot, `peekMove` in the engine picks the best move for him by trying each one on a copy of the match.
+- He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
+- One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
 
 **Krampus (playable)**
 - **Naughty list:** a cutscene, then every rival loses 1 life. Blocking, mirrors and dodges stop it. Once per match. Heals him 1 life if it lands on anyone. Does 2 damage to a raid boss.
@@ -177,22 +184,24 @@ Everything is measured with thousands of simulated matches. **Targets:** a basic
 
 | Raid | Health | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| Krampus, Easy | 43 | 77 | 78 | 78 | 78 | 77 |
-| Krampus, Normal | 44 | 57 | 55 | 53 | 53 | 59 |
-| Krampus, Nightmare | 36 | 24 | 22 | 21 | 18 | 22 |
-| Frostfang, Easy | 44 | 77 | 83 | 85 | 81 | 77 |
-| Frostfang, Normal | 42 | 56 | 55 | 53 | 55 | 54 |
-| Frostfang, Nightmare | 39 | 24 | 20 | 20 | 21 | 21 |
+| Krampus, Easy | 43 | 76 | 76 | 76 | 76 | 76 |
+| Krampus, Normal | 44 | 55 | 53 | 53 | 52 | 57 |
+| Krampus, Nightmare | 36 | 26 | 23 | 21 | 17 | 22 |
+| Frostfang, Easy | 44 | 76 | 81 | 83 | 81 | 74 |
+| Frostfang, Normal | 42 | 56 | 53 | 53 | 54 | 51 |
+| Frostfang, Nightmare | 39 | 27 | 21 | 20 | 19 | 20 |
+
+Every new character shifts these a little, so measure again after adding one.
 
 One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for finer steps.
 
 **Characters in regular matches** (win rate against ordinary bots):
 
-| | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1v1 | 50 | 44 | 41 | 53 | 42 | 39 | **69** | **66** | 57 | 40 |
-| 4 players | 25 | 23 | 25 | 25 | 22 | 22 | 29 | 30 | 25 | 23 |
-| 8 players | 13 | 12 | 15 | 12 | 11 | 12 | 14 | 14 | 12 | 12 |
+| | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi | Hoot |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | 50 | 44 | 40 | 53 | 42 | 41 | **69** | **66** | 58 | 41 | 46 |
+| 4 players | 25 | 24 | 26 | 26 | 22 | 23 | 28 | 30 | 24 | 24 | 24 |
+| 8 players | 13 | 12 | 14 | 12 | 11 | 12 | 14 | 14 | 12 | 12 | 12 |
 
 - Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
@@ -205,7 +214,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | Tool | Use |
 |---|---|
 | `node tools/check_rules.js` | 12,000 random matches looking for broken rules. A few "hold cost" lines are harmless (a saved snowball was stolen) |
-| `node tools/check_krampus_rules.js` | Naughty list and Payback, case by case |
+| `node tools/check_krampus_rules.js`, `check_owl_rules.js` | Naughty list, Payback and Night eyes, case by case |
+| `node tools/rank_characters.js` | Every character's win rate in matches and raids |
 | `node tools/sim_powers.js`, `sim_teams.js`, `sim_matches.js` | Characters, teams and match length |
 | `node tools/sim_raids.js 500 dragon` | Raids for every kind of player (or `krampus`) |
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
@@ -243,8 +253,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Bjorn and Ginger in 1v1:** their powers could cost 1 snowball.
 - **Frosty in raids:** he could heal a teammate instead of himself.
-- More basic characters: Hedgehog (hurts attackers), Lucky squirrel (0 to 3 damage), Black cat (a rival misses their next throw), Walrus, Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
-- More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, spirit fox girl, storm fighter, Captain Avalanche, Gadget kid.
+- More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
+- More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, Kitsune the spirit fox girl (splits into three), storm fighter, Captain Avalanche, Gadget kid.
 - Other additions mentioned earlier: ghost mode, tournament mode.
 - **Roblox:** a rebuild, not a transfer. The rules, numbers, sounds and models carry over; the code, menus, animations and online play get remade in Roblox Studio. Start with the basic fight and 4 characters, then powers, then raids.
 
@@ -254,6 +264,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 19 | Dec 26 | Hoot, a great horned snow owl with Night eyes. Raid bots retuned to keep Nightmare near 21 to 22% |
 | 18 | Dec 26 | Nightmare raids harder: 1 more health for each boss, smarter bots |
 | 17 | Dec 26 | Raids are always a team of 5, one health number per difficulty |
 | 16 | Dec 26 | Yuki buff: Deep freeze replaced by Ice hammer (the owner's idea) |

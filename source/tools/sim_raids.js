@@ -1,9 +1,9 @@
 // deeper look at the dragon: skill levels, how people die, how long fights run
-const E=require('../src/engine.js'),F=()=>E.FREE[Math.floor(Math.random()*9)];
+const E=require('../src/engine.js'),F=()=>E.FREE[Math.floor(Math.random()*E.FREE.length)];
 // policies: bot = normal bots, casual = picks at random from what's allowed, expert = always knows the move and coordinates
 function casual(m,id){const p=m.players.find(q=>q.id===id),o=[{t:'throw',to:'boss'},{t:'throw',to:'boss'},{t:'giant',to:'boss'},{t:'block'},{t:'load'},{t:'load'},{t:'grab'},{t:'power',to:'boss'},{t:'blizzard'},{t:'mirror'}].filter(a=>E.legal(m,p,a));return o[Math.floor(Math.random()*o.length)]||{t:'load'}}
 function expert(m,id){const p=m.players.find(q=>q.id===id),I=m.intent,up=m.players.filter(q=>q.alive&&!q.boss),ix=up.indexOf(p),L=a=>E.legal(m,p,a)?a:null,th=L({t:'throw',to:'boss'}),gi=L({t:'giant',to:'boss'}),bl=L({t:'block'})||L({t:'mirror'}),ld=L({t:'load'}),pw=L({t:'power',to:'boss'}),dead=m.players.find(q=>E.legal(m,p,{t:'dig',to:q.id})),dg=dead&&{t:'dig',to:dead.id},gr=ix===0?L({t:'grab'}):null,k=I.k,hard=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k),me=I.to.includes(id),K=E.POWERS[p.char].k,hit=['rush','boulder','steal','double','hammer'].includes(K);
- if(E.POWERS[p.char].k==='patch'&&p.hp===1&&pw)return pw;
+ if(K==='eyes'&&pw&&(hard||!m.dif&&!['rest','crash','stun'].includes(k)))return pw;if(E.POWERS[p.char].k==='patch'&&p.hp===1&&pw)return pw;
  if(['rest','crash','stun'].includes(k))return hit&&K!=='hammer'&&pw||gi||th||ld||bl;
  if(k==='guard')return dg||gr||ld||bl||th;if(k==='feast')return gi||(hit&&pw)||th||ld;
  if(k==='fly')return gi||(hit&&K!=='double'&&pw)||dg||gr||ld||bl||th;

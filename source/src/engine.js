@@ -13,13 +13,16 @@ const POWERS=[
 {k:'hammer',n:'Ice hammer',s:'Hammer',d:'Slam a rival for a life and freeze them. A fort takes the hit, but breaks',aim:1},
 // Krampus, unlocked with a code. His power starts a round early and hits everyone, and he has a passive on top
 {k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival for a life. Blocking stops it. Heals you if it lands'},
-{k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'}];
+{k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'},
+{k:'none',n:'',s:'',d:''}, // slot 10 is the dragon boss
+// the owl looks first and moves second. Everyone locks in, he sees every pick, then he makes a normal move
+{k:'eyes',n:'Night eyes',s:'Eyes',d:'See everyone\'s picks, then make your move'}];
 // always on, for legendary characters only. Playable versions, not raid bosses
 const PASSIVE={8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'}};
 // with only two players nobody can gang up on Krampus, so his kit is toned down there
 const duel=m=>!m.boss&&m.players.length===2,DUEL={8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
-const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
+const FREE=[0,1,2,3,4,5,6,7,9,11],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // a raid is always a team of five: real players first, bots in the empty spots. Boss health on Easy, Normal and Nightmare, tuned by simulation
@@ -80,6 +83,9 @@ function legal(m,p,a){
 function openGift(p,rnd){let r=rnd()*100,k;for(k in ITEMS){r-=ITEMS[k].w;if(r<0)break}if(k==='cocoa'&&p.hp>=RULES.lives)k='pile';if(k==='cocoa')p.hp++;else if(k==='pile')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);else p.item=k;return k}
 function resolve(m,acts,rnd=Math.random){
  const P=m.players,by=id=>P.find(p=>p.id===id),live=P.filter(p=>p.alive),A={},ev=[],dmg={},from={},shots=[],boss=bossOf(m),dbl=openB(m)?2:1;
+ const seen=[],given=acts;
+ // Night eyes: whoever used it plays a normal move instead. A person has already picked it (eyes is set), for a bot or an empty clock it's picked here
+ for(const p of live)if(usesEyes(m,p,acts[p.id])){const a=acts[p.id].eyes?acts[p.id]:peekMove(m,p.id,given,rnd);acts={...acts,[p.id]:a.t==='power'?{t:'load'}:{t:a.t,to:a.to}};p.pow--;seen.push(p.id);ev.push({e:'power',by:p.id,c:p.char,k:'eyes',...(given[p.id].eyes||given[p.id].pre?{pre:1}:{})})}
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9)?'dodge':a.t};
@@ -92,6 +98,7 @@ function resolve(m,acts,rnd=Math.random){
   const up=live.filter(p=>!gone.has(p.id)),done=boss?gone.has('boss')||up.length<2:m.teams?new Set(up.map(p=>p.team)).size<2:up.length<2;
   if(gone.size)ev[ev.length-1].ko=[...gone];
   for(const p of live){const a=A[p.id];if(lists.includes(p)||p.boss)continue;if(gone.has(p.id))A[p.id]={t:'gone',was:a};else if(done||a.to&&gone.has(a.to))A[p.id]={t:'hold',was:a}}}
+ for(const i of seen)A[i].eyes=1;
  for(const p of live){const t=A[p.id].t;
   if(t==='block')p.fort--;else p.fort=Math.min(RULES.fort,p.fort+1);
   if(t==='load')p.ammo++;if(t==='throw'||t==='pass')p.ammo--;if(t==='giant')p.ammo-=RULES.giant;
@@ -166,15 +173,27 @@ function resolve(m,acts,rnd=Math.random){
   if(left.length)m.winners=[left[0].id];
   else{const c=P.filter(p=>down.includes(p.id)),b=Math.max(...c.map(p=>p.hits));m.winners=c.filter(p=>p.hits===b).map(p=>p.id);m.tie=m.winners.length>1}}
  return{acts:A,events:ev,dmg}}
+const usesEyes=(m,p,a)=>!!a&&!!POWERS[p.char]&&POWERS[p.char].k==='eyes'&&(a.t==='power'||!!a.eyes)&&!p.frozen&&powerOk(m,p);
+// the best answer once every other pick is known: try each move on a copy of the match and keep the one that ends best
+function peekMove(m,id,acts,rnd=Math.random){
+ const me=m.players.find(p=>p.id===id),T=['block','load','grab','mirror','blizzard'].map(t=>({t})),o={};
+ for(const q of m.players)if(q!==me)T.push({t:'throw',to:q.id},{t:'giant',to:q.id},{t:'pass',to:q.id},{t:'dig',to:q.id});
+ for(const q of m.players)if(acts[q.id])o[q.id]=q!==me&&usesEyes(m,q,acts[q.id])?{t:'load'}:acts[q.id];
+ const sum=(M,f)=>M.players.reduce((s,q)=>s+f(q),0),ours=q=>!q.boss&&m.teams&&q.team===me.team,val=M=>{const p=M.players.find(q=>q.id===id),b=bossOf(M);
+  let v=p.hp*2.4+(p.alive?3:0)+p.hits*1.5+p.kos*1.5+Math.min(4,p.ammo)*.4+p.fort*.15+(p.item?1:0)+(M.over&&M.winners.includes(id)?9:0);
+  if(M.teams)v+=sum(M,q=>ours(q)&&q!==p?q.hp*1.8+(q.alive?2.5:0)+q.ammo*.3:0);if(b)v+=(M.next==='crash'?4:M.next==='dive'?-1.5:0)-b.hp*.3;return v};
+ let best={t:'load'},bv=-1e9;
+ for(const a of T){if(!legal(m,me,a))continue;const M=JSON.parse(JSON.stringify(m));resolve(M,{...o,[id]:a},rnd);const v=val(M)+rnd()*.2;if(v>bv){bv=v;best=a}}
+ return best}
 // raid teammates. Always the same skill, matched to the players each difficulty is balanced around, so a team with bots
 // has the same odds as a team of friends. They read his stance like anyone can, but never know hidden targets
-const RQ={krampus:[.59,.86,.9],dragon:[.53,.85,.88]};
+const RQ={krampus:[.59,.86,.94],dragon:[.53,.85,.96]};
 function raidMove(m,id,rnd){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
  if(rnd()>RQ[m.raid||'krampus'][m.dif]){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
  const hit=['rush','boulder','steal','double','hammer','wrath'].includes(K)?pw:null,save=['slide','decoy'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
- if(K==='patch'&&p.hp===1&&pw)return pw;if(K==='gift'&&pw&&rnd()<.5)return pw;
+ if(K==='eyes'&&pw&&(hid||!m.dif&&!openB(m)))return pw;if(K==='patch'&&p.hp===1&&pw)return pw;if(K==='gift'&&pw&&rnd()<.5)return pw;
  if(openB(m))return K!=='hammer'&&hit||bz||gi||th||any();
  if(k==='guard')return dg||gr||any(ld);
  if(k==='feast')return gi||hit||th||any();
@@ -198,7 +217,7 @@ function botMove(m,id,rnd=Math.random){
   add({t:'throw',to:q.id},s*2.4*thr/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?ik==='fly'?9:3.4:2)/foes.length);
   if(['rush','boulder','double','hammer'].includes(K))add({t:'power',to:q.id},s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
- if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='wrath')add({t:'power'},4);
+ if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='eyes')add({t:'power'},.5+heat*1.4);if(K==='wrath')add({t:'power'},4);
  for(const q of mates){add({t:'dig',to:q.id},(aimed?.8:m.boss?3.4:2.4)*low);add({t:'pass',to:q.id},p.ammo>1&&q.ammo===0?.7:0)}
  add({t:'load'},(p.ammo===0?3.2:p.ammo<3?1.5:.3)*(aimed?.5:1)*low*(ik==='fly'?2:1));if(low<1&&!p.ammo)add({t:'block'},2);
  add({t:'block'},heat*2.1*(p.fort===RULES.fort||m.boss?1:.5));
@@ -206,4 +225,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={PARTY,RQ,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
