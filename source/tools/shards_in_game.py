@@ -9,7 +9,7 @@ try:
     g=br.new_context(viewport={'width':390,'height':780}).new_page(); g.add_init_script("window.SB_GATE=1;window.VO=[];window.SB_DB='http://127.0.0.1:9201'"); g.on('pageerror',lambda e:print('ERR',str(e)[:400])); g.goto('http://127.0.0.1:8155/dbg.html'); g.wait_for_timeout(1500)
     X=lambda c:g.evaluate("c=>__x(c)",c)
     g.fill('#an','Sunny'); g.fill('#ap','snowman1'); g.fill('#ap2','snowman1'); g.click('#gok'); g.wait_for_timeout(1200)
-    sql("select game.give_shards('sunny',2)"); X("Acct.resume()"); g.wait_for_timeout(500); X("view=8;hero()"); g.wait_for_timeout(1500); g.screenshot(path='sh_0.png'); g.click('#unlock'); g.wait_for_timeout(700); g.screenshot(path='sh_1.png'); g.click('#sx')
+    sql("select game.give_shards('sunny',2)"); sql("update game.players set luck=1"); X("Acct.resume()"); g.wait_for_timeout(500); X("view=8;hero()"); g.wait_for_timeout(1500); g.screenshot(path='sh_0.png'); g.click('#unlock'); g.wait_for_timeout(700); g.screenshot(path='sh_1.png'); g.click('#sx')
     X("P.dif=2;P.char=5"); g.click('.raidb.krampus'); g.wait_for_timeout(500); g.screenshot(path='sh_2.png')
     X("window.S0=$('shw');S0.innerHTML='<i class=rays></i><div class=stage>'+medal(3,{fresh:2})+'</div><h2>Krampus shard</h2><p>3 of 6</p>';S0.hidden=false"); g.wait_for_timeout(200); X("S0.className='on'"); g.wait_for_timeout(1500); g.screenshot(path='sd_a.png'); X("S0.className='on fly'"); g.wait_for_timeout(250); g.screenshot(path='sd_b.png'); X("S0.hidden=true;S0.innerHTML='';S0.className=''")
     def raid():
@@ -20,7 +20,7 @@ try:
     win(); 
     for i,ms in enumerate([700,900,500,700,900]): g.wait_for_timeout(ms); g.screenshot(path=f'sd_{i}.png')
     g.wait_for_selector('#shw.done',timeout=9000); print('drop shown',g.inner_text('#shw h2'),g.inner_text('#shw p')); g.click('#shc'); g.wait_for_timeout(500); print('end note',g.inner_text('#sv'))
-    sql("select game.give_shards('sunny',2)"); g.click('#re'); win()
+    sql("select game.give_shards('sunny',2)"); sql("update game.players set luck=1"); g.click('#re'); win()
     g.wait_for_selector('#shw.fuse',timeout=15000); g.wait_for_timeout(700); g.screenshot(path='sf_0.png'); g.wait_for_selector('#shw.boom',timeout=15000); g.wait_for_timeout(250); g.screenshot(path='sf_1.png'); g.wait_for_selector('#shw.done',timeout=9000); g.wait_for_timeout(500); g.screenshot(path='sf_2.png'); g.click('#shc'); g.wait_for_timeout(1600); g.screenshot(path='sf_3.png'); print('menu',g.inner_text('#cname'),'open',X('open8()'),'locked button hidden',not g.is_visible('#unlock'))
     vo=g.evaluate("VO"); print('announcer',[v['n'] for v in vo],'overlaps',[a['n']+'/'+b['n'] for a,b in zip(vo,vo[1:]) if b['t']<a['t']+a['d']-.05])
     # normal: a miss shows how long until a sure one
