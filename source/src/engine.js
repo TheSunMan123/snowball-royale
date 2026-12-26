@@ -19,7 +19,7 @@ const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:char===8?2:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
-const BHP=[[3,12,23,32,45,57,66,78],[4,14,23,34,42,46,53,63],[6,13,22,30,38,43,48,56]];
+const BHP=[[5,11,22,30,41,53,61,72],[8,14,23,34,42,47,53,63],[12,14,22,27,34,37,45,49]];
 const DHP=[[6,13,20,29,40,49,59,65],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
@@ -32,11 +32,11 @@ function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.bos
  if(m.raid==='dragon')return planD(m,ev,rnd,b,up);
  if(b.frozen){b.frozen=false;m.run=0;m.intent={k:'stun',to:[]};return}
  // what he does next. Harder settings mix in Horn guard (throws bounce back) and Feast (heals unless the team hits him enough)
- const D=m.dif,lk=m.intent&&m.intent.k,big=n>1,w=m.round===1||m.run>=[3,4,5][D]?{rest:1}:{swipe:3.4,boulder:lk==='boulder'?.6:[1,1.8,2.2][D],slam:lk==='slam'?[.6,1,1.6][D]:[2.6,2.8,3][D],frost:lk==='frost'?0:big?[1,1.5,1.8][D]:.4,
-  guard:D&&lk!=='guard'?[0,1.5,2.2][D]:0,feast:D&&b.hp<b.max*.8&&lk!=='feast'?[0,1.1,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
+ const D=m.dif,lk=m.intent&&m.intent.k,big=n>1,w=m.round===1||m.run>=(m.players.length<3?[1,1,1]:n<3?[3,4,5]:[3,4,7])[D]?{rest:1}:{swipe:3.4,boulder:lk==='boulder'?.6:[1,1.8,2.2][D],slam:lk==='slam'?[.6,1,1.6][D]:[2.6,2.8,3][D],frost:lk==='frost'?0:big?[1,1.5,1.8][D]:.4,
+  guard:D&&lk!=='guard'?[0,1.5,2.2][D]:0,feast:D&&b.hp<b.max*.8&&lk!=='feast'?[0,1.1,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]*(D>1&&n>2?.45:1):0};
  let r=rnd()*Object.values(w).reduce((a,c)=>a+c),k;for(k in w){r-=w[k];if(r<0)break}
  const pick=c=>{const L=[...up],o=[];while(o.length<c&&L.length)o.push(L.splice(Math.floor(rnd()*L.length),1)[0].id);return o},more=m.angry&&n>2?1:0;
- m.run=k==='rest'?0:m.run+1;m.intent={k,to:k==='swipe'?pick(Math.ceil(n/[3,2.1,1.7][D])+more+(D&&n>5?1:0)):k==='boulder'?pick(Math.max(1,Math.round(n/[8,4,3.4][D]))):k==='frost'?pick(Math.max(1,Math.round(n/[5,3.5,3][D]))):k==='slam'?up.map(p=>p.id):[]};
+ m.run=k==='rest'?0:m.run+1;m.intent={k,to:k==='swipe'?pick(Math.ceil(n/[3,2.1,1.4][D])+more+(D&&n>5?1:0)):k==='boulder'?pick(Math.max(1,Math.round(n/[8,4,2.2][D]))):k==='frost'?pick(Math.max(1,Math.round(n/[5,3.5,2.3][D]))):k==='slam'?up.map(p=>p.id):[]};
  if(k==='feast'){m.intent.need=Math.max(1,Math.round(n*[.5,.6,.75][D]));m.intent.heal=Math.max(2,Math.round(b.max*[.06,.08,.1][D]))}
  if(D<2&&(k==='slam'||k==='rest'||k==='guard'||k==='feast')&&m.round>1&&!m['s_'+k]){m['s_'+k]=1;ev.push({e:'tip',k})}}
 // the ice dragon. In the air only heavy hits reach him, and what he does next depends on whether the team brought him down
@@ -77,7 +77,7 @@ function openGift(p,rnd){let r=rnd()*100,k;for(k in ITEMS){r-=ITEMS[k].w;if(r<0)
 function resolve(m,acts,rnd=Math.random){
  const P=m.players,by=id=>P.find(p=>p.id===id),live=P.filter(p=>p.alive),A={},ev=[],dmg={},from={},shots=[],boss=bossOf(m),dbl=openB(m)?2:1;
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
- const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;if(!(m.raid==='dragon'&&P.length===2&&b&&A[b.id].t==='power'))n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
+ const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;if(!(P.length===2&&b&&A[b.id].t==='power'))n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9)?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
