@@ -324,6 +324,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Ideas to come back to (nothing built)**
+- **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
+- **Shogun buff** (offered, not tested): he's fine in 1v1 (61%) and raids, but no better than a free character with 6 or 8 players (18% and 13%). Discipline could give 2 snowballs with 4 or more players. `tools/sim_matchups.js` measures any character against all the others.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
