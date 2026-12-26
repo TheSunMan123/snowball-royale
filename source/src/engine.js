@@ -10,7 +10,7 @@ const POWERS=[
 {k:'gift',n:'Special delivery',s:'Gift',d:'Open a present on the spot'},
 {k:'boulder',n:'Boulder',s:'Boulder',d:'Throw a free giant snowball',aim:1},
 {k:'double',n:'Sugar rush',s:'Double',d:'Throw two free snowballs at once',aim:1},
-{k:'freeze',n:'Deep freeze',s:'Freeze',d:'A rival loses their next turn',aim:1},
+{k:'hammer',n:'Ice hammer',s:'Hammer',d:'Slam a rival for a life and freeze them. A fort takes the hit, but breaks',aim:1},
 // Krampus, unlocked with a code. His power starts a round early and hits everyone, and he has a passive on top
 {k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival for a life. Blocking stops it. Heals you if it lands'},
 {k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'}];
@@ -107,7 +107,8 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='boulder')shots.push([p,q,true]);
   if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q&&!gone.has(x.id));shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
-  if(w==='freeze'){e.ok=st(q)!=='dodge';if(e.ok)chill.push(q)}}
+  // the hammer: a life and a lost turn. A fort takes the blow instead and is smashed, a mirror just stops it
+  if(w==='hammer'){const z=st(q);e.r=z==='dodge'?'dodge':z==='block'?'fort':z==='mirror'?'mirror':'hit';if(e.r==='fort'){q.fort=0;q.blocks++}if(e.r==='mirror')q.blocks++;if(e.r==='hit'){e.n=hurt(q,1,p);chill.push(q)}}}
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
   if(a.t==='pass'){const q=by(a.to);q.ammo=Math.min(RULES.maxAmmo,q.ammo+1);ev.push({e:'pass',by:p.id,to:q.id})}}
@@ -172,9 +173,9 @@ function raidMove(m,id,rnd){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
  const[q0,q1]=RQ[m.raid||'krampus'][m.dif];if(rnd()>q0+q1*(6-m.players.length)){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
- const hit=['rush','boulder','steal','double','freeze','wrath'].includes(K)?pw:null,save=['slide','decoy'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
+ const hit=['rush','boulder','steal','double','hammer','wrath'].includes(K)?pw:null,save=['slide','decoy'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
  if(K==='patch'&&p.hp===1&&pw)return pw;if(K==='gift'&&pw&&rnd()<.5)return pw;
- if(openB(m))return K!=='freeze'&&hit||bz||gi||th||any();
+ if(openB(m))return K!=='hammer'&&hit||bz||gi||th||any();
  if(k==='guard')return dg||gr||any(ld);
  if(k==='feast')return gi||hit||th||any();
  if(k==='fly')return gi||K!=='double'&&hit||dg||gr||any(ld);
@@ -195,7 +196,7 @@ function botMove(m,id,rnd=Math.random){
  const heat=m.boss?risk*(p.hp===1?4.2:3):armed/Math.max(1,foes.length)*(p.hp===1?1.5:1);
  for(const q of foes){let s=q.boss?bv:1+(p.grudge[q.id]||0)*.35+(3-q.hp)*.45+(q.ammo?.35:0)+(q.item?.6:0);if(!q.boss&&q.fort===0||q.frozen)s+=1;
   add({t:'throw',to:q.id},s*2.4*thr/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?ik==='fly'?9:3.4:2)/foes.length);
-  if(['rush','boulder','double','freeze'].includes(K))add({t:'power',to:q.id},s*(open?K==='freeze'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
+  if(['rush','boulder','double','hammer'].includes(K))add({t:'power',to:q.id},s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
  if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='gift')add({t:'power'},.6);if(K==='wrath')add({t:'power'},4);
  for(const q of mates){add({t:'dig',to:q.id},(aimed?.8:m.boss?3.4:2.4)*low);add({t:'pass',to:q.id},p.ammo>1&&q.ammo===0?.7:0)}

@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 15 ("More Krampus").
+**Last updated:** Dec 26, 2026, after change log entry 16 ("Yuki buff: Ice hammer").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -102,7 +102,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 4 | Nick, Santa | Special delivery | Opens a present on the spot |
 | 5 | Bjorn, polar bear | Boulder | A free giant snowball |
 | 6 | Ginger, gingerbread | Sugar rush | Two free snowballs |
-| 7 | Yuki, yeti | Deep freeze | One rival loses their next turn |
+| 7 | Yuki, yeti | Ice hammer | 1 life, and the rival is frozen for a turn. Blocking stops both, but the fort is destroyed. A mirror just stops it. In raids: 1 damage and the boss is frozen |
 | 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
@@ -186,11 +186,11 @@ Everything is measured with thousands of simulated matches. **Targets:** a basic
 
 | | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1v1 | 50 | 45 | 43 | 55 | 44 | 42 | **70** | **68** | 40 | 42 |
-| 4 players | 25 | 25 | 26 | 26 | 23 | 23 | 28 | 30 | **21** | 24 |
-| 8 players | 13 | 12 | 15 | 12 | 11 | 12 | 13 | 14 | **11** | 13 |
+| 1v1 | 50 | 44 | 41 | 53 | 42 | 39 | **69** | **66** | 57 | 40 |
+| 4 players | 25 | 23 | 25 | 25 | 22 | 22 | 29 | 30 | 25 | 23 |
+| 8 players | 13 | 12 | 15 | 12 | 11 | 12 | 14 | 14 | 12 | 12 |
 
-- **Yuki is the weakest.** Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
+- Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -235,8 +235,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Ideas to come back to (nothing built)**
-- **Yuki: Ice hammer (the owner's idea, tested, waiting for a yes).** Replaces Deep freeze. A giant hammer slams the target: 1 damage and frozen for a turn. If they're blocking, no damage, but the fort breaks and they still lose their turn. Simulated win rates, now → hammer: 1v1 40 → 58%, 4 players 21 → 26%, 8 players 11 → 12%, 3-player Normal raids about 48 → 56%.
-- **Other Yuki options:** Brittle (the next hit on the frozen rival does 1 extra damage; the assistant's pick, regular matches only), Icy fingers (takes a snowball), Cold snap (takes 1 life), Shatter (breaks their fort), Frost armor (blocks everything that round), Double freeze, Early frost (from round 2). Test his win rates first.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Bjorn and Ginger in 1v1:** their powers could cost 1 snowball.
 - **Frosty in raids:** he could heal a teammate instead of himself.
@@ -251,6 +249,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 16 | Dec 26 | Yuki buff: Deep freeze replaced by Ice hammer (the owner's idea) |
 | 15 | Dec 26 | Krampus bot raised from 1 in 10 matches to 1 in 8 |
 | - | Dec 26 | This memory doc, the testing tools and an up-to-date build script added to the repo |
 | 14 | Dec 26 | Raid bots rewritten and Chill/Sharp removed from raids. Krampus can appear as a bot, 1 in 10 matches |
