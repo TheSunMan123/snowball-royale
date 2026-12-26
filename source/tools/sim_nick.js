@@ -1,0 +1,5 @@
+// how strong Nick is: node nks.js games
+const E=require('../src/engine.js'),{game}=require('./sim_raids.js');const F=E.BOTC,NM=['Pip','Frosty','Rudy','Jingle','Nick','Bjorn','Ginger','Yuki','Krampus','Mochi','','Hoot','Shogun'],G=+process.argv[2]||6000;
+const w=(n,c,riv)=>{let w=0;for(let g=0;g<G;g++){const ch=[c,...(riv!=null?[riv]:[]),...[...F].sort(()=>Math.random()-.5)].slice(0,n),m=E.newMatch(ch.map((x,i)=>({id:'p'+i,name:'x',char:x})));let k=0;while(!m.over&&++k<200){E.startRound(m);const a={};m.players.forEach(p=>{if(p.alive&&!p.frozen)a[p.id]=E.botMove(m,p.id)});E.resolve(m,a)}if(m.winners.includes('p0'))w+=1/m.winners.length}return(w/G*100).toFixed(0)};
+for(const n of[2,3,4,6,8])console.log(n+' players, fair '+(100/n).toFixed(0),[4,8,12,5].map(c=>NM[c]+' '+w(n,c)).join(', '),'| Nick with Krampus there',w(n,4,8),'Krampus with Nick there',w(n,8,4));
+const D=['learner','good','good'];for(const r of['krampus','dragon'])console.log(r,[0,1,2].map(d=>[4,8,12,5,0].map(c=>{let w=0;for(let g=0;g<G/2;g++)w+=game(5,d,D[d],r,[c,...F.filter(x=>x!==c).sort(()=>Math.random()-.5).slice(0,4)]).w;return NM[c]+' '+(w/G*200).toFixed(0)}).join(' ')).join(' | '));

@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 27 ("Raid rewards").
+**Last updated:** Dec 26, 2026, after change log entry 28 ("Saint Nick is Legendary").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -95,7 +95,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 ## Characters
 
-Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun and then Krampus last.
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, Nick and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
 
 | # | Name | Power | What it does |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 1 | Frosty, snowman | Patch up | Heals 1 life |
 | 2 | Rudy, reindeer | Antler rush | Takes 1 life, even through a fort |
 | 3 | Jingle, elf | Sticky fingers | Steals up to 3 snowballs |
-| 4 | Nick, Santa | Special delivery | Opens a present on the spot |
+| 4 | **Saint Nick**, legendary, free for now | Sleigh Ride + **Christmas Miracle** | See below |
 | 5 | Bjorn, polar bear | Boulder | A free giant snowball |
 | 6 | Ginger, gingerbread | Sugar rush | Two free snowballs |
 | 7 | Yuki, yeti | Ice hammer | 1 life, and the rival is frozen for a turn. Blocking stops both, but the fort is destroyed. A mirror just stops it. In raids: 1 damage and the boss is frozen |
@@ -126,6 +126,15 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - His menu card and the raid character screen say so in one short line (`tip` in `RAIDK`). Keep it short enough for one line on a phone.
 - He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
 - One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
+
+**Saint Nick** (the owner asked for Santa to be a legendary and Krampus's rival, and to keep him free for now)
+- **Sleigh Ride:** nothing can hit him that round, and he drops coal on one rival for 2 lives. A fort takes one, a mirror, a dodge or Krampus's horn guard stops it. It reaches Frostfang in the air. Once per match. In 1v1 and raids it does 1 (`COAL`). In raids the teammate with the fewest snowballs gets one.
+- **Christmas Miracle (passive):** the first time he'd be buried he survives with 1 life (`p.saved`). Not in 1v1.
+- **Rivals:** the Naughty list skips him (result `nice`), except in 1v1. When both are in a match, or he's in the Krampus raid, there's an "Old rivals" intro.
+- The first plan was 2 damage and a snowball for every teammate in raids. That won 48 to 52% on Nightmare against Krampus's 28%, so it was cut.
+- Bots never pick him, but the 1 in 8 surprise bot (`LURK`) can be him or Krampus.
+- The cutscene is `sleighRide` in `world.js` (whistle, moon, sack throw, low shot of the target, pull back), then `dropIn` at the end of the round and `miracle`. `santa` is the model, `sleighOf` and `deer` the sleigh. Fur uses the light sphere `G.f`, because full spheres made him too heavy for phones.
+- If he's ever locked: give his `SP[4]` entry a raid, remove `free`, and add shard columns like the Shogun's. The idea on the table was Krampus raids dropping his shards once you own Krampus.
 
 **Wandering Shogun** (epic, the owner's idea: a samurai Frostfang froze in ice)
 - **Winter's Edge:** he dashes in and slashes a rival for 2 lives. A fort takes one of them, but breaks. Dodges, mirrors and Krampus's horn guard stop it. It reaches Frostfang in the air. Once per match. In 1v1 it takes 1 life (`EDGE`).
@@ -244,6 +253,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 
 - Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
+- **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Head to head in 1v1 they're 48 to 53. In the same bigger match Nick has the edge, because the list can't touch him: with 4 players Nick wins 59% and Krampus 24%. Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
 - **Wandering Shogun:** 58% in 1v1, 42% (3 players), 31% (4), 19% (6), 14% (8). In raids about level with playable Krampus and above the free characters. At 2 lives in 1v1 he won 72%, and with unlimited Discipline in raids he beat Krampus by 8 points, so both were cut before release.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -261,6 +271,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `node tools/check_nick_rules.js`, `sim_nick.js` | Sleigh Ride and Christmas Miracle case by case, and his strength |
+| `python3 tools/film_nick.py open,fort,dragon,krampus`, `photo_nick.py`, `online_nick.py` | His cutscene, menus and Miracle, and a match online |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge and Discipline case by case, and his strength |
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
 | `python3 tools/shogun_shards_online.py`, `shared_look.py`, `shared_look_one_phone.py` | Shogun ownership, shards and menus, and Night eyes in raids with bots, online and on one phone |
@@ -295,6 +307,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 ## What's next
 
 **Waiting on the owner**
+- Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Ideas to come back to (nothing built)**
@@ -312,6 +325,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 28 | Dec 26 | Nick becomes Saint Nick, a free Legendary with Sleigh Ride and Christmas Miracle, and Krampus's rival |
 | 27 | Dec 26 | Reward card at the end of raids |
 | 26 | Dec 26 | Hoot buff: in raids, Night eyes shows the whole team the boss's move and lets everyone change their pick. Nightmare raid bots made slightly weaker to keep the odds at 21 to 22% |
 | 25 | Dec 26 | Wandering Shogun, the first Epic, unlocked with shards from Frostfang's raid |
