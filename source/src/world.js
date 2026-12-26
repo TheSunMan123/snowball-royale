@@ -22,7 +22,7 @@ function mat(c,o={}){const k=c+JSON.stringify(o);if(mats[k])return mats[k];
  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <output_fragment>',`float rf=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight+=vec3(1.,.86,.8)*rf*${rimc.toFixed(2)};\n#include <output_fragment>`)};
  return mats[k]=m}
 const mesh=(g,m,p=[0,0,0],s=[1,1,1],r=[0,0,0],sh=true)=>{const o=new T.Mesh(g,m);o.position.set(...p);o.scale.set(...s);o.rotation.set(...r);o.castShadow=sh;o.receiveShadow=sh;return o};
-const G={s:new T.SphereGeometry(1,22,16),c:new T.ConeGeometry(1,1,24),y:new T.CylinderGeometry(1,1,1,24),cap:new T.CapsuleGeometry(.5,1,6,16),t:new T.TorusGeometry(1,.3,12,28),b:new T.BoxGeometry(1,1,1),ico:new T.IcosahedronGeometry(1,1)};
+const G={s:new T.SphereGeometry(1,22,16),c:new T.ConeGeometry(1,1,24),y:new T.CylinderGeometry(1,1,1,24),cap:new T.CapsuleGeometry(.5,1,6,16),t:new T.TorusGeometry(1,.3,12,28),b:new T.BoxGeometry(1,1,1),ico:new T.IcosahedronGeometry(1,1),k:new T.ConeGeometry(1,1,7),l:new T.TorusGeometry(1,.3,6,16)};
 const inkM=new T.MeshBasicMaterial({color:'#1c2547',side:T.BackSide});inkM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);vec3 nn=normalize(normalMatrix*normal);mvPosition.xyz+=nn*clamp(-mvPosition.z*.0021,.012,.05);gl_Position=projectionMatrix*mvPosition;')};
 const ink=g=>{const o=new T.Mesh(g,inkM);o.onBeforeRender=()=>{};return o};
 const vcM={};function vc(flat){return vcM[flat]||(vcM[flat]=(()=>{const m=mat('#ffffff',{vertexColors:true,flatShading:!!flat,roughness:flat?.8:.62});return m})())}
@@ -37,7 +37,7 @@ function weld(root,outline=true,stop=[]){root.updateMatrixWorld(true);const inv=
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(new T.BufferAttribute(X,1));
   const m=new T.Mesh(g,vc(+k));m.castShadow=m.receiveShadow=true;m.userData.own=1;root.add(m);if(outline)root.add(ink(g))}
  return root}
-const keepG=new Set(Object.values(G)),keepM=()=>new Set([...Object.values(mats),inkM,legO,white,iceBox,swirl,eyeM,wingSkin]);
+const keepG=new Set(Object.values(G)),keepM=()=>new Set([...Object.values(mats),inkM,legO,white,iceBox,swirl,eyeM,wingSkin,emberM]);
 const scrap=g=>{sc.remove(g);const k=keepM();g.traverse(o=>{if(!o.isMesh)return;if(!keepG.has(o.geometry))o.geometry.dispose();if(!k.has(o.material))o.material.dispose()})};
 const tmp=new T.Group();sc.add(tmp);
 const S=(m,p,s,r)=>mesh(G.s,m,p,typeof s==='number'?[s,s,s]:s,r);
@@ -120,6 +120,18 @@ function star(p,s,c='#ffd24a'){const g=stars[sti=(sti+1)%8],r0=Math.random()*3;g
 let freeze=0,punch=0;const foc={p:new T.Vector3(),k:0};const stop=ms=>{if(!reduce)freeze=Math.max(freeze,ms/1000)};
 function focus(p,k,d){if(reduce)return;foc.p.copy(p);const a=foc.k;tw(.22,t=>foc.k=lerp(a,k,t),ez.out).then(()=>wait(d)).then(()=>{const b=foc.k;return tw(.55,t=>foc.k=lerp(b,0,t))})}
 // ---- characters. Each is built facing +z
+const emberM=new T.MeshBasicMaterial({color:'#ff6a1e',toneMapped:false});
+// Krampus' extras: a shaggy mane, a torn red cloak, a pale scruff on his chest and lower fangs
+function krampusCloth(a,fur,dk){const lt=mat('#6b4a59'),md=mat('#574050'),rd=mat('#8c1226'),rk=mat('#5e0b1b'),sc2=mat('#7d5c66'),w=mat('#fff4dc'),R=(i,k)=>((i*37+k*17)%11)/11;
+ for(let k=0;k<3;k++)for(let i=0,n=17-k*2;i<n;i++){const t=(i+k*.5)/n*6.283,r=.38+k*.07,l=.27+R(i,k)*.12;if(Math.sin(t)<-.55&&k)continue;a.t.add(mesh(G.k,[lt,fur,md][(i+k)%3],[Math.cos(t)*r,1.1-k*.075,Math.sin(t)*r*.92],[.085,l,.06],[Math.sin(t)*1.95,0,-Math.cos(t)*1.95]))}
+ // cloak: one draped cloth with folds and a torn hem, outer face and lining
+ const cloth=(o,flip,m)=>{const C=39,R2=9,p=[],ix=[];for(let c=0;c<=C;c++){const t=Math.PI*.93+c/C*Math.PI*1.14,tear=[0,.13,.03,.2,.06,.15][c%6]+.06*Math.sin(c*2.3),f=Math.sin(c*1.55);for(let r=0;r<=R2;r++){const v=r/R2,y=1.17-v*(1.03-tear)-Math.sin(v*1.6)*.02,q=(.36+.3*Math.min(1,v*2.6)**.6+v*.13)+f*.035*v+o;p.push(Math.cos(t)*q*1.02,y,Math.sin(t)*q*.95-.02)}}
+  for(let c=0;c<C;c++)for(let r=0;r<R2;r++){const a0=c*(R2+1)+r,b=a0+R2+1;flip?ix.push(a0,b,a0+1,b,b+1,a0+1):ix.push(a0,a0+1,b,b,a0+1,b+1)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();a.t.add(mesh(g,m))};
+ cloth(0,true,rd);cloth(-.022,false,rk);
+ for(const s of[-1,1])a.t.add(mesh(G.t,mat('#ffc23a',{roughness:.25}),[s*.33,1.02,.33],[.08,.08,.06],[.2,s*.6,0]),S(rd,[s*.33,1.02,.32],[.055,.055,.03]));
+ for(let r=0;r<3;r++)for(let i=-2+r*.5;i<=2-r*.5;i++)a.t.add(mesh(G.k,r%2?sc2:lt,[i*.095,.87-r*.11,.475-Math.abs(i)*.03],[.055,.19,.035],[Math.PI-.22,0,i*.12]));
+ for(const s of[-1,1]){a.h.add(mesh(G.k,w,[s*.15,-.2,.5],[.028,.12,.028],[-.15,0,s*.12]));for(let i=0;i<3;i++)a.h.add(mesh(G.k,[fur,md,dk][i],[s*(.4-i*.03),-.12-i*.1,.14+i*.06],[.08,.26,.07],[0,0,s*(-2.05-i*.25)]))}}
 const DCB='#1c3a6e',CH=[
 {n:'Pip',d:'Penguin',b:'#2c3f63',w:'#ffffff',f(a){const o=mat('#ffa31a');a.t.add(S(mat('#fff'),[0,.6,.13],[.43,.52,.42]));a.h.add(S(mat('#fff'),[-.17,-.04,.14],[.24,.3,.34]),S(mat('#fff'),[.17,-.04,.14],[.24,.3,.34]),mesh(G.c,o,[0,-.08,.54],[.13,.26,.09],[1.57,0,0]));foot(a,'#ffa31a',1.2);a.h.add(S(mat('#2c3f63'),[0,.5,-.02],[.06,.14,.06],[-.4,0,0]))}},
 {n:'Frosty',d:'Snowman',b:'#f8f9ff',f(a){const k=mat('#2b2838'),st=mat('#7b4a30');for(let i=0;i<3;i++)a.t.add(S(k,[0,.42+i*.2,.53-Math.abs(i-1)*.03],.05));a.h.add(mesh(G.c,mat('#ff8a2b'),[0,-.05,.62],[.08,.4,.08],[1.57,0,0]),mesh(G.y,k,[0,.4,0],[.5,.06,.5]),mesh(G.y,k,[0,.65,0],[.33,.5,.33]),mesh(G.y,mat('#e5344b'),[0,.48,0],[.345,.12,.345]));for(let i=-2;i<=2;i++)a.h.add(S(k,[i*.08,-.24+Math.abs(i)*.025,.41-Math.abs(i)*.015],.028));foot(a,'#e8ebfa',1)}},
@@ -132,11 +144,12 @@ const DCB='#1c3a6e',CH=[
 {n:'Krampus',d:'Krampus',b:'#4a3340',hd:'#55394a',f(a){const fur=mat('#4a3340'),dk=mat('#32222e'),hn=mat('#d9c3a0'),hd=mat('#a98a66'),fc=mat('#8f5a5c'),w=mat('#fff4dc'),mt=mat('#9aa3b8',{roughness:.35});
  a.h.add(S(fc,[0,-.06,.16],[.36,.33,.33]),S(fc,[0,-.16,.4],[.21,.15,.17]),S(dk,[0,-.08,.56],[.08,.055,.05]));
  for(const s of[-1,1]){let x=s*.27,y=.36,z=.02,an=s*.75;for(let i=0;i<9;i++){const q=.135-i*.0125;a.h.add(mesh(G.cap,i%2?hd:hn,[x,y,z],[q*2,.15,q*2],[0,0,-an]));x+=Math.sin(an)*.105;y+=Math.cos(an)*.105;z-=.012;an+=s*(i<4?.12:.42)}
-  a.h.add(S(lit('#ff2a1a',1.5),[s*.175,.06,.44],[.085,.075,.05]),mesh(G.cap,dk,[s*.175,.18,.45],[.06,.13,.06],[0,0,1.57+s*.42]),mesh(G.c,w,[s*.1,-.31,.47],[.035,.13,.035],[Math.PI,0,0]),mesh(G.c,fur,[s*.5,.12,-.02],[.09,.34,.08],[0,0,-s*1.35]));
+  a.eyes.add(S(legO,[s*.18,.065,.425],[.115,.085,.05],[0,s*.2,s*.42]),S(emberM,[s*.18,.06,.45],[.09,.047,.04],[0,s*.2,s*.42]),mesh(G.cap,legO,[s*.176,.06,.487],[.016,.05,.014],[0,0,s*.2],false),glow('#ff4a12',.4,[s*.18,.06,.5],.55));a.h.add(mesh(G.cap,dk,[s*.19,.165,.45],[.11,.2,.12],[0,0,1.57+s*.5]),mesh(G.c,dk,[s*.33,.25,.4],[.055,.17,.05],[.3,0,-s*.95]),mesh(G.c,w,[s*.1,-.31,.47],[.035,.13,.035],[Math.PI,0,0]),mesh(G.c,fur,[s*.5,.12,-.02],[.09,.34,.08],[0,0,-s*1.35]));
   for(let i=0;i<4;i++)a.t.add(mesh(G.c,i%2?dk:fur,[s*(.5-i*.015),.32+i*.19,-.04],[.15,.32,.2],[0,0,-s*2.15]));
   for(let i=-1;i<2;i++)(s<0?a.L:a.R).add(mesh(G.c,w,[i*.075,-.6,.07],[.035,.14,.035],[Math.PI-.3,0,0]))}
  a.h.add(mesh(G.cap,mat('#e0485a'),[.05,-.33,.5],[.09,.2,.05],[.5,0,.15]));for(let i=-2;i<=2;i++)a.t.add(mesh(G.c,dk,[i*.13,.93-Math.abs(i)*.02,.4],[.1,.24,.08],[Math.PI-.2,0,0]));
- for(let i=0;i<13;i++){const t=i/12*Math.PI*2;a.t.add(mesh(G.t,mt,[Math.cos(t)*.53,.52+Math.sin(t)*.12,Math.sin(t)*.49],[.062,.085,.062],[1.2,t,i%2?.8:-.8]))}
+ for(let i=0;i<20;i++){const t=i/20*Math.PI*2;const L=mesh(G.l,mt,[Math.cos(t)*.57,.5+Math.sin(t)*.1,Math.sin(t)*.53],[.115,.075,.09],[i%2?1.57:0,1.571-t,0]);L.rotation.order='YXZ';L.rotation.set(i%2?1.45:.1,1.571-t,0);a.t.add(L)}
+ krampusCloth(a,fur,dk)
  for(const x of[-.2,.12])a.t.add(S(mat('#ffc23a',{roughness:.3}),[x,.34,.55],.09));
  a.t.add(mesh(G.y,mat('#7a5230'),[0,.78,-.56],[.36,.7,.3]),mesh(G.t,mat('#5c3a22'),[0,1.13,-.56],[.36,.3,.3],[1.57,0,0]),S(mat('#e5344b'),[-.12,1.18,-.56],.14),S(mat('#ffd24a'),[.13,1.2,-.52],.12));foot(a,'#241922',1.35);
  for(let i=0;i<9;i++){const q=i/8;a.h.add(mesh(G.c,i%2?dk:fur,[Math.sin(i*2.1)*.16*(1-q*.4),.44-q*.62,-.2-Math.sin(q*2.4)*.27],[.12,.32,.12],[-.7-q*1.5,0,Math.sin(i*2.1)*.5]))}

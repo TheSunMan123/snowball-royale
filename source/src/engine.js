@@ -21,8 +21,8 @@ const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
-const BHP=[[5,11,22,30,41,53,61,72],[8,14,23,34,42,47,53,63],[12,14,22,27,34,37,45,49]];
-const DHP=[[6,13,20,29,40,49,59,65],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
+const BHP=[[5,12,23,32,43,56,64,76],[8,15,24,36,44,50,56,66],[12,15,23,29,36,39,47,52]];
+const DHP=[[6,13,21,30,41,50,61,67],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
  if(boss){const n=ps.length,hp=RAID[raid].hp[dif][Math.min(8,n)-1];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
@@ -44,7 +44,7 @@ function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.bos
 // the ice dragon. In the air only heavy hits reach him, and what he does next depends on whether the team brought him down
 function planD(m,ev,rnd,b,up){const n=up.length,D=m.dif,lk=m.intent&&m.intent.k;let k=m.next;m.next=null;m.shell=0;m.down=false;
  if(b.frozen){b.frozen=false;m.run=0;m.intent={k:'stun',to:[]};return}
- if(!k){const w=m.round===1||m.run>=(n<2?[1,1,1]:[3,4,5])[D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:(m.angry?2.4:1.4)*(n<3?.6:1),armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
+ if(!k){const w=m.round===1||m.run>=(m.players.length<3?[1,1,1]:[3,4,5])[D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:(m.angry?2.4:1.4)*(n<3?.6:1),armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
   let r=rnd()*Object.values(w).reduce((a,c)=>a+c);for(k in w){r-=w[k];if(r<0)break}}
  const pick=c=>{const L=[...up],o=[];while(o.length<c&&L.length)o.push(L.splice(Math.floor(rnd()*L.length),1)[0].id);return o};
  m.run=k==='rest'||k==='crash'?0:m.run+1;m.intent={k,to:k==='icicle'?pick(Math.ceil(n/[2.6,1.9,1.5][D])+(m.angry&&n>2?1:0)):k==='dive'?pick(Math.max(1,Math.round(n/[5,3.4,2.8][D]))):[]};
