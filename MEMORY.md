@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 14 ("Smarter raid teammates").
+**Last updated:** Dec 26, 2026, after change log entry 15 ("More Krampus").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -113,7 +113,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **In 1v1** (exactly two players): the list doesn't heal, and Payback works once, for 1 snowball. His card says so.
 - Payback has a red glowing card on the menu and a red badge in matches. Hover, hold or tap it to read it. It flares when it triggers and dims when it's used up.
 - **Locked behind a code.** Only the code's fingerprint is stored, as `KEY` in `ui.js`. The current code is a temporary one; the owner will pick the real one. To change it: `node -e "console.log(require('crypto').createHash('sha256').update('sbroyale|'+process.argv[1].trim().toUpperCase()).digest('hex'))" NEWCODE`, put the result in `KEY`, and everyone has to unlock him again.
-- **Krampus as a bot:** in about 1 in 10 regular matches (per match, not per bot; `LURK` in `ui.js`) one bot turns out to be Krampus, and the announcer warns everyone. Never in 1v1 or raids, or when someone already plays him. The owner chose to leave it at 1 in 10 for now.
+- **Krampus as a bot:** in about 1 in 8 regular matches (per match, not per bot; `LURK` in `ui.js`) one bot turns out to be Krampus, and the announcer warns everyone. Never in 1v1 or raids, or when someone already plays him. It started at 1 in 10 and the owner raised it.
 - **Playable Krampus and the raid boss Krampus are different things.** They share a model, not abilities.
 
 ## Raids
@@ -232,10 +232,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 **Waiting on the owner**
 - The real Krampus code.
-- Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 10 right for the Krampus bot?
+- Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Ideas to come back to (nothing built)**
-- **Yuki buff.** Options: Brittle (the next hit on the frozen rival does 1 extra damage; the assistant's pick, regular matches only), Icy fingers (takes a snowball), Cold snap (takes 1 life), Shatter (breaks their fort), Frost armor (blocks everything that round), Double freeze, Early frost (from round 2). Test his win rates first.
+- **Yuki: Ice hammer (the owner's idea, tested, waiting for a yes).** Replaces Deep freeze. A giant hammer slams the target: 1 damage and frozen for a turn. If they're blocking, no damage, but the fort breaks and they still lose their turn. Simulated win rates, now → hammer: 1v1 40 → 58%, 4 players 21 → 26%, 8 players 11 → 12%, 3-player Normal raids about 48 → 56%.
+- **Other Yuki options:** Brittle (the next hit on the frozen rival does 1 extra damage; the assistant's pick, regular matches only), Icy fingers (takes a snowball), Cold snap (takes 1 life), Shatter (breaks their fort), Frost armor (blocks everything that round), Double freeze, Early frost (from round 2). Test his win rates first.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Bjorn and Ginger in 1v1:** their powers could cost 1 snowball.
 - **Frosty in raids:** he could heal a teammate instead of himself.
@@ -250,6 +251,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 15 | Dec 26 | Krampus bot raised from 1 in 10 matches to 1 in 8 |
 | - | Dec 26 | This memory doc, the testing tools and an up-to-date build script added to the repo |
 | 14 | Dec 26 | Raid bots rewritten and Chill/Sharp removed from raids. Krampus can appear as a bot, 1 in 10 matches |
 | 13 | Dec 26 | Krampus nerf, 1v1: no heal, and Payback works once |
