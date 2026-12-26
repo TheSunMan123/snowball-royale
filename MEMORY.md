@@ -169,7 +169,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 ## Accounts and saves
 
 - **Where:** a free Supabase project called `snowball-royale` in the owner's account (project id `cozcqoiwwcqwpiudohkf`). Change it with a migration and keep `source/db/schema.sql` matching. Don't touch his other two projects, `cortexhub` and `anki-clash`.
-- **Before the menu** there's a login screen (`gate` in `ui.js`): log in, create an account (in-game name and password, no email), or play as a guest. Guests save nothing.
+- **Before the menu** there's a login screen (`gate` in `ui.js`): log in, create an account (in-game name and password typed twice, no email), or play as a guest. Guests save nothing.
 - **What's saved:** one row per finished match (mode, raid and difficulty, character, win or loss, hits, knockouts, rounds, time played), plus visits and last seen. The profile page shows the totals. Leaving after round 1 counts as a loss. One phone games aren't saved. A tie counts as a win.
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
