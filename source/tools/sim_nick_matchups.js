@@ -1,0 +1,5 @@
+// Nick one on one against every character, and in a 4 player match next to each one. node n1.js 8000
+const E=require('../src/engine.js'),G=+process.argv[2]||8000,F=E.BOTC,NM=['Pip','Frosty','Rudy','Jingle','Nick','Bjorn','Ginger','Yuki','Krampus','Mochi','','Hoot','Shogun'];
+const run=(cs)=>{const m=E.newMatch(cs.map((x,i)=>({id:'p'+i,name:'x',char:x})));let k=0;while(!m.over&&++k<200){E.startRound(m);const a={};m.players.forEach(p=>{if(p.alive&&!p.frozen)a[p.id]=E.botMove(m,p.id)});E.resolve(m,a)}return m.winners};
+const duo=(a,b,n)=>{let x=0,y=0;for(let g=0;g<G;g++){const w=run([a,b,...[...F].filter(c=>c!==a&&c!==b).sort(()=>Math.random()-.5).slice(0,n-2)]);if(w.includes('p0'))x+=1/w.length;if(w.includes('p1'))y+=1/w.length}return[(x/G*100).toFixed(0),(y/G*100).toFixed(0)]};
+module.exports={duo,NM};if(require.main===module){for(const c of[8,12,5,6,7,2,11,0,3,9,1])console.log(NM[c].padEnd(8),'1v1: Nick',duo(4,c,2).join(' to '),' | 4 players: Nick',duo(4,c,4).join(', them '));for(const n of[3,6,8])console.log('Krampus with Nick,',n,'players: Nick, Krampus',duo(4,8,n).join(', '))}

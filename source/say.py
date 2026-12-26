@@ -16,14 +16,14 @@ L={
 'boss':"Look out, everyone. Krampus is here!",'tslam':"He's going to slam the ground. Everybody, block!",'trest':"He's out of breath. Hit him now!",'tguard':"Hold your fire! He's got his horns up.",'tfeast':"He's eating! Hit him before he heals!",
 'angry':"Now he's angry. Watch yourselves!",'rage':"He's lost it completely! Finish him, fast!",
 'bwin':"You did it! Krampus is buried!",'blose':"Krampus wins this one. Shake it off and try again.",'slam':"What a slam! That shook the whole mountain.",
-'p0':"Smooth move! Slid right out of trouble.",'p1':"Good as new! That's a life back.",'p2':"Here comes the charge! Straight through.",'p3':"Sticky fingers! Those snowballs are gone.",'p4':"Look up! Santa's dropping the coal!",'miracle':"It's a Christmas miracle!",'rival':"Santa against Krampus. Oh, this is personal!",'nickin':"Look who it is. Santa just joined the fight!",'p5':"That's not a snowball, that's a boulder!",'p6':"It's a sugar rush! Two at once!",'p7':"Here comes the ice hammer! Look out below!",
+'p0':"Smooth move! Slid right out of trouble.",'p1':"Good as new! That's a life back.",'p2':"Here comes the charge! Straight through.",'p3':"Sticky fingers! Those snowballs are gone.",'p4':"Look up! Santa's dropping the coal!",'miracle':"It's a Christmas miracle!",'rival':"Santa against Krampus. Oh, this is personal!",'shogunin':"A wandering warrior enters the arena. Watch that blade!",'nickin':"Look who it is. Santa just joined the fight!",'p5':"That's not a snowball, that's a boulder!",'p6':"It's a sugar rush! Two at once!",'p7':"Here comes the ice hammer! Look out below!",
 'p8':"Oh no. He's got the naughty list, and you're all on it!",
 'dboss':"Look up! The ice dragon has found us!",'ticicle':"Look out above! Falling ice will shatter your fort.",'tbeam':"He's taking a deep breath. Block together!",'ttail':"Watch the tail! Don't get caught reloading.",'tfly':"He's in the air! Only a giant snowball can reach him.",'tarmor':"He's locked himself in ice. Crack it open!",
 'dangry':"Now he's furious. Stay on your feet!",'drage':"The whole mountain is shaking! Finish him, fast!",'dwin':"You did it! The dragon has fallen!",'dlose':"The dragon wins this one. Rest up, and try again.",'dfell':"He's down! Everyone, hit him now!",'dcrack':"The ice is broken! This is your chance!",'dheld':"What a wall! You held back the storm!",
 'p9':"She was never there! That's a snow decoy.",
 'p11':"Nothing gets past those eyes! He sees every move.",
 'shard':"You found a piece of his crystal!",
-'p12':"One strike, as cold as the winter wind!",'shogun':"The ice is broken! The samurai is free!",'shall':"All six pieces! Krampus is yours now!",
+'p12':"One strike, as cold as the winter wind!",'shogun':"The ice is broken! The samurai is free!",'shall':"All seven pieces! Krampus is yours now!",
 'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
 'pass':"Pass the phone, and no peeking!"}
 have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}

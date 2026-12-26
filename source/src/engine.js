@@ -116,8 +116,8 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='patch')p.hp=Math.min(RULES.lives,p.hp+1);
   if(w==='steal'){const n=Math.min(3,q.boss?3:q.ammo,RULES.maxAmmo-p.ammo);if(!q.boss)q.ammo-=n;p.ammo+=n;e.n=n}
-  // Santa's coal lands like a giant snowball. In raids it's 1 damage, and the teammate with the fewest snowballs gets one on the way past (every number here is tuned by simulation)
-  if(w==='sleigh'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){guard.add(q.id);if(COAL(m)>1)e.n=hurt(q,1,p);else q.blocks++}if(e.r==='hit')e.n=hurt(q,COAL(m),p);if(m.boss)e.gave=live.filter(x=>!x.boss&&x!==p&&x.ammo<RULES.maxAmmo).sort((a,b)=>a.ammo-b.ammo).slice(0,1).map(x=>{x.ammo++;return x.id})}
+  // Santa's coal lands like a giant snowball. Krampus is used to coal, so it only takes 1 from him. In raids it's 1 damage, and the teammate with the fewest snowballs gets one on the way past (every number here is tuned by simulation)
+  if(w==='sleigh'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){guard.add(q.id);if(COAL(m,q)>1)e.n=hurt(q,1,p);else q.blocks++}if(e.r==='hit')e.n=hurt(q,COAL(m,q),p);if(m.boss)e.gave=live.filter(x=>!x.boss&&x!==p&&x.ammo<RULES.maxAmmo).sort((a,b)=>a.ammo-b.ammo).slice(0,1).map(x=>{x.ammo++;return x.id})}
   if(w==='boulder')shots.push([p,q,true]);
   if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q&&!gone.has(x.id));shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
@@ -168,7 +168,7 @@ function resolve(m,acts,rnd=Math.random){
  // Discipline: a snowball when his fort takes a hit, one a round
  const steady=live.filter(p=>PASSIVE[p.char]&&PASSIVE[p.char].k==='discipline'&&!p.boss&&A[p.id].t==='block'&&(guard.has(p.id)||p.blocks>was.get(p.id)||lists.some(x=>isFoe(m,x,p))||ev.some(e=>e.e==='blizzard'&&isFoe(m,by(e.by),p))||ev.some(e=>e.e==='boss'&&e.out.some(o=>o[0]===p.id&&['block','break','smash'].includes(o[1])))));
  const down=[];
- for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;if(p.hp<=0&&p.char===4&&!p.boss&&!p.saved&&!duel(m)){p.saved=true;p.hp=1;ev.push({e:'miracle',id:p.id})}
+ for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;if(p.hp<=0&&p.char===4&&!p.boss&&!p.saved&&!duel(m)){if(from[p.id].some(([b])=>b.char===8&&!b.boss))ev.push({e:'grudge',id:p.id});else{p.saved=true;p.hp=1;ev.push({e:'miracle',id:p.id})}}
   from[p.id].forEach(([b,n])=>b.hits+=n);
   if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}
   // Payback: a snowball for every life he loses, as long as he's still standing
@@ -185,8 +185,9 @@ function resolve(m,acts,rnd=Math.random){
   if(left.length)m.winners=[left[0].id];
   else{const c=P.filter(p=>down.includes(p.id)),b=Math.max(...c.map(p=>p.hits));m.winners=c.filter(p=>p.hits===b).map(p=>p.id);m.tie=m.winners.length>1}}
  return{acts:A,events:ev,dmg}}
+// The rivals cancel out: Krampus's list can't touch Nick, and Nick's Miracle can't save him from Krampus. That keeps them level
 // tuned by simulation: one life in 1v1, and Discipline once in raids, where he gets hit far more often
-const COAL=m=>duel(m)||m.boss?1:2,EDGE=m=>duel(m)?1:2,CALM=m=>m.boss?1:99;
+const COAL=(m,q)=>duel(m)||m.boss||q&&q.char===8?1:2,EDGE=m=>duel(m)?1:2,CALM=m=>m.boss?1:99;
 const usesEyes=(m,p,a)=>!!a&&!!POWERS[p.char]&&POWERS[p.char].k==='eyes'&&(a.t==='power'||!!a.eyes)&&!p.frozen&&powerOk(m,p);
 // the best answer once every other pick is known: try each move on a copy of the match and keep the one that ends best
 function peekMove(m,id,acts,rnd=Math.random){

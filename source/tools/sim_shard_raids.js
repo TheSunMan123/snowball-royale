@@ -1,0 +1,2 @@
+// raids and wins needed per character, before and after. node sst2.js
+const P=[.77,.56,.22],D=['Easy','Normal','Nightmare'];for(const[n,O,N]of[['before, 6 shards',[.15,.25,.75],6],['now, Krampus 7',[.18,.3,.8],7],['now, Shogun 6',[.18,.3,.8],6]])console.log(n,D.map((d,i)=>{let W=0,R=0,G=40000;for(let g=0;g<G;g++){let s=0,l=0;while(s<N){R++;if(Math.random()<P[i]){W++;if(l+O[i]>=1.5-1e-9||Math.random()<O[i]){s++;l=0}else l+=O[i]}}}return`${d}: ${(W/G).toFixed(1)} wins, ${(R/G).toFixed(0)} raids`}).join(' | '))

@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 28 ("Saint Nick is Legendary").
+**Last updated:** Dec 26, 2026, after change log entry 29 ("Old rivals").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -57,7 +57,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`. Already run changes are never edited; add a new numbered file |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -127,12 +127,21 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
 - One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
 
+**Special characters in matches** (the owner's rules)
+- **Only one of each Legendary per match, in every mode** (`LEG` in `ui.js`, enforced by `settle`, `takenBy` and the host). A second person who wants one is moved to a free character. Epics can repeat outside raids.
+- **Surprise bots** (`LURK`): in regular matches with 3 or more players, a 1 in 8 chance that a bot is a random Legendary, and separately 1 in 5 for a random Epic. Never one somebody already has.
+
 **Saint Nick** (the owner asked for Santa to be a legendary and Krampus's rival, and to keep him free for now)
 - **Sleigh Ride:** nothing can hit him that round, and he drops coal on one rival for 2 lives. A fort takes one, a mirror, a dodge or Krampus's horn guard stops it. It reaches Frostfang in the air. Once per match. In 1v1 and raids it does 1 (`COAL`). In raids the teammate with the fewest snowballs gets one.
 - **Christmas Miracle (passive):** the first time he'd be buried he survives with 1 life (`p.saved`). Not in 1v1.
-- **Rivals:** the Naughty list skips him (result `nice`), except in 1v1. When both are in a match, or he's in the Krampus raid, there's an "Old rivals" intro.
+- **Rivals with Krampus** (none of this applies to the raid boss):
+  - The Naughty list skips Nick (result `nice`), except in 1v1.
+  - Christmas Miracle can't save Nick when Krampus lands the final blow (event `grudge`). This one change took 4-player matches from 55-28 for Nick to 41-40.
+  - Coal takes 1 life from Krampus, and his fort stops it.
+  - When both are in a regular match, a face-off scene plays (`faceoff` in `world.js`, `rival` in `ui.js`): Santa, Krampus roaring, then nose to nose. The owner didn't want it in the Krampus raid.
 - The first plan was 2 damage and a snowball for every teammate in raids. That won 48 to 52% on Nightmare against Krampus's 28%, so it was cut.
-- Bots never pick him, but the 1 in 8 surprise bot (`LURK`) can be him or Krampus.
+- Bots never pick him normally, but he can be the surprise Legendary (below).
+- `readySleigh` builds and draws everything for the sleigh once before the match starts, because building it mid-scene made the opening stutter on phones.
 - The cutscene is `sleighRide` in `world.js` (whistle, moon, sack throw, low shot of the target, pull back), then `dropIn` at the end of the round and `miracle`. `santa` is the model, `sleighOf` and `deer` the sleigh. Fur uses the light sphere `G.f`, because full spheres made him too heavy for phones.
 - If he's ever locked: give his `SP[4]` entry a raid, remove `free`, and add shard columns like the Shogun's. The idea on the table was Krampus raids dropping his shards once you own Krampus.
 
@@ -148,8 +157,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Payback (passive):** a snowball for every life he loses, in matches and raids. Not when he's buried.
 - **In 1v1** (exactly two players): the list doesn't heal, and Payback works once, for 1 snowball. His card says so.
 - Payback has a red glowing card on the menu and a red badge in matches. Hover, hold or tap it to read it. It flares when it triggers and dims when it's used up.
-- **Unlocked with six shards**, saved on the account (see [Accounts and saves](#accounts-and-saves)). The old secret code is gone, because the owner asked for that. Online, the host checks with the database that a player really has him (`prove` in `ui.js`, `sb_ticket` and `sb_owns`).
-- **Krampus as a bot:** in about 1 in 8 regular matches (per match, not per bot; `LURK` in `ui.js`) one bot turns out to be Krampus, and the announcer warns everyone. Never in 1v1 or raids, or when someone already plays him. It started at 1 in 10 and the owner raised it.
+- **Unlocked with seven shards**, saved on the account (see [Accounts and saves](#accounts-and-saves)). The old secret code is gone, because the owner asked for that. Online, the host checks with the database that a player really has him (`prove` in `ui.js`, `sb_ticket` and `sb_owns`).
+- **Krampus as a bot:** see Special characters in matches. The announcer warns everyone.
 - **Playable Krampus and the raid boss Krampus are different things.** They share a model, not abilities.
 
 ## Raids
@@ -195,11 +204,11 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
-- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. **Frostfang's raid drops Shogun shards** the same way, counted separately. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots (idlers do 0; under 1 in 25 wins by good players are below 3).
+- **Shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop a Krampus shard, and a **Frostfang** raid a Shogun shard. **A Legendary takes 7, an Epic 6** (`NEED` in `ui.js`; the crystal has that many pieces). 18% on Easy, 30% on Normal, 80% on Nightmare. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 9 Easy, 5 Normal or 2 Nightmare wins. Raids needed on average (Easy, Normal, Nightmare): Krampus 42, 35, 38; Shogun 36, 30, 33. History: 20/35/100%, then 15/25/75% with 6 each, then these. The database rolls the dice in `sb_save` with `game.odds`; `ODDS` and `NEED` in `ui.js` only show them, so change both together. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots.
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - **The end of a raid shows a reward card** (`rewardCard` in `ui.js`), because the owner found the old line of small white text hard to read. One card per outcome: checking, found, no luck (with a luck bar), too little damage, lost, already owned, guest, one phone. In raids the award boxes hide on phones to make room. Pictures of all of them: `tools/reward_cards.py`.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
@@ -253,7 +262,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 
 - Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
-- **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Head to head in 1v1 they're 48 to 53. In the same bigger match Nick has the edge, because the list can't touch him: with 4 players Nick wins 59% and Krampus 24%. Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
+- **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Against each character in 1v1: Krampus 48, Bjorn 48, Ginger 50, Shogun 59, Yuki 60, Rudy 64, Hoot 68, Pip 70, Jingle 72, Frosty 72, Mochi 74. With Krampus in the same match: 49 to 41 (3 players), 41 to 40 (4), 36 to 34 (6), 32 to 29 (8). Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
 - **Wandering Shogun:** 58% in 1v1, 42% (3 players), 31% (4), 19% (6), 14% (8). In raids about level with playable Krampus and above the free characters. At 2 lives in 1v1 he won 72%, and with unlimited Discipline in raids he beat Krampus by 8 points, so both were cut before release.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -271,7 +280,10 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
-| `node tools/check_nick_rules.js`, `sim_nick.js` | Sleigh Ride and Christmas Miracle case by case, and his strength |
+| `node tools/check_nick_rules.js`, `sim_nick.js`, `sim_nick_matchups.js` | Sleigh Ride, Christmas Miracle and the rivalry case by case, his strength, and him against each character |
+| `python3 tools/film.py intro out.mp4` | A smooth, silent video of the face-off (`intro`), Sleigh Ride (`sleigh`) or the Naughty list (`wrath`). It steps the game's clock by hand |
+| `python3 tools/one_of_each_legendary.py` | The Legendary rule online and on one phone, and the surprise bot odds |
+| `node tools/sim_shard_raids.js` | Wins and raids needed to unlock each character |
 | `python3 tools/film_nick.py open,fort,dragon,krampus`, `photo_nick.py`, `online_nick.py` | His cutscene, menus and Miracle, and a match online |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge and Discipline case by case, and his strength |
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
@@ -325,6 +337,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 29 | Dec 26 | Santa and Krampus face-off scene, a loud new roar (`kroar.mp3`), one of each Legendary per match, Krampus takes 7 shards, better shard odds, surprise bots 1 in 8 and 1 in 5. Fixed a crash when opening the profile |
 | 28 | Dec 26 | Nick becomes Saint Nick, a free Legendary with Sleigh Ride and Christmas Miracle, and Krampus's rival |
 | 27 | Dec 26 | Reward card at the end of raids |
 | 26 | Dec 26 | Hoot buff: in raids, Night eyes shows the whole team the boss's move and lets everyone change their pick. Nightmare raid bots made slightly weaker to keep the odds at 21 to 22% |

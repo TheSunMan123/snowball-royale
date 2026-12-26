@@ -18,3 +18,7 @@ m=mk([4,0,1,2,3],{boss:1});m.intent={k:'rest',to:[]};r=E.resolve(m,{p0:sl('boss'
 m=mk([4,0,1,2,3],{boss:1,raid:'dragon'});m.intent={k:'fly',to:[]};r=E.resolve(m,{p0:sl('boss'),p1:ld,p2:ld,p3:ld,p4:ld});T('reaches the dragon in the air',m.next==='crash');
 m=mk([4,0,1,2,3],{boss:1});m.intent={k:'guard',to:[]};r=E.resolve(m,{p0:sl('boss'),p1:ld,p2:ld,p3:ld,p4:ld});T('horn guard stops it',p(m,'boss').hp===h&&p(m,'p0').hp===3);
 let once=1;for(let g=0;g<4000;g++){const m=E.newMatch([4,8,4,1,2,12].slice(0,2+g%5).map((c,i)=>({id:'p'+i,name:'x',char:c})));let k=0,c={};while(!m.over&&++k<200){E.startRound(m);const a={};m.players.forEach(p=>{if(p.alive&&!p.frozen)a[p.id]=E.botMove(m,p.id)});E.resolve(m,a).events.forEach(e=>{if(e.e==='miracle'){c[e.id]=(c[e.id]||0)+1;if(c[e.id]>1)once=0}})}if(!m.over)once=0}T('4000 matches: miracle never twice, all finish',once);console.log('bad',bad)
+bad=0;{let m=mk([4,8,1]);p(m,'p0').hp=1;p(m,'p1').ammo=2;let r=E.resolve(m,{p0:ld,p1:{t:'throw',to:'p0'},p2:ld});T('no miracle from Krampus',!p(m,'p0').alive&&ev(r,'grudge').length===1&&!ev(r,'miracle').length&&p(m,'p1').kos===1);
+m=mk([4,8,1]);r=E.resolve(m,{p0:sl(),p1:ld,p2:ld});T('coal takes 1 from Krampus',p(m,'p1').hp===2);m=mk([4,8,1]);r=E.resolve(m,{p0:sl(),p1:{t:'block'},p2:ld});T('his fort stops it',p(m,'p1').hp===3);
+m=mk([4,0,1,2,3],{boss:1});m.intent={k:'swipe',to:['p0']};p(m,'p0').hp=1;r=E.resolve(m,{p0:ld,p1:ld,p2:ld,p3:ld,p4:ld});T('miracle still works against the raid boss',p(m,'p0').alive&&ev(r,'miracle').length===1)}
+console.log('rivals bad',bad)
