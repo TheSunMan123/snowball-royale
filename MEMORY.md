@@ -218,7 +218,7 @@ Every new character shifts these a little, so measure again after adding one.
 
 One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for finer steps.
 
-**Yuki in raids (checked Dec 26, no nerf needed):** his freeze adds about 8 damage and skips one boss turn. Timed well he's tied with Bjorn and Ginger: Krampus Normal 59% against 60 and 59, Nightmare 27% against 26 and 25. Without the double damage he drops to last (Nightmare 16%). Rerun with `sim_yuki_raids.js`. Playable Krampus is the strongest raid character, about 10 to 14 points above average.
+**Yuki in raids (checked Dec 26, no nerf needed):** his freeze adds about 8 damage and skips one boss turn. Timed well he's tied with Bjorn and Ginger: Krampus Normal 59% against 60 and 59, Nightmare 27% against 26 and 25. Without the double damage he drops to last (Nightmare 16%). The owner considered removing the double damage, saw that it put Yuki last and made every raid harder (Nightmare 22% to 17%), and chose to keep it. Rerun with `sim_yuki_raids.js`. Playable Krampus is the strongest raid character, about 10 to 14 points above average.
 
 **Characters in regular matches** (win rate against ordinary bots):
 
