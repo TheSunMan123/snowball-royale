@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 26 ("Hoot buff").
+**Last updated:** Dec 26, 2026, after change log entry 27 ("Raid rewards").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -188,6 +188,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
 - **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. **Frostfang's raid drops Shogun shards** the same way, counted separately. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots (idlers do 0; under 1 in 25 wins by good players are below 3).
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
+- **The end of a raid shows a reward card** (`rewardCard` in `ui.js`), because the owner found the old line of small white text hard to read. One card per outcome: checking, found, no luck (with a luck bar), too little damage, lost, already owned, guest, one phone. In raids the award boxes hide on phones to make room. Pictures of all of them: `tools/reward_cards.py`.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
 - **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
@@ -311,6 +312,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 27 | Dec 26 | Reward card at the end of raids |
 | 26 | Dec 26 | Hoot buff: in raids, Night eyes shows the whole team the boss's move and lets everyone change their pick. Nightmare raid bots made slightly weaker to keep the odds at 21 to 22% |
 | 25 | Dec 26 | Wandering Shogun, the first Epic, unlocked with shards from Frostfang's raid |
 | 24 | Dec 26 | Shards need at least 3 damage to Krampus in the raid |
