@@ -11,13 +11,15 @@ const POWERS=[
 {k:'boulder',n:'Boulder',s:'Boulder',d:'Throw a free giant snowball',aim:1},
 {k:'double',n:'Sugar rush',s:'Double',d:'Throw two free snowballs at once',aim:1},
 {k:'freeze',n:'Deep freeze',s:'Freeze',d:'A rival loses their next turn',aim:1},
-// Krampus, unlocked with a code. Deliberately overpowered: twice a match, and he starts a round early
-{k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival, even through forts, and heals you. Works twice'},
+// Krampus, unlocked with a code. His power starts a round early and hits everyone, and he has a passive on top
+{k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival for a life. Blocking stops it. Heals you if it lands'},
 {k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'}];
+// always on, for legendary characters only. Playable versions, not raid bosses
+const PASSIVE={8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
-const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:char===8?2:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
+const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
 const BHP=[[5,11,22,30,41,53,61,72],[8,14,23,34,42,47,53,63],[12,14,22,27,34,37,45,49]];
 const DHP=[[6,13,20,29,40,49,59,65],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
@@ -82,8 +84,8 @@ function resolve(m,acts,rnd=Math.random){
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
  for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
-  for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else{const g=s==='block'||s==='mirror';e.out.push([x.id,g?'smash':'hit',hurt(x,x.boss?3:g?1:2,p)])}}
-  p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);e.heal=p.hp<RULES.lives?1:0;p.hp+=e.heal}
+  for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else if(s==='block'||s==='mirror'){x.blocks++;e.out.push([x.id,'block',0])}else e.out.push([x.id,'hit',hurt(x,x.boss?2:1,p)])}
+  e.heal=p.hp<RULES.lives&&e.out.some(o=>o[1]==='hit')?1:0;p.hp+=e.heal}
  if(lists.length){for(const p of live)if(dmg[p.id]>=p.hp)gone.add(p.id);
   const up=live.filter(p=>!gone.has(p.id)),done=boss?gone.has('boss')||up.length<2:m.teams?new Set(up.map(p=>p.team)).size<2:up.length<2;
   if(gone.size)ev[ev.length-1].ko=[...gone];
@@ -147,7 +149,9 @@ function resolve(m,acts,rnd=Math.random){
  const down=[];
  for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;
   from[p.id].forEach(([b,n])=>b.hits+=n);
-  if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}}
+  if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}
+  // Payback: a snowball for every life he loses, as long as he's still standing
+  else if(PASSIVE[p.char]&&!p.boss&&lost&&p.ammo<RULES.maxAmmo){const n=Math.min(lost,RULES.maxAmmo-p.ammo);p.ammo+=n;ev.push({e:'payback',id:p.id,n})}}
  if(heal&&boss.alive)boss.hp=Math.min(boss.max,boss.hp+heal);
  chill.forEach(q=>{if(q.alive)q.frozen=true});
  const late=down.filter(i=>!gone.has(i));if(late.length)ev.push({e:'ko',ids:late});
@@ -180,4 +184,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
