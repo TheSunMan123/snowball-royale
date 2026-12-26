@@ -24,7 +24,7 @@ const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // a raid is always a team of five: real players first, bots in the empty spots. Boss health on Easy, Normal and Nightmare, tuned by simulation
 const PARTY=5;
-const BHP=[43,44,35],DHP=[44,42,38];
+const BHP=[43,44,36],DHP=[44,42,39];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
  if(boss){const hp=RAID[raid].hp[dif];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
@@ -168,7 +168,7 @@ function resolve(m,acts,rnd=Math.random){
  return{acts:A,events:ev,dmg}}
 // raid teammates. Always the same skill, matched to the players each difficulty is balanced around, so a team with bots
 // has the same odds as a team of friends. They read his stance like anyone can, but never know hidden targets
-const RQ={krampus:[.59,.86,.87],dragon:[.53,.85,.85]};
+const RQ={krampus:[.59,.86,.9],dragon:[.53,.85,.88]};
 function raidMove(m,id,rnd){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
@@ -206,4 +206,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={PARTY,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={PARTY,RQ,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};

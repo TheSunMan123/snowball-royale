@@ -199,7 +199,7 @@ const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // a raid is always a team of five: real players first, bots in the empty spots. Boss health on Easy, Normal and Nightmare, tuned by simulation
 const PARTY=5;
-const BHP=[43,44,35],DHP=[44,42,38];
+const BHP=[43,44,36],DHP=[44,42,39];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
  if(boss){const hp=RAID[raid].hp[dif];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
@@ -343,7 +343,7 @@ function resolve(m,acts,rnd=Math.random){
  return{acts:A,events:ev,dmg}}
 // raid teammates. Always the same skill, matched to the players each difficulty is balanced around, so a team with bots
 // has the same odds as a team of friends. They read his stance like anyone can, but never know hidden targets
-const RQ={krampus:[.59,.86,.87],dragon:[.53,.85,.85]};
+const RQ={krampus:[.59,.86,.9],dragon:[.53,.85,.88]};
 function raidMove(m,id,rnd){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
@@ -381,7 +381,7 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={PARTY,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={PARTY,RQ,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
 </script>
 <script>
 // 3D world: arena, characters, effects. Exposes W.
@@ -1390,6 +1390,9 @@ const HOW=([k,t,d])=>`<li><span class="ic ${k==='p0'?'throw':k==='frozen'?'mirro
 function how(){Snd.fx('tap');sheet(`<h2>How to play</h2><p>Everyone picks a move in secret, then all the moves happen at once. You have 3 lives. Be the last one standing.</p><ul class="how">${[['throw','Throw','Costs 1 snowball. Takes 1 life.'],['giant','Giant','Costs 3. Takes 2 lives, and still takes 1 through a fort.'],['block','Block','Stops snowballs. Your fort holds 2 rounds in a row, then needs a rest.'],['load','Reload','Adds 1 snowball, but you are wide open.'],['grab','Grab','Take the present. If two of you go for it, or you get hit, you miss out.'],['pass','Pass','Teams only. Tap a teammate to hand over a snowball.'],['dig','Dig out','Teams only. Tap a buried teammate to bring them back with 1 life. Works once each, and fails if you get hit.'],['cocoa','Hot cocoa','A life back.'],['mirror','Ice mirror','Bounces snowballs back at whoever threw them.'],['blizzard','Blizzard','Hits everyone who is not blocking.']].map(([k,t,d])=>`<li><span class="ic ${k}">${IC[k]}</span><div><b>${t}</b>${d}</div></li>`).join('')}</ul><h2>Powers</h2><p>Every character has one, once per match, from round ${RULES.power}.</p><ul class="how">${(open8()?ORDER:FREE).map(i=>[POWERS[i],i]).map(([w,i])=>`<li><span class="ic power">${IC['p'+i]}</span><div><b>${w.n}</b>${W.CH[i].d}. ${w.d}.${PASSIVE[i]?` <em class="pstxt">Passive, ${PASSIVE[i].n}:</em> ${PASSIVE[i].d}. <em class="pstxt">In 1v1:</em> ${DUEL[i].note}.`:''}</div></li>`).join('')}</ul><h2>Raids</h2><p>Everyone teams up against a boss. Raids are always a team of ${PARTY}, and bots fill the empty spots. Easy shows his move and his targets. Normal hides the targets. Nightmare only gives you a clue, so learn his poses:</p><ul class="how">${[['p0','Scythe raised high','Scythe sweep. Hits several of you.'],['giant','Snowball overhead','Boulder. Takes 2 lives, or 1 through a fort.'],['block','Crouching','Ground slam. Hits everyone who is not blocking.'],['frozen','Leaning back, frosty breath','Frost breath. Freezes you for a round.'],['mirror','Head down, arms crossed','Horn guard. Anything thrown at him bounces back.'],['cocoa','Reaching for his sack','Feast. He heals unless you hit him hard enough.'],['power','Slumped and dizzy','Worn out. Everything does double damage.']].map(HOW).join('')}</ul><h2>Ice dragon raid</h2><p>Frostfang fights nothing like Krampus.</p><ul class="how">${[['blizzard','Head to the sky, wings up','Icicle rain. Falls on some of you and breaks forts.'],['mirror','Leaning back, throat glowing','Ice breath. Enough of you must block together, or everyone who is not blocking gets hit and the forts break.'],['throw','Body low, tail lifted','Tail whip. Hits anyone reloading, grabbing or digging.'],['giant','In the air','Normal throws miss. A giant, a power or a blizzard knocks him down for double damage. If nobody does, he dive-bombs next round for 2 lives, or 1 through a fort.'],['block','Sealed in ice','Ice shell. Crack it together this round for double damage next round, or it explodes on everyone.']].map(HOW).join('')}</ul><h2>Sudden death</h2><p>From round ${RULES.storm} the forts melt and everyone gets a free snowball each round.</p>`)}
 // what changed, newest first. Every update that players would notice gets an entry: [kind, what]
 const LOG=[
+{v:18,t:'Harder Nightmare raids',d:'Dec 26',l:[
+ ['balance','Krampus and Frostfang each have 1 more health on Nightmare.'],
+ ['balance','Bots play a little smarter on Nightmare, so the odds stay close with friends or bots.']]},
 {v:17,t:'Raids are teams of 5',d:'Dec 26',l:[
  ['change','Every raid is now a team of 5. Real players fill the spots first, and bots take the rest.'],
  ['balance','Each boss has one health total per difficulty, so your odds are about the same with friends or bots.'],

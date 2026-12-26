@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 17 ("Raids are teams of 5").
+**Last updated:** Dec 26, 2026, after change log entry 18 ("Harder Nightmare raids").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -171,7 +171,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 
 ## Balance
 
-Everything is measured with thousands of simulated matches. **Targets:** a basic character wins its fair share. Raids: Easy about 75 to 85% for people still learning, Normal about 45 to 60% and Nightmare about 20 to 30% for good players, about the same no matter how many of the 5 are real.
+Everything is measured with thousands of simulated matches. **Targets:** a basic character wins its fair share. Raids: Easy about 75 to 85% for people still learning, Normal about 45 to 60% and Nightmare 21 to 22% on average for good players (the owner picked this number), about the same no matter how many of the 5 are real.
 
 **Raid win rates now**, by how many of the 5 are real players (5,000 raids each):
 
@@ -179,10 +179,12 @@ Everything is measured with thousands of simulated matches. **Targets:** a basic
 |---|---|---|---|---|---|---|
 | Krampus, Easy | 43 | 77 | 78 | 78 | 78 | 77 |
 | Krampus, Normal | 44 | 57 | 55 | 53 | 53 | 59 |
-| Krampus, Nightmare | 35 | 24 | 24 | 23 | 22 | 25 |
+| Krampus, Nightmare | 36 | 24 | 22 | 21 | 18 | 22 |
 | Frostfang, Easy | 44 | 77 | 83 | 85 | 81 | 77 |
 | Frostfang, Normal | 42 | 56 | 55 | 53 | 55 | 54 |
-| Frostfang, Nightmare | 38 | 25 | 24 | 23 | 24 | 24 |
+| Frostfang, Nightmare | 39 | 24 | 20 | 20 | 21 | 21 |
+
+One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for finer steps.
 
 **Characters in regular matches** (win rate against ordinary bots):
 
@@ -252,6 +254,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 18 | Dec 26 | Nightmare raids harder: 1 more health for each boss, smarter bots |
 | 17 | Dec 26 | Raids are always a team of 5, one health number per difficulty |
 | 16 | Dec 26 | Yuki buff: Deep freeze replaced by Ice hammer (the owner's idea) |
 | 15 | Dec 26 | Krampus bot raised from 1 in 10 matches to 1 in 8 |
