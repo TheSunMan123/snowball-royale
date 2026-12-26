@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 24 ("Earn your shards").
+**Last updated:** Dec 26, 2026, after change log entry 26 ("Hoot buff").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -40,6 +40,8 @@ Standing wishes, gathered from the whole project:
 - **Ideas first when asked.** For "give me ideas" or "in theory", list options and a recommendation, and don't build until they pick.
 - **Log every change players would notice** in the in-game change log, with plain names. Nerfs are labeled as nerfs ("Krampus nerf").
 - **Legendary characters** should be the scariest in the lobby but beatable. Basic characters get one simple power.
+- **Epic characters** (purple) sit between free and Legendary (gold). The owner chose this rarity for the Shogun.
+- **Cutscenes and weapons must look clean and professional.** He called out the first Krampus scythe animation, so film every strike frame by frame before uploading: weapon in the picture, target visible, nothing hidden behind a name tag.
 - Raid bosses should look scary and "bossy". Each new boss needs its own attacks, not reskins.
 - Explain things simply, in short messages. They often work from a phone.
 - Characters must be original. No copyrighted ones (they asked about Marvel and anime; the answer was original heroes with a similar energy).
@@ -55,7 +57,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`. Already run changes are never edited; add a new numbered file |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -93,7 +95,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 ## Characters
 
-Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with Krampus always last.
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun and then Krampus last.
 
 | # | Name | Power | What it does |
 |---|---|---|---|
@@ -108,7 +110,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
-| 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids he also sees who the boss will hit |
+| 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids the whole team sees it (below) |
+| 12 | **Wandering Shogun**, epic | Winter's Edge + **Discipline** | See below |
 
 **Choosing a character**
 - The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
@@ -119,8 +122,16 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 **Hoot's Night eyes** (the owner picked him and asked for a great horned owl look in snow colors)
 - It adds a second picking step: `peekPhase` in `ui.js` (host) and `peek` (every device). `phase` is `peek`, and `phaseV` is `pick` for the owl and `watch` for everyone else. Nobody else can change their move by then, so the picks can safely go to every device.
 - His real move reaches `resolve` with `eyes: 1`. If the clock runs out, he drops out, or he's a bot, `peekMove` in the engine picks the best move for him by trying each one on a copy of the match.
+- **In raids it works for the whole team** (the owner's idea, a small buff): everyone sees the boss's move and who he'll hit. Real teammates keep the move they had and have the same 9 seconds to tap "Keep my pick" or choose another (`team`, `pend` and `kept` in `ui.js`), and bot teammates choose again knowing the move (`scout` in the engine). A bot Hoot triggers it too. It took his raid teams from about 3 points below average to about 2 above.
 - He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
 - One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
+
+**Wandering Shogun** (epic, the owner's idea: a samurai Frostfang froze in ice)
+- **Winter's Edge:** he dashes in and slashes a rival for 2 lives. A fort takes one of them, but breaks. Dodges, mirrors and Krampus's horn guard stop it. It reaches Frostfang in the air. Once per match. In 1v1 it takes 1 life (`EDGE`).
+- **Discipline (passive):** when his fort or mirror stops a hit, he gets a snowball. Once per raid (`CALM`), no limit in matches.
+- **Unlocked with six shards from Frostfang's raid**, same odds and rules as Krampus's.
+- The strike is `edge` in `world.js`: blade raised, glint, low stance, dash, then he stops in the open in front of the target with his back turned and the blade out, sheathes, and hops home. Name tags fade while he's away (`edging`). His sword is `a.kat`.
+- `SP` in `ui.js` holds everything the menus need for shard characters, so a new one is mostly one more entry there.
 
 **Krampus (playable)**
 - **Naughty list:** a cutscene, then every rival loses 1 life. Blocking, mirrors and dodges stop it. Once per match. Heals him 1 life if it lands on anyone. Does 2 damage to a raid boss.
@@ -174,10 +185,10 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
-- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. Frostfang drops nothing yet. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots (idlers do 0; under 1 in 25 wins by good players are below 3).
+- **Krampus shards** (the owner's idea, like Clash Royale's evolution shards): winning a **Krampus** raid can drop one, and six unlock him. 15% on Easy, 25% on Normal, 75% on Nightmare (lowered from 20, 35 and 100, since a sure drop had no suspense), so per raid played Nightmare is only a little better, as he asked. Chances add up while nothing drops, and at 1.5 the next one is certain: at most 10 Easy, 6 Normal or 2 Nightmare wins. On average that's about 32 Easy, 20 Normal or 8 Nightmare wins to unlock him (about 42, 37 or 34 raids played). The database rolls the dice in `sb_save` with `game.odds`; `ODDS` in `ui.js` only shows them, so change both together. **Frostfang's raid drops Shogun shards** the same way, counted separately. A player needs at least 3 damage in the raid to get a roll, which stops people idling behind bots (idlers do 0; under 1 in 25 wins by good players are below 3).
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives shards, and a minus number takes them back.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',6);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
@@ -193,6 +204,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - Round, chunky toy characters with dark outlines. Each is built in code from simple shapes in `CH[i].f`, then `weld` joins the parts so phones can draw them quickly. Free characters wear a scarf in their player color.
 - Animations are small tweens (`to`, `tw`, `wait`) on `a.p` (lean, squash, arms, hop, turn, sink).
 - **Krampus:** candy cane scythe with stances in `ST`, ember eyes, a mane, a torn red cloak and a chain (`krampusCloth`). His cutscene is `wrath`.
+- **Shogun:** lacquered armor with purple lacing, straw hat with snow, ice half mask, violet eyes, torn cape and a katana (`katana`). Purple is his color everywhere (`.epic` in the CSS).
 - **Frostfang:** `dragon` builds him, `DS` lists his stances and `drag` moves him every frame. The wings are real jointed wings with stretching skin (`wing`). **The owner loves the tail and the tail attack: don't change them.**
 - Entrance for the dragon: `arrive`. His arena has a cold sky with northern lights (`C2`).
 - On slow phones the game lowers shadow detail, then resolution, by itself.
@@ -207,12 +219,12 @@ Everything is measured with thousands of simulated matches. **Targets:** a basic
 
 | Raid | Health | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| Krampus, Easy | 43 | 76 | 76 | 75 | 76 | 76 |
-| Krampus, Normal | 44 | 55 | 53 | 52 | 52 | 56 |
-| Krampus, Nightmare | 36 | 26 | 23 | 20 | 18 | 21 |
-| Frostfang, Easy | 44 | 76 | 82 | 84 | 81 | 75 |
-| Frostfang, Normal | 42 | 56 | 53 | 53 | 53 | 52 |
-| Frostfang, Nightmare | 39 | 28 | 22 | 20 | 20 | 20 |
+| Krampus, Easy | 43 | 78 | 78 | 77 | 76 | 77 |
+| Krampus, Normal | 44 | 58 | 57 | 56 | 56 | 59 |
+| Krampus, Nightmare | 36 | 24 | 22 | 20 | 19 | 23 |
+| Frostfang, Easy | 44 | 77 | 82 | 84 | 81 | 76 |
+| Frostfang, Normal | 42 | 57 | 54 | 54 | 57 | 54 |
+| Frostfang, Nightmare | 39 | 25 | 21 | 19 | 21 | 21 |
 
 Every new character shifts these a little, so measure again after adding one.
 
@@ -230,6 +242,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 
 - Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
+- **Wandering Shogun:** 58% in 1v1, 42% (3 players), 31% (4), 19% (6), 14% (8). In raids about level with playable Krampus and above the free characters. At 2 lives in 1v1 he won 72%, and with unlimited Discipline in raids he beat Krampus by 8 points, so both were cut before release.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
 ## Testing tools
@@ -246,6 +259,10 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge and Discipline case by case, and his strength |
+| `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
+| `python3 tools/shogun_shards_online.py`, `shared_look.py`, `shared_look_one_phone.py` | Shogun ownership, shards and menus, and Night eyes in raids with bots, online and on one phone |
+| `python3 tools/film_shogun_strike.py open,fort,dragon,krampus`, `film_shogun_moves.py` | His strike and other moves, frame by frame |
 | `node tools/sim_shards.js`, `sim_yuki_raids.js`, `sim_raid_damage.js` | Raids needed to unlock Krampus, Yuki against other characters, and damage by kind of player |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
 | `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
@@ -293,6 +310,8 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 26 | Dec 26 | Hoot buff: in raids, Night eyes shows the whole team the boss's move and lets everyone change their pick. Nightmare raid bots made slightly weaker to keep the odds at 21 to 22% |
+| 25 | Dec 26 | Wandering Shogun, the first Epic, unlocked with shards from Frostfang's raid |
 | 24 | Dec 26 | Shards need at least 3 damage to Krampus in the raid |
 | 23 | Dec 26 | Shard odds lowered to 15%, 25% and 75%. Change log layout fixed: roomier, grouped by kind, older entries fold up |
 | 22 | Dec 26 | Krampus is unlocked with six shards from his raid. The secret code is gone |

@@ -1,0 +1,4 @@
+// raid wins for a team that has Hoot in it, next to the average team. node hoot.js <folder> <games>
+const E=require(process.argv[2]+'/engine.js'),G=+process.argv[3]||4000;
+function run(raid,d,need){let w=0;for(let g=0;g<G;g++){let c=[...E.FREE].sort(()=>Math.random()-.5);if(need!=null)c=[need,...c.filter(x=>x!==need)];c=c.slice(0,5);const m=E.newMatch(c.map((x,i)=>({id:'p'+i,name:'x',bot:true,char:x})),0,1,d,raid);let k=0;while(!m.over&&k++<250){E.startRound(m);const a={};m.players.filter(p=>p.alive&&!p.boss&&!p.frozen).forEach(p=>a[p.id]=E.botMove(m,p.id));E.resolve(m,a)}w+=m.winners&&m.winners[0]!=='boss'}return(w/G*100).toFixed(1)}
+for(const r of['krampus','dragon'])console.log(process.argv[2],r,[0,1,2].map(d=>`hoot ${run(r,d,11)} avg ${run(r,d,null)}`).join(' | '),'penguin',[0,1,2].map(d=>run(r,d,E.FREE[0])).join('/'));

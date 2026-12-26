@@ -22,7 +22,8 @@ L={
 'dangry':"Now he's furious. Stay on your feet!",'drage':"The whole mountain is shaking! Finish him, fast!",'dwin':"You did it! The dragon has fallen!",'dlose':"The dragon wins this one. Rest up, and try again.",'dfell':"He's down! Everyone, hit him now!",'dcrack':"The ice is broken! This is your chance!",'dheld':"What a wall! You held back the storm!",
 'p9':"She was never there! That's a snow decoy.",
 'p11':"Nothing gets past those eyes! He sees every move.",
-'shard':"You found a piece of his crystal!",'shall':"All six pieces! Krampus is yours now!",
+'shard':"You found a piece of his crystal!",
+'p12':"One strike, as cold as the winter wind!",'shogun':"The ice is broken! The samurai is free!",'shall':"All six pieces! Krampus is yours now!",
 'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
 'pass':"Pass the phone, and no peeking!"}
 have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}
