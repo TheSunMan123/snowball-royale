@@ -16,7 +16,7 @@ const POWERS=[
 {k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'},
 {k:'none',n:'',s:'',d:''}, // slot 10 is the dragon boss
 // the owl looks first and moves second. Everyone locks in, he sees every pick, then he makes a normal move
-{k:'eyes',n:'Night eyes',s:'Eyes',d:'See everyone\'s picks, then make your move'},
+{k:'eyes',n:'Night eyes',s:'Eyes',d:'See everyone\'s picks, then choose'},
 // the Wandering Shogun, unlocked with shards from the ice dragon. One rival, one big strike
 {k:'edge',n:'Winter\'s Edge',s:'Edge',d:'Slash a rival for 2 lives. A fort takes one of them, but breaks',aim:1}];
 // always on, for legendary characters only. Playable versions, not raid bosses
@@ -25,7 +25,7 @@ const PASSIVE={8:{k:'payback',n:'Payback',d:'Every life you lose gives you a sno
 const duel=m=>!m.boss&&m.players.length===2,DUEL={8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
 12:{note:'Winter\'s Edge takes 1 life',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'Blocking a hit gives you a snowball'}};
 // the same idea for raids
-const RAIDK={11:{note:'The whole team sees his move and who he\'s after, then everyone can change their pick'},12:{note:'Discipline works once',pas:'The first time you block a hit, you get a snowball. Works once in raids'}};
+const RAIDK={11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick'},12:{note:'Discipline works once',pas:'The first time you block a hit, you get a snowball. Works once in raids'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9,11],ORDER=[...FREE,12,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];

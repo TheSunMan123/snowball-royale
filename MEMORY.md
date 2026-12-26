@@ -123,6 +123,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - It adds a second picking step: `peekPhase` in `ui.js` (host) and `peek` (every device). `phase` is `peek`, and `phaseV` is `pick` for the owl and `watch` for everyone else. Nobody else can change their move by then, so the picks can safely go to every device.
 - His real move reaches `resolve` with `eyes: 1`. If the clock runs out, he drops out, or he's a bot, `peekMove` in the engine picks the best move for him by trying each one on a copy of the match.
 - **In raids it works for the whole team** (the owner's idea, a small buff): everyone sees the boss's move and who he'll hit. Real teammates keep the move they had and have the same 9 seconds to tap "Keep my pick" or choose another (`team`, `pend` and `kept` in `ui.js`), and bot teammates choose again knowing the move (`scout` in the engine). A bot Hoot triggers it too. It took his raid teams from about 3 points below average to about 2 above.
+- His menu card and the raid character screen say so in one short line (`tip` in `RAIDK`). Keep it short enough for one line on a phone.
 - He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
 - One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
 
