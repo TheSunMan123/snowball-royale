@@ -1,0 +1,6 @@
+const E=require('../src/engine.js');
+function play(ps,t,b,d){const m=E.newMatch(ps,t,b,d);let c=0;while(!m.over){if(++c>120)throw'stuck';E.startRound(m);const a={};m.players.filter(p=>p.alive&&!p.boss&&!p.frozen).forEach(p=>a[p.id]=E.botMove(m,p.id));const r=E.resolve(m,a);for(const p of m.players)if(p.hp<0||!p.boss&&p.hp>3||p.ammo<0||p.ammo>6||p.fort<0||p.fort>2||p.alive!==p.hp>0)throw JSON.stringify(p)}return m}
+const W=Array(10).fill(0),N=Array(10).fill(0);let R=[];
+for(let g=0;g<24000;g++){const n=2+g%7,ps=[...Array(n)].map((_,i)=>({id:'p'+i,name:'x',char:E.FREE[Math.floor(Math.random()*9)]}));const m=play(ps);R.push(m.round);ps.forEach(p=>N[p.char]+=1/n);m.winners.forEach(w=>W[ps.find(p=>p.id===w).char]+=1/m.winners.length)}
+R.sort((a,b)=>a-b);console.log('FFA median rounds',R[12000],'power strength vs fair (1.00)',E.POWERS.map((p,i)=>p.n+' '+(W[i]/N[i]).toFixed(2)).join(', '));
+for(let d=0;d<3;d++){let o=[];for(let n=1;n<=8;n++){let w=0,rr=[];for(let g=0;g<1500;g++){const m=play([...Array(n)].map((_,i)=>({id:'p'+i,name:'x',char:E.FREE[Math.floor(Math.random()*9)]})),0,1,d);if(m.winners[0]!=='boss')w++;rr.push(m.round)}rr.sort((a,b)=>a-b);o.push(n+'p '+Math.round(w/15)+'%/'+rr[750]+'r')}console.log('boss',['easy','normal','night'][d],o.join('  '))}

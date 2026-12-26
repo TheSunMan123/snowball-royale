@@ -1,0 +1,3 @@
+const E=require(process.argv[2]||'../src/engine.js');const F=E.FREE,W={},N={};let K=0;
+for(let g=0;g<24000;g++){const n=2+g%7,ch=[8,...Array(n-1).fill(0).map(()=>F[Math.floor(Math.random()*9)])].sort(()=>Math.random()-.5),m=E.newMatch(ch.map((c,i)=>({id:'p'+i,name:'x',char:c})));let c=0;while(!m.over&&++c<150){E.startRound(m);const a={};m.players.filter(p=>p.alive&&!p.frozen).forEach(p=>a[p.id]=E.botMove(m,p.id));E.resolve(m,a)}const w=m.winners.reduce((s,i)=>s+(m.players.find(p=>p.id===i).char===8?1:0),0)/Math.max(1,m.winners.length);W[n]=(W[n]||0)+w;N[n]=(N[n]||0)+1}
+console.log('Krampus wins vs fair share:',Object.keys(W).map(n=>n+'p '+(W[n]/N[n]*n).toFixed(2)+' ('+Math.round(W[n]/N[n]*100)+'%)').join('  '))

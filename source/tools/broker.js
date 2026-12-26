@@ -1,0 +1,1 @@
+const aedes=require('aedes')(),http=require('http').createServer(),W=require('ws');const s=new W.WebSocketServer({server:http,handleProtocols:()=>'mqtt'});s.on('connection',c=>{aedes.handle(W.createWebSocketStream(c))});http.listen(+process.argv[2],'127.0.0.1');

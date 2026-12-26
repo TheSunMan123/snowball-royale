@@ -1,1 +1,19 @@
-{"name":"snowball-royale","private":true,"dependencies":{"three":"0.149.0","peerjs":"1.5.4","@fontsource/lilita-one":"*","@fontsource/nunito":"*"}}
+{
+  "name": "snowball-royale",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "python3 build.py"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/lilita-one": "6.0.0",
+    "@fontsource/nunito": "6.0.0",
+    "aedes": "0.51.3",
+    "peer": "1.0.2",
+    "peerjs": "1.5.4",
+    "three": "0.149.0",
+    "ws": "8.23.4"
+  },
+  "private": true
+}

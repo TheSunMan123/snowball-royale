@@ -1,0 +1,267 @@
+# Snowball Royale: project memory
+
+Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
+**Last updated:** Dec 26, 2026, after change log entry 14 ("Smarter raid teammates").
+
+> **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
+>
+> **This repo is public.** Never write the Krampus code word, passwords or keys here or in a commit message.
+
+## Contents
+1. [Start here](#start-here) 2. [How the owner likes things done](#how-the-owner-likes-things-done) 3. [How the code is laid out](#how-the-code-is-laid-out) 4. [Game rules](#game-rules) 5. [Characters](#characters) 6. [Raids](#raids) 7. [Bots](#bots) 8. [Online play](#online-play) 9. [Announcer, music and sound](#announcer-music-and-sound) 10. [Look and animation](#look-and-animation) 11. [Balance](#balance) 12. [Testing tools](#testing-tools) 13. [Traps to avoid](#traps-to-avoid) 14. [What's next](#whats-next) 15. [History](#history)
+
+## Start here
+
+**What it is:** a Christmas snowball fight for 1 to 8 players, in a browser, in 3D. Everyone secretly picks a move, then all the moves play out. Free for all, teams, raids against a boss, online by room code, one phone passed around, or against bots.
+
+**Play it:** https://thesunman123.github.io/snowball-royale/ (this link never changes)
+
+**It's a prototype.** Once it feels finished, the plan is to rebuild it on something like Roblox so more people can play.
+
+**Set up on a new computer** (needs Git, Node 18 or newer, and Python 3):
+```
+git clone https://github.com/TheSunMan123/snowball-royale
+cd snowball-royale/source
+npm install
+python3 build.py            # joins everything into source/dist.html. Open it in a browser to play
+```
+**Upload a change:** edit `source/src/`, test, update this file, then from `source/` run `tools/ship.sh "what changed"`. It builds, commits and pushes. GitHub Pages updates the live site in a minute or two. On Windows, run it from Git Bash, or do the same steps by hand: build, copy `dist.html` over `index.html`, commit, push.
+
+There is also a copy of the game inside Claude, as an artifact called "Snowball Royale". Only the chat that has access to it can update it. The GitHub version is the main one.
+
+## How the owner likes things done
+
+Standing wishes, gathered from the whole project:
+- **Professional, top-tier quality.** Crisp animation, nothing clunky or half-finished.
+- **The announcer must sound natural and be easy to hear.** One line at a time. Never overlapping, never cut off, never robotic. Same for sound effects like the dragon's roar.
+- **Test before uploading, then upload.** Play full matches, online too, and fix what turns up. Say plainly what couldn't be tested (real phones, how it sounds).
+- **Always the same link.** Friends must be able to join from their own devices without an account.
+- **Balance with numbers.** Run simulations, show the statistics before and after, and keep every group size fair.
+- **Ideas first when asked.** For "give me ideas" or "in theory", list options and a recommendation, and don't build until they pick.
+- **Log every change players would notice** in the in-game change log, with plain names. Nerfs are labeled as nerfs ("Krampus nerf").
+- **Legendary characters** should be the scariest in the lobby but beatable. Basic characters get one simple power.
+- Raid bosses should look scary and "bossy". Each new boss needs its own attacks, not reskins.
+- Explain things simply, in short messages. They often work from a phone.
+- Characters must be original. No copyrighted ones (they asked about Marvel and anime; the answer was original heroes with a similar energy).
+
+## How the code is laid out
+
+`index.html` in the root is the finished game, one self-contained file of about 4 MB. It is generated, so never edit it by hand. The source is in `source/`:
+
+| File | What it does |
+|---|---|
+| `src/engine.js` | All the rules, bosses and bots. No graphics. Runs in Node too, which is how the simulations work |
+| `src/world.js` | The 3D world: arena, characters, animations, camera, effects (three.js 0.149). Exposes `W` |
+| `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
+| `src/net.js` | Online rooms. Exposes `Net` |
+| `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
+| `src/index.html` | Page structure and all the CSS |
+| `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
+| `v/*.mp3`, `vlen.json` | Announcer lines, and how long each lasts |
+| `s/*.mp3` | Recorded dragon sounds |
+| `battle.mp3`, `menu.mp3`, `music.py` | Music, and the script that made it |
+| `say.py`, `hear.py`, `roar_mix.py` | Record announcer lines, check them, and mix the roar |
+| `tools/` | Simulations, tests, photo and film scripts, `patch.py`, `ship.sh` |
+
+**How a round works**
+1. The host (or your own device, when offline) holds the real match `M`. `startRound(m)` begins a round and returns events, such as a present dropping or a boss tip.
+2. Everyone picks. `legal(m, player, action)` checks a move. Bots use `botMove`.
+3. `resolve(m, actions)` works out everything and returns `{acts, events, dmg}`.
+4. Every device plays the same events with `W.play(result, after, callbacks)`, and the interface reacts through the callbacks (`hit`, `block`, `ko`, `payback` and so on).
+
+So **rules live only in the engine**, and the 3D side never decides anything. A new mechanic is usually: a rule in `resolve`, an event, an animation in `play`, and a reaction in `reveal` (in `ui.js`).
+
+**Order inside a round:** blocks, mirrors and decoys go up → Krampus's cutscene, alone, with its knockouts → other powers, one at a time → reloads, passes, walking to presents or buried friends → blizzard → all throws together → the boss → knockouts → Payback → presents → rescues. If someone is buried by the cutscene they lose their move, and moves aimed at them are saved.
+
+**Player object:** `id, name, char, team, bot, hp, ammo, fort, item, pow, frozen, alive, dug, hits, kos, blocks, taken, paid`. Bosses are a player with `boss: true` and `max`.
+
+**Saved settings** live in the browser under `sbroyale` (name, character, volumes, last mode, unlocked code, last change log seen).
+
+## Game rules
+
+- 3 lives, start with 1 snowball, carry up to 6, 15 seconds to pick a move.
+- **Throw:** costs 1, takes 1 life. **Giant:** costs 3, takes 2 lives, or 1 through a fort.
+- **Block:** stops snowballs. A fort lasts 2 rounds in a row and recovers 1 per round off.
+- **Reload:** +1 snowball. **Grab:** take the present. Fails if two people go, or if you get hit.
+- **Presents:** Hot cocoa (heal 1), Snowball pile (+3), Ice mirror (reflects), Blizzard (hits everyone not blocking).
+- **Teams:** pass a snowball, or dig a buried teammate out once each with 1 life. Digging fails if you get hit.
+- **Powers:** once per match, from round 3 (Krampus from round 2).
+- **Sudden death** in regular matches: from round 11 forts melt and everyone gets a free snowball each round.
+- Modes: free for all, teams (2v2, 3v3, 4v4, 2v2v2, 2v2v2v2), raids.
+
+## Characters
+
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with Krampus always last.
+
+| # | Name | Power | What it does |
+|---|---|---|---|
+| 0 | Pip, penguin | Belly slide | Dodges everything and gains a snowball |
+| 1 | Frosty, snowman | Patch up | Heals 1 life |
+| 2 | Rudy, reindeer | Antler rush | Takes 1 life, even through a fort |
+| 3 | Jingle, elf | Sticky fingers | Steals up to 3 snowballs |
+| 4 | Nick, Santa | Special delivery | Opens a present on the spot |
+| 5 | Bjorn, polar bear | Boulder | A free giant snowball |
+| 6 | Ginger, gingerbread | Sugar rush | Two free snowballs |
+| 7 | Yuki, yeti | Deep freeze | One rival loses their next turn |
+| 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
+| 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
+| 10 | Frostfang | none | The dragon boss's model. Not playable yet |
+
+**Krampus (playable)**
+- **Naughty list:** a cutscene, then every rival loses 1 life. Blocking, mirrors and dodges stop it. Once per match. Heals him 1 life if it lands on anyone. Does 2 damage to a raid boss.
+- **Payback (passive):** a snowball for every life he loses, in matches and raids. Not when he's buried.
+- **In 1v1** (exactly two players): the list doesn't heal, and Payback works once, for 1 snowball. His card says so.
+- Payback has a red glowing card on the menu and a red badge in matches. Hover, hold or tap it to read it. It flares when it triggers and dims when it's used up.
+- **Locked behind a code.** Only the code's fingerprint is stored, as `KEY` in `ui.js`. The current code is a temporary one; the owner will pick the real one. To change it: `node -e "console.log(require('crypto').createHash('sha256').update('sbroyale|'+process.argv[1].trim().toUpperCase()).digest('hex'))" NEWCODE`, put the result in `KEY`, and everyone has to unlock him again.
+- **Krampus as a bot:** in about 1 in 10 regular matches (per match, not per bot; `LURK` in `ui.js`) one bot turns out to be Krampus, and the announcer warns everyone. Never in 1v1 or raids, or when someone already plays him. The owner chose to leave it at 1 in 10 for now.
+- **Playable Krampus and the raid boss Krampus are different things.** They share a model, not abilities.
+
+## Raids
+
+Everyone works together against one boss. The Raids box on the menu lists them from `RAIDS` in `ui.js`. Boss health is set per difficulty and per number of players (`BHP` for Krampus, `DHP` for Frostfang).
+
+- **Easy** shows the move and who it hits. **Normal** shows the move but not the targets. **Nightmare** only gives a clue, so you read his pose.
+- When he's worn out, knocked down or frozen, everything does **double damage**.
+- He gets angry at half health. From round 15 he rages and hits for 1 more.
+- **Solo raids:** he rests after every attack, and powers don't get the double damage bonus, so no single power ends the fight.
+
+**Krampus:** Scythe sweep (several targets), Boulder (2 lives, 1 through a fort), Ground slam (everyone, block it), Frost breath (freezes), Horn guard (throws bounce back), Feast (heals unless hit hard enough).
+
+**Frostfang, the ice dragon**
+- **Icicle rain:** 1 life to some of you, and breaks forts.
+- **Ice breath:** enough of you must block together (40% of the team on Easy, 50% on Normal, 60% on Nightmare, rounded up), or everyone who isn't blocking is hit and the forts break.
+- **Tail whip:** hits anyone reloading, grabbing or digging, and knocks a snowball loose.
+- **Takes flight:** normal throws miss. A giant, a power or a blizzard knocks him down, and next round is double damage. Otherwise he **dive-bombs** next round for 2 lives, or 1 through a fort.
+- **Ice shell:** crack it in one round for double damage next round, or it explodes on everyone.
+
+**Adding a raid:** a health table and an entry in `RAID`, a plan function like `planD`, its attacks in `resolve`, bot logic in `raidMove` and `RQ`, a model and poses, an attack animation like `dragonAct`, an entry in `RAIDS`, its texts in `ui.js` (`DINT`, `DCL`, prompts, How to play), CSS colors, announcer lines, and then tune the health with the simulations.
+
+## Bots
+
+- Regular matches: `botMove`. The player can pick **Chill** (40% random moves) or **Sharp**.
+- Raids: `raidMove`, always the same skill, with no Chill or Sharp option. They block together, hold fire when he can't be hurt, and save giants. `RQ` sets how often they play the smart move, tuned so a team with bots wins about as often as a team of friends. They never know hidden targets.
+- A bot takes over if someone leaves, and a friend joining mid-match takes over a bot.
+
+## Online play
+
+- 4-letter room codes. The host's device runs the match and sends results to everyone.
+- Messages travel over free public relays (MQTT: emqx, hivemq, mosquitto, eclipseprojects), several at once, with a direct connection (PeerJS) as a backup. No accounts and no server of our own.
+- Inside Claude it uses Claude's own room feature instead, where friends must be signed in and invited.
+- The host switching apps, dropped connections and rejoining are all handled. Everyone should refresh after an update, because an old page doesn't know new characters or bosses.
+
+## Announcer, music and sound
+
+- **Announcer:** Kokoro text to speech through sherpa-onnx, voice 16 ("Michael"), speed 0.96. Add a line to `L` in `say.py`, run it, then check it with `hear.py`. **Words missing from the voice's dictionary are silently skipped**, so `say.py` prints `missing [...]` first. Reword until it's empty. Then add the length to `vlen.json`.
+- The voice models are large and not in this repo. They're only needed to record new lines: `kokoro-multi-lang-v1_0` and `sherpa-onnx-whisper-base.en`, from the sherpa-onnx releases on GitHub. The paths are at the top of `say.py` and `hear.py`.
+- `headline()` in `ui.js` picks at most one line per round and ties it to a moment, so lines never overlap.
+- **Dragon sounds** (`s/`): mixed by `roar_mix.py` from public domain (CC0) recordings in the ESC-50 library: bulls by felix.blume, wind by klangfabrik, a pig by TheAcidRomance, a cat by Zabuhailo. Tuned to be loud where phone speakers can play it. A new dragon sound fades the last one out instead of cutting it.
+- Other effects are made in code, in `FX` in `audio.js`.
+
+## Look and animation
+
+- Round, chunky toy characters with dark outlines. Each is built in code from simple shapes in `CH[i].f`, then `weld` joins the parts so phones can draw them quickly. Free characters wear a scarf in their player color.
+- Animations are small tweens (`to`, `tw`, `wait`) on `a.p` (lean, squash, arms, hop, turn, sink).
+- **Krampus:** candy cane scythe with stances in `ST`, ember eyes, a mane, a torn red cloak and a chain (`krampusCloth`). His cutscene is `wrath`.
+- **Frostfang:** `dragon` builds him, `DS` lists his stances and `drag` moves him every frame. The wings are real jointed wings with stretching skin (`wing`). **The owner loves the tail and the tail attack: don't change them.**
+- Entrance for the dragon: `arrive`. His arena has a cold sky with northern lights (`C2`).
+- On slow phones the game lowers shadow detail, then resolution, by itself.
+- Menu layout: when Krampus is selected the logo hides on most phones, so he has room above his two cards.
+
+## Balance
+
+Everything is measured with thousands of simulated matches. **Targets:** a basic character wins its fair share. Raids: Easy about 75 to 85% for people still learning, Normal about 45 to 60% and Nightmare about 20 to 30% for good players, about the same at every group size.
+
+**Raid win rates now** (team of real players / you plus bots), for 1 to 8 players:
+
+| Raid | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Krampus, Easy | 86/86 | 76/77 | 76/79 | 73/74 | 78/77 | 72/73 | 79/79 | 76/76 |
+| Krampus, Normal | 63/62 | 55/52 | 51/53 | 45/48 | 56/53 | 50/49 | 56/54 | 58/54 |
+| Krampus, Nightmare | 32/32 | 26/16 | 22/20 | 20/18 | 21/18 | 22/20 | 22/21 | 24/20 |
+| Frostfang, Easy | 85/85 | 80/81 | 76/78 | 78/82 | 82/83 | 79/80 | 79/80 | 77/77 |
+| Frostfang, Normal | 55/56 | 57/46 | 53/49 | 54/51 | 52/57 | 50/57 | 52/55 | 52/54 |
+| Frostfang, Nightmare | 32/35 | 31/25 | 23/20 | 25/22 | 23/24 | 25/26 | 23/27 | 26/24 |
+
+**Characters in regular matches** (win rate against ordinary bots):
+
+| | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | 50 | 45 | 43 | 55 | 44 | 42 | **70** | **68** | 40 | 42 |
+| 4 players | 25 | 25 | 26 | 26 | 23 | 23 | 28 | 30 | **21** | 24 |
+| 8 players | 13 | 12 | 15 | 12 | 11 | 12 | 13 | 14 | **11** | 13 |
+
+- **Yuki is the weakest.** Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
+- **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
+- **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
+
+## Testing tools
+
+Run everything from `source/`. The `.py` ones need `pip install playwright` and `playwright install chromium`. Many use a debug build: `python3 build.py && python3 tools/make_debug_build.py` writes `dbg.html`, which must never be uploaded.
+
+| Tool | Use |
+|---|---|
+| `node tools/check_rules.js` | 12,000 random matches looking for broken rules. A few "hold cost" lines are harmless (a saved snowball was stolen) |
+| `node tools/check_krampus_rules.js` | Naughty list and Payback, case by case |
+| `node tools/sim_powers.js`, `sim_teams.js`, `sim_matches.js` | Characters, teams and match length |
+| `node tools/sim_raids.js 500 dragon` | Raids for every kind of player (or `krampus`) |
+| `node tools/sim_raid_with_bots.js 1500 none,bot` | Real team against you plus bots |
+| `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
+| `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `python3 tools/full_raid.py dragon 1 3 0` | A whole raid: boss, difficulty 0 to 2, number of bots, character. Reports errors, announcer overlaps and sounds |
+| `python3 tools/online_*.py` | Three devices in one room, including dropouts. Checks that everyone sees the same result |
+| `python3 tools/film_*.py`, `photo_*.py` | Pictures of attacks, wings, Krampus and the menu |
+
+`tools/patch.py` makes safe edits. The source lines are very long, and it refuses to write anything unless each old piece of text is found exactly the expected number of times.
+
+**Never tested:** real phones, and how anything sounds to a person. Ask the owner.
+
+## Traps to avoid
+
+- **`n` in the boss plans is the number of players still alive.** For "is this a solo raid?" use `m.players.length`. Getting this wrong made both bosses go easy on the last survivor.
+- Test players must not see hidden targets on Normal and Nightmare, or groups look stronger than they are.
+- Bots of a different skill change raid difficulty completely. Chill bots once dropped a Normal raid from 49% to 9%.
+- `build.py` has to include the `s/` folder, or the dragon is silent.
+- The boss has `char` 8 or 10 too. Check `p.boss` before giving something to "Krampus".
+- A slot number added to `POWERS` needs an icon, a voice line, a model, and a place in `FREE` or `ORDER`.
+- Anything in a match message must survive being turned into JSON and back.
+- `.x`, `.gold` and other short CSS names are already used. Check before reusing one.
+- A slow computer makes the 3D tests look frozen. Check with drawing turned off before assuming there's a bug.
+- Screens to check after any menu change: 390x780, 375x600 and 844x390.
+
+## What's next
+
+**Waiting on the owner**
+- The real Krampus code.
+- Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 10 right for the Krampus bot?
+
+**Ideas to come back to (nothing built)**
+- **Yuki buff.** Options: Brittle (the next hit on the frozen rival does 1 extra damage; the assistant's pick, regular matches only), Icy fingers (takes a snowball), Cold snap (takes 1 life), Shatter (breaks their fort), Frost armor (blocks everything that round), Double freeze, Early frost (from round 2). Test his win rates first.
+- **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
+- **Bjorn and Ginger in 1v1:** their powers could cost 1 snowball.
+- **Frosty in raids:** he could heal a teammate instead of himself.
+- More basic characters: Hedgehog (hurts attackers), Lucky squirrel (0 to 3 damage), Black cat (a rival misses their next throw), Walrus, Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
+- More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, spirit fox girl, storm fighter, Captain Avalanche, Gadget kid.
+- Other additions mentioned earlier: ghost mode, tournament mode.
+- **Roblox:** a rebuild, not a transfer. The rules, numbers, sounds and models carry over; the code, menus, animations and online play get remade in Roblox Studio. Start with the basic fight and 4 characters, then powers, then raids.
+
+## History
+
+Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in more detail.
+
+| # | Date | Change |
+|---|---|---|
+| - | Dec 26 | This memory doc, the testing tools and an up-to-date build script added to the repo |
+| 14 | Dec 26 | Raid bots rewritten and Chill/Sharp removed from raids. Krampus can appear as a bot, 1 in 10 matches |
+| 13 | Dec 26 | Krampus nerf, 1v1: no heal, and Payback works once |
+| 12 | Dec 26 | Small raid buff. Fixed bosses going easy on the last survivor. New look for Krampus |
+| 11 | Dec 26 | Krampus nerf: Naughty list takes 1 life, once, and can be blocked. New passive, Payback |
+| 10 | Dec 26 | Krampus raid rebalanced for solo players and big groups |
+| 9 | Dec 26 | Frostfang: new wings, recorded roar, new entrance, rebalanced |
+| 8 | Dec 26 | Ice dragon raid. Change log added |
+| 7 | Dec 25 | Mochi the snow bunny |
+| 6 | Dec 25 | Raids box on the menu |
+| 5 | Dec 25 | Clear order for everything in a round |
+| 4 | Dec 25 | Krampus playable, with a cutscene and scythe |
+| 3 | Dec 25 | Krampus raid reworked: hidden targets, poses, more moves |
+| 2 | Dec 25 | Powers and the first boss battle |
+| 1 | Dec 25 | First version: free for all, teams, online rooms, one phone, bots |
