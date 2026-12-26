@@ -23,7 +23,7 @@ const POWERS=[
 // always on, for legendary characters only. Playable versions, not raid bosses
 const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be buried, you survive with 1 life'},8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'},12:{k:'discipline',n:'Discipline',d:'Blocking a hit gives you a snowball'}};
 // with only two players nobody can gang up on Krampus, so his kit is toned down there
-const duel=m=>!m.boss&&m.players.length===2,DUEL={4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
+const duel=m=>!m.boss&&m.players.length===2,DUEL={5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
 12:{note:'Winter\'s Edge takes 1 life',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'Blocking a hit gives you a snowball'}};
 // the same idea for raids
 const RAIDK={4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick'},12:{note:'Discipline works once',pas:'The first time you block a hit, you get a snowball. Works once in raids'}};
@@ -71,13 +71,15 @@ function startRound(m,rnd=Math.random){
  if(m.boss)plan(m,ev,rnd);
  if(!m.gift&&m.round>1&&--m.giftWait<=0&&rnd()<.7){m.gift=true;ev.push({e:'gift'})}
  return ev}
+// free giants and doubles were as strong as a Legendary in 1v1, so there Bjorn and Ginger pay a snowball for them
+const price=(m,p)=>duel(m)&&(p.char===5||p.char===6)?1:0;
 const powerOk=(m,p)=>p.pow>0&&m.round>=RULES.power-(p.char===8?1:0)&&!(p.char===1&&p.hp>=RULES.lives);
 function legal(m,p,a){
  if(!p||!p.alive||p.frozen||p.boss||!a)return false;const foe=m.players.find(q=>q.id===a.to);
  switch(a.t){
   case'throw':return p.ammo>=1&&!!foe&&foe.alive&&isFoe(m,p,foe);
   case'giant':return p.ammo>=RULES.giant&&!!foe&&foe.alive&&isFoe(m,p,foe);
-  case'power':return powerOk(m,p)&&(!POWERS[p.char].aim||!!foe&&foe.alive&&isFoe(m,p,foe));
+  case'power':return powerOk(m,p)&&p.ammo>=price(m,p)&&(!POWERS[p.char].aim||!!foe&&foe.alive&&isFoe(m,p,foe));
   case'pass':return m.teams&&!!foe&&foe.alive&&foe!==p&&foe.team===p.team&&p.ammo>=1&&foe.ammo<RULES.maxAmmo;
   case'dig':return !!foe&&canDig(m,p,foe);
   case'block':return !m.storm&&p.fort>0;
@@ -112,7 +114,7 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
  const chill=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
- for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined};ev.push(e);
+ for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;p.ammo-=price(m,p);const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined,...(price(m,p)?{cost:price(m,p)}:{})};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='patch')p.hp=Math.min(RULES.lives,p.hp+1);
   if(w==='steal'){const n=Math.min(3,q.boss?3:q.ammo,RULES.maxAmmo-p.ammo);if(!q.boss)q.ammo-=n;p.ammo+=n;e.n=n}
@@ -243,4 +245,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};

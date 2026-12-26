@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 29 ("Old rivals").
+**Last updated:** Dec 26, 2026, after change log entry 30 ("Bjorn nerf and Ginger nerf").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -104,8 +104,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 2 | Rudy, reindeer | Antler rush | Takes 1 life, even through a fort |
 | 3 | Jingle, elf | Sticky fingers | Steals up to 3 snowballs |
 | 4 | **Saint Nick**, legendary, free for now | Sleigh Ride + **Christmas Miracle** | See below |
-| 5 | Bjorn, polar bear | Boulder | A free giant snowball |
-| 6 | Ginger, gingerbread | Sugar rush | Two free snowballs |
+| 5 | Bjorn, polar bear | Boulder | A free giant snowball. In 1v1 it costs 1 snowball (`price`) |
+| 6 | Ginger, gingerbread | Sugar rush | Two free snowballs. In 1v1 they cost 1 snowball together |
 | 7 | Yuki, yeti | Ice hammer | 1 life, and the rival is frozen for a turn. Blocking stops both, but the fort is destroyed. A mirror just stops it. In raids: 1 damage and the boss is frozen |
 | 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
@@ -256,13 +256,13 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 
 | | Fair | Pip | Frosty | Rudy | Jingle | Nick | Bjorn | Ginger | Yuki | Mochi | Hoot |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1v1 | 50 | 44 | 40 | 53 | 42 | 41 | **69** | **66** | 58 | 41 | 46 |
+| 1v1 | 50 | 46 | 42 | 57 | 44 | n/a | 55 | 52 | 62 | 42 | 49 |
 | 4 players | 25 | 24 | 26 | 26 | 22 | 23 | 28 | 30 | 24 | 24 | 24 |
 | 8 players | 13 | 12 | 14 | 12 | 11 | 12 | 14 | 14 | 12 | 12 | 12 |
 
-- Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger are too strong in 1v1 and lead both raids. Frosty is fine; he's the best in full lobbies.
+- Yuki was the weakest until the Ice hammer; now he's third in small matches. Bjorn and Ginger were as strong as a Legendary in 1v1 (71% and 66%) until their powers cost a snowball there, which the owner chose over making Nick's coal take 2 (that won 81%). A cost of 2 was too much (about 45%). Yuki is now the best free character in 1v1 and Krampus rose to 74%; watch both. Bjorn and Ginger still lead the free characters in raids. Frosty is fine; he's the best in full lobbies.
 - **Playable Krampus:** 73% in 1v1, then about 64% (3 players), 52% (4), 41% (6) and 35% (8) if everyone ignores him. If rivals block when they expect the list and gang up on him, he's near his fair share with 4 players and gets crushed with 6 or more. Before the nerfs he won 82 to 92%.
-- **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Against each character in 1v1: Krampus 48, Bjorn 48, Ginger 50, Shogun 59, Yuki 60, Rudy 64, Hoot 68, Pip 70, Jingle 72, Frosty 72, Mochi 74. With Krampus in the same match: 49 to 41 (3 players), 41 to 40 (4), 36 to 34 (6), 32 to 29 (8). Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
+- **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Against each character in 1v1: Krampus 48, Bjorn 64, Ginger 66, Shogun 59, Yuki 60, Rudy 64, Hoot 68, Pip 70, Jingle 72, Frosty 72, Mochi 74. With Krampus in the same match: 49 to 41 (3 players), 41 to 40 (4), 36 to 34 (6), 32 to 29 (8). Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
 - **Wandering Shogun:** 58% in 1v1, 42% (3 players), 31% (4), 19% (6), 14% (8). In raids about level with playable Krampus and above the free characters. At 2 lives in 1v1 he won 72%, and with unlimited Discipline in raids he beat Krampus by 8 points, so both were cut before release.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -280,6 +280,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
+| `node tools/check_1v1_costs.js` | Bjorn and Ginger pay a snowball in 1v1 and nowhere else |
 | `node tools/check_nick_rules.js`, `sim_nick.js`, `sim_nick_matchups.js` | Sleigh Ride, Christmas Miracle and the rivalry case by case, his strength, and him against each character |
 | `python3 tools/film.py intro out.mp4` | A smooth, silent video of the face-off (`intro`), Sleigh Ride (`sleigh`) or the Naughty list (`wrath`). It steps the game's clock by hand |
 | `python3 tools/one_of_each_legendary.py` | The Legendary rule online and on one phone, and the surprise bot odds |
@@ -324,7 +325,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 **Ideas to come back to (nothing built)**
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
-- **Bjorn and Ginger in 1v1:** their powers could cost 1 snowball.
 - **Frosty in raids:** he could heal a teammate instead of himself.
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
 - More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, Kitsune the spirit fox girl (splits into three), storm fighter, Captain Avalanche, Gadget kid.
@@ -337,6 +337,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 30 | Dec 26 | Bjorn nerf and Ginger nerf: their powers cost 1 snowball in 1v1 |
 | 29 | Dec 26 | Santa and Krampus face-off scene, a loud new roar (`kroar.mp3`), one of each Legendary per match, Krampus takes 7 shards, better shard odds, surprise bots 1 in 8 and 1 in 5. Fixed a crash when opening the profile |
 | 28 | Dec 26 | Nick becomes Saint Nick, a free Legendary with Sleigh Ride and Christmas Miracle, and Krampus's rival |
 | 27 | Dec 26 | Reward card at the end of raids |
