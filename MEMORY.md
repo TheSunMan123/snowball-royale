@@ -196,7 +196,8 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Frostfang:** `dragon` builds him, `DS` lists his stances and `drag` moves him every frame. The wings are real jointed wings with stretching skin (`wing`). **The owner loves the tail and the tail attack: don't change them.**
 - Entrance for the dragon: `arrive`. His arena has a cold sky with northern lights (`C2`).
 - On slow phones the game lowers shadow detail, then resolution, by itself.
-- Menu layout: when Krampus is selected the logo hides on most phones, so he has room above his two cards.
+- Menu layout: when Krampus is selected the logo hides on most phones, and his two abilities show only as names, so he has room to stand. Tapping them opens the full text (`kit` in `ui.js`). The owner found the old layout squished.
+- Small layout fixes don't go in the change log (the owner said so).
 
 ## Balance
 

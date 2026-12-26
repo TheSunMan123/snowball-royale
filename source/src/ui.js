@@ -73,6 +73,8 @@ function shardSheet(back){back=typeof back==='function'?back:null;Snd.fx('tap');
  sheet(`<div class="shh">${medal(n)}</div><h2>${open8()?'Krampus unlocked':'Unlock Krampus'}</h2><p class="shp">${open8()?'All six shards are together. He\'s yours for good.':'Win Krampus raids to find his shards. Six fit together and unlock him for good.'}</p>${open8()?'':`<div class="sho">${DIFF.map((d,i)=>`<div class="${i===2?'hot':''}"><small>${d}</small><b>${Math.round(ODDS[i]*100)}%</b><span>per win</span></div>`).join('')}</div><p class="note">${u?`Bad luck can't last. Your next shard is certain within ${DIFF.map((d,i)=>`${sure(i)} ${d}`).join(', ').replace(/, (?=[^,]*$)/,' or ')} wins.`:'Shards are saved to an account, so guests can\'t collect them.'}</p><button class="big ember" id="go">${u?'Start a Krampus raid':'Log in'}</button>`}`,{cls:'raid shs',close:back});
  if($('go'))$('go').onclick=()=>{Snd.fx('pick');if(!u){shut();if(!V)gate();return}if(V){shut();return}P.boss=true;P.raid='krampus';P.teams=false;if(view===8){view=P.char===8?P.char=anyFree():P.char;hero()}keep();raidSheet()}}
 $('unlock').onclick=()=>Acct.user?shardSheet():gate();
+// the menu keeps his two abilities short so he has room to stand. A tap spells them out
+$('kit').onclick=()=>{if(view!==8)return;Snd.fx('tap');const w=POWERS[8],q=PASSIVE[8],row=(c,k,n,t,d)=>`<div class="abl ${c}"><i>${IC[k]}</i><div><b>${n}</b><small>${t}</small><p>${d}.</p></div></div>`;sheet(`<div class="abh"><img src="${W.portrait(8)}" alt=""><div><h2>Krampus</h2><p>Legendary character</p></div></div>${row('',"p8",w.n,'Power, once per match',w.d)}${row('ps',q.k,q.n,'Passive, always on',q.d)}<div class="abl one"><i>1v1</i><div><b>With two players</b><p>${DUEL[8].note}.</p></div></div>`,{cls:'raid'})};
 // the drop: the shard spins in, flies to its place and locks. The sixth fuses the crystal and Krampus steps out
 let showQ=[],showing=false;const canShow=()=>!showing&&(!V||V.over)&&($('menu').hidden?!$('end').hidden:true)&&$('gate').hidden;
 Acct.onsaved((m,r,was)=>{if(m.kind==='krampus')lastRoll=r.drop?'hit':r.rolled?'miss':'';if(r.drop&&r.me.shards>was)showQ.push(r.me.shards);saveNote();nextShow()});
@@ -355,8 +357,7 @@ function how(){Snd.fx('tap');sheet(`<h2>How to play</h2><p>Everyone picks a move
 const LOG=[
 {v:23,t:'Shard odds',d:'Dec 26',l:[
  ['balance','Krampus shards now drop from 15% of Easy wins, 25% of Normal wins and 75% of Nightmare wins.'],
- ['balance','The next shard is certain within 10 Easy, 6 Normal or 2 Nightmare wins. Shards you already have stay.'],
- ['fix','This change log has more room, and older updates fold up. Tap one to open it.']]},
+ ['balance','The next shard is certain within 10 Easy, 6 Normal or 2 Nightmare wins. Shards you already have stay.']]},
 {v:22,t:'Krampus shards',d:'Dec 26',l:[
  ['new','Krampus is now earned. Win Krampus raids to find his shards, and six of them unlock him for good.'],
  ['new','Each win can drop a shard: 20% on Easy, 35% on Normal and every time on Nightmare. Chances add up, so bad luck runs out.'],
