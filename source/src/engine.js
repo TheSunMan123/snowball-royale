@@ -22,12 +22,12 @@ const duel=m=>!m.boss&&m.players.length===2,DUEL={8:{note:'No heal, and Payback 
 const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
-// Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
-const BHP=[[5,12,23,32,43,56,64,76],[8,15,24,36,44,50,56,66],[12,15,23,29,36,39,47,52]];
-const DHP=[[6,13,21,30,41,50,61,67],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
+// a raid is always a team of five: real players first, bots in the empty spots. Boss health on Easy, Normal and Nightmare, tuned by simulation
+const PARTY=5;
+const BHP=[43,44,35],DHP=[44,42,38];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
- if(boss){const n=ps.length,hp=RAID[raid].hp[dif][Math.min(8,n)-1];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
+ if(boss){const hp=RAID[raid].hp[dif];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
 const isFoe=(m,p,q)=>p!==q&&(!m.teams||p.team!==q.team),canDig=(m,p,q)=>m.teams&&!m.storm&&q!==p&&q.team===p.team&&!q.alive&&!q.dug;
 const bossOf=m=>m.boss?m.players.find(p=>p.boss):null,openB=m=>m.intent&&['rest','stun','crash'].includes(m.intent.k);
 function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.boss),n=up.length;
@@ -36,7 +36,7 @@ function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.bos
  if(m.raid==='dragon')return planD(m,ev,rnd,b,up);
  if(b.frozen){b.frozen=false;m.run=0;m.intent={k:'stun',to:[]};return}
  // what he does next. Harder settings mix in Horn guard (throws bounce back) and Feast (heals unless the team hits him enough)
- const D=m.dif,lk=m.intent&&m.intent.k,big=n>1,w=m.round===1||m.run>=(m.players.length<3?[1,1,1]:n<3?[3,4,5]:[3,4,7])[D]?{rest:1}:{swipe:3.4,boulder:lk==='boulder'?.6:[1,1.8,2.2][D],slam:lk==='slam'?[.6,1,1.6][D]:[2.6,2.8,3][D],frost:lk==='frost'?0:big?[1,1.5,1.8][D]:.4,
+ const D=m.dif,lk=m.intent&&m.intent.k,big=n>1,w=m.round===1||m.run>=(n<3?[3,4,5]:[3,4,7])[D]?{rest:1}:{swipe:3.4,boulder:lk==='boulder'?.6:[1,1.8,2.2][D],slam:lk==='slam'?[.6,1,1.6][D]:[2.6,2.8,3][D],frost:lk==='frost'?0:big?[1,1.5,1.8][D]:.4,
   guard:D&&lk!=='guard'?[0,1.5,2.2][D]:0,feast:D&&b.hp<b.max*.8&&lk!=='feast'?[0,1.1,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]*(D>1&&n>2?.45:1):0};
  let r=rnd()*Object.values(w).reduce((a,c)=>a+c),k;for(k in w){r-=w[k];if(r<0)break}
  const pick=c=>{const L=[...up],o=[];while(o.length<c&&L.length)o.push(L.splice(Math.floor(rnd()*L.length),1)[0].id);return o},more=m.angry&&n>2?1:0;
@@ -46,7 +46,7 @@ function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.bos
 // the ice dragon. In the air only heavy hits reach him, and what he does next depends on whether the team brought him down
 function planD(m,ev,rnd,b,up){const n=up.length,D=m.dif,lk=m.intent&&m.intent.k;let k=m.next;m.next=null;m.shell=0;m.down=false;
  if(b.frozen){b.frozen=false;m.run=0;m.intent={k:'stun',to:[]};return}
- if(!k){const w=m.round===1||m.run>=(m.players.length<3?[1,1,1]:[3,4,5])[D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:(m.angry?2.4:1.4)*(n<3?.6:1),armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
+ if(!k){const w=m.round===1||m.run>=[3,4,5][D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:(m.angry?2.4:1.4)*(n<3?.6:1),armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
   let r=rnd()*Object.values(w).reduce((a,c)=>a+c);for(k in w){r-=w[k];if(r<0)break}}
  const pick=c=>{const L=[...up],o=[];while(o.length<c&&L.length)o.push(L.splice(Math.floor(rnd()*L.length),1)[0].id);return o};
  m.run=k==='rest'||k==='crash'?0:m.run+1;m.intent={k,to:k==='icicle'?pick(Math.ceil(n/[2.6,1.9,1.5][D])+(m.angry&&n>2?1:0)):k==='dive'?pick(Math.max(1,Math.round(n/[5,3.4,2.8][D]))):[]};
@@ -81,7 +81,7 @@ function openGift(p,rnd){let r=rnd()*100,k;for(k in ITEMS){r-=ITEMS[k].w;if(r<0)
 function resolve(m,acts,rnd=Math.random){
  const P=m.players,by=id=>P.find(p=>p.id===id),live=P.filter(p=>p.alive),A={},ev=[],dmg={},from={},shots=[],boss=bossOf(m),dbl=openB(m)?2:1;
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
- const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;if(!(P.length===2&&b&&A[b.id].t==='power'))n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
+ const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9)?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
@@ -168,11 +168,11 @@ function resolve(m,acts,rnd=Math.random){
  return{acts:A,events:ev,dmg}}
 // raid teammates. Always the same skill, matched to the players each difficulty is balanced around, so a team with bots
 // has the same odds as a team of friends. They read his stance like anyone can, but never know hidden targets
-const RQ={krampus:[[.59,0],[.862,.013],[.87,.014]],dragon:[[.54,0],[.85,.02],[.85,.017]]};
+const RQ={krampus:[.59,.86,.87],dragon:[.53,.85,.85]};
 function raidMove(m,id,rnd){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
- const[q0,q1]=RQ[m.raid||'krampus'][m.dif];if(rnd()>q0+q1*(6-m.players.length)){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
+ if(rnd()>RQ[m.raid||'krampus'][m.dif]){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
  const hit=['rush','boulder','steal','double','hammer','wrath'].includes(K)?pw:null,save=['slide','decoy'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
  if(K==='patch'&&p.hp===1&&pw)return pw;if(K==='gift'&&pw&&rnd()<.5)return pw;
  if(openB(m))return K!=='hammer'&&hit||bz||gi||th||any();
@@ -206,4 +206,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={PARTY,raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};

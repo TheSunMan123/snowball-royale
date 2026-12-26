@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 16 ("Yuki buff: Ice hammer").
+**Last updated:** Dec 26, 2026, after change log entry 17 ("Raids are teams of 5").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -118,12 +118,14 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 ## Raids
 
-Everyone works together against one boss. The Raids box on the menu lists them from `RAIDS` in `ui.js`. Boss health is set per difficulty and per number of players (`BHP` for Krampus, `DHP` for Frostfang).
+Everyone works together against one boss. The Raids box on the menu lists them from `RAIDS` in `ui.js`. **A raid is always a team of 5** (`PARTY` in `engine.js`): real players take the spots first and bots fill the rest. The owner asked for this because 0 to 7 bots felt inconsistent. So boss health is one number per difficulty: `BHP` for Krampus, `DHP` for Frostfang.
+
+- Online raid rooms close at 5 people. If a match room with 6 to 8 people switches to a raid, the start button is blocked until someone leaves or is removed.
+- One phone raids hold up to 5 names. The number-of-bots choices only show for regular matches.
 
 - **Easy** shows the move and who it hits. **Normal** shows the move but not the targets. **Nightmare** only gives a clue, so you read his pose.
 - When he's worn out, knocked down or frozen, everything does **double damage**.
 - He gets angry at half health. From round 15 he rages and hits for 1 more.
-- **Solo raids:** he rests after every attack, and powers don't get the double damage bonus, so no single power ends the fight.
 
 **Krampus:** Scythe sweep (several targets), Boulder (2 lives, 1 through a fort), Ground slam (everyone, block it), Frost breath (freezes), Horn guard (throws bounce back), Feast (heals unless hit hard enough).
 
@@ -134,12 +136,12 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Takes flight:** normal throws miss. A giant, a power or a blizzard knocks him down, and next round is double damage. Otherwise he **dive-bombs** next round for 2 lives, or 1 through a fort.
 - **Ice shell:** crack it in one round for double damage next round, or it explodes on everyone.
 
-**Adding a raid:** a health table and an entry in `RAID`, a plan function like `planD`, its attacks in `resolve`, bot logic in `raidMove` and `RQ`, a model and poses, an attack animation like `dragonAct`, an entry in `RAIDS`, its texts in `ui.js` (`DINT`, `DCL`, prompts, How to play), CSS colors, announcer lines, and then tune the health with the simulations.
+**Adding a raid:** three health numbers and an entry in `RAID`, a plan function like `planD`, its attacks in `resolve`, bot logic in `raidMove` and `RQ`, a model and poses, an attack animation like `dragonAct`, an entry in `RAIDS`, its texts in `ui.js` (`DINT`, `DCL`, prompts, How to play), CSS colors, announcer lines, and then tune the health with the simulations.
 
 ## Bots
 
 - Regular matches: `botMove`. The player can pick **Chill** (40% random moves) or **Sharp**.
-- Raids: `raidMove`, always the same skill, with no Chill or Sharp option. They block together, hold fire when he can't be hurt, and save giants. `RQ` sets how often they play the smart move, tuned so a team with bots wins about as often as a team of friends. They never know hidden targets.
+- Raids: `raidMove`, always the same skill, with no Chill or Sharp option. They block together, hold fire when he can't be hurt, and save giants. `RQ` sets how often they play the smart move, one number per difficulty, tuned so a team with bots wins about as often as a team of friends. They never know hidden targets.
 - A bot takes over if someone leaves, and a friend joining mid-match takes over a bot.
 
 ## Online play
@@ -169,18 +171,18 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 
 ## Balance
 
-Everything is measured with thousands of simulated matches. **Targets:** a basic character wins its fair share. Raids: Easy about 75 to 85% for people still learning, Normal about 45 to 60% and Nightmare about 20 to 30% for good players, about the same at every group size.
+Everything is measured with thousands of simulated matches. **Targets:** a basic character wins its fair share. Raids: Easy about 75 to 85% for people still learning, Normal about 45 to 60% and Nightmare about 20 to 30% for good players, about the same no matter how many of the 5 are real.
 
-**Raid win rates now** (team of real players / you plus bots), for 1 to 8 players:
+**Raid win rates now**, by how many of the 5 are real players (5,000 raids each):
 
-| Raid | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|
-| Krampus, Easy | 86/86 | 76/77 | 76/79 | 73/74 | 78/77 | 72/73 | 79/79 | 76/76 |
-| Krampus, Normal | 63/62 | 55/52 | 51/53 | 45/48 | 56/53 | 50/49 | 56/54 | 58/54 |
-| Krampus, Nightmare | 32/32 | 26/16 | 22/20 | 20/18 | 21/18 | 22/20 | 22/21 | 24/20 |
-| Frostfang, Easy | 85/85 | 80/81 | 76/78 | 78/82 | 82/83 | 79/80 | 79/80 | 77/77 |
-| Frostfang, Normal | 55/56 | 57/46 | 53/49 | 54/51 | 52/57 | 50/57 | 52/55 | 52/54 |
-| Frostfang, Nightmare | 32/35 | 31/25 | 23/20 | 25/22 | 23/24 | 25/26 | 23/27 | 26/24 |
+| Raid | Health | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Krampus, Easy | 43 | 77 | 78 | 78 | 78 | 77 |
+| Krampus, Normal | 44 | 57 | 55 | 53 | 53 | 59 |
+| Krampus, Nightmare | 35 | 24 | 24 | 23 | 22 | 25 |
+| Frostfang, Easy | 44 | 77 | 83 | 85 | 81 | 77 |
+| Frostfang, Normal | 42 | 56 | 55 | 53 | 55 | 54 |
+| Frostfang, Nightmare | 38 | 25 | 24 | 23 | 24 | 24 |
 
 **Characters in regular matches** (win rate against ordinary bots):
 
@@ -204,10 +206,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/check_krampus_rules.js` | Naughty list and Payback, case by case |
 | `node tools/sim_powers.js`, `sim_teams.js`, `sim_matches.js` | Characters, teams and match length |
 | `node tools/sim_raids.js 500 dragon` | Raids for every kind of player (or `krampus`) |
-| `node tools/sim_raid_with_bots.js 1500 none,bot` | Real team against you plus bots |
+| `node tools/sim_raid_with_bots.js 5000` | Both raids with 1 to 5 real players and bots in the other spots (the table above) |
 | `node tools/sim_playable_krampus.js` | How strong playable Krampus is |
 | `python3 tools/random_play.py 90` | Clicks through random matches for 90 seconds looking for errors |
-| `python3 tools/full_raid.py dragon 1 3 0` | A whole raid: boss, difficulty 0 to 2, number of bots, character. Reports errors, announcer overlaps and sounds |
+| `python3 tools/raid_team_menus.py` | Every way to fill a raid: solo, one phone, online, a 6th person, switching modes |
+| `python3 tools/full_raid.py dragon 1 4 0` | A whole raid: boss, difficulty 0 to 2, unused number, character. Reports errors, announcer overlaps and sounds |
 | `python3 tools/online_*.py` | Three devices in one room, including dropouts. Checks that everyone sees the same result |
 | `python3 tools/film_*.py`, `photo_*.py` | Pictures of attacks, wings, Krampus and the menu |
 
@@ -217,7 +220,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 ## Traps to avoid
 
-- **`n` in the boss plans is the number of players still alive.** For "is this a solo raid?" use `m.players.length`. Getting this wrong made both bosses go easy on the last survivor.
+- **`n` in the boss plans is the number of players still alive.** Use `m.players.length` for the team size. Getting this wrong made both bosses go easy on the last survivor.
 - Test players must not see hidden targets on Normal and Nightmare, or groups look stronger than they are.
 - Bots of a different skill change raid difficulty completely. Chill bots once dropped a Normal raid from 49% to 9%.
 - `build.py` has to include the `s/` folder, or the dragon is silent.
@@ -249,6 +252,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 17 | Dec 26 | Raids are always a team of 5, one health number per difficulty |
 | 16 | Dec 26 | Yuki buff: Deep freeze replaced by Ice hammer (the owner's idea) |
 | 15 | Dec 26 | Krampus bot raised from 1 in 10 matches to 1 in 8 |
 | - | Dec 26 | This memory doc, the testing tools and an up-to-date build script added to the repo |

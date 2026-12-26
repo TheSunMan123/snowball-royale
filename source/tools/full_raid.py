@@ -5,9 +5,9 @@ A=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-un
 raid,dif,n,ch=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); T=time.time()
 with P() as p:
     b=p.chromium.launch(args=A); g=b.new_page(viewport={'width':390,'height':760}); g.on('pageerror',lambda e:print('ERR',str(e)[:400])); g.on('console',lambda m:print('C',m.text[:200]) if m.type=='error' else 0)
-    g.add_init_script("localStorage.setItem('sbroyale',JSON.stringify({char:%d,dif:%d,help:%d,name:'Sunny',seen:true}));window.VO=[];for(const f of['drawElements','drawElementsInstanced','drawArrays'])WebGL2RenderingContext.prototype[f]=function(){};window.SX=[];const x=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.stop=function(...a){if(!this.loop)(window.CUT=window.CUT||[]).push(this.buffer&&this.buffer.duration);return x.apply(this,a)}"%(ch,dif,n))
+    g.add_init_script("localStorage.setItem('sbroyale',JSON.stringify({char:%d,dif:%d,hp0:%d,name:'Sunny',seen:true}));window.VO=[];for(const f of['drawElements','drawElementsInstanced','drawArrays'])WebGL2RenderingContext.prototype[f]=function(){};window.SX=[];const x=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.stop=function(...a){if(!this.loop)(window.CUT=window.CUT||[]).push(this.buffer&&this.buffer.duration);return x.apply(this,a)}"%(ch,dif,n))
     g.goto('file://'+__import__('os').getcwd()+'/dbg.html'); g.wait_for_timeout(1500); g.click('.raidb.'+raid); g.click('#go'); ks=[]
-    while time.time()-T<200:
+    while time.time()-T<235:
         try: g.wait_for_function("__sb.phase==='pick'||__sb.V.over",timeout=60000)
         except Exception as e: print('STUCK',g.evaluate("[__sb.phase,__sb.V.round,__sb.V.intent]")); break
         if g.evaluate("__sb.V.over"): break
