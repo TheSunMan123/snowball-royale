@@ -37,7 +37,7 @@ function weld(root,outline=true,stop=[]){root.updateMatrixWorld(true);const inv=
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(new T.BufferAttribute(X,1));
   const m=new T.Mesh(g,vc(+k));m.castShadow=m.receiveShadow=true;m.userData.own=1;root.add(m);if(outline)root.add(ink(g))}
  return root}
-const keepG=new Set(Object.values(G)),keepM=()=>new Set([...Object.values(mats),inkM,legO,white,iceBox,swirl,eyeM]);
+const keepG=new Set(Object.values(G)),keepM=()=>new Set([...Object.values(mats),inkM,legO,white,iceBox,swirl,eyeM,wingSkin]);
 const scrap=g=>{sc.remove(g);const k=keepM();g.traverse(o=>{if(!o.isMesh)return;if(!keepG.has(o.geometry))o.geometry.dispose();if(!k.has(o.material))o.material.dispose()})};
 const tmp=new T.Group();sc.add(tmp);
 const S=(m,p,s,r)=>mesh(G.s,m,p,typeof s==='number'?[s,s,s]:s,r);
@@ -153,18 +153,40 @@ const DCB='#1c3a6e',CH=[
 {n:'Frostfang',d:'Ice dragon',b:DCB,f(){}}];
 // ---- Frostfang, the ice dragon. Same skeleton as everyone else (torso, head, arms, feet), plus a jaw, two jointed wings and a tail
 const DC={sc:'#1c3a6e',dk:'#0f2148',pl:'#9fc9ea',ic:'#cdf3ff',cl:'#eaf6ff',hn:'#d8e9f7'};
-const crys=mat('#a8ecff',{emissive:'#2bb4ea',emissiveIntensity:.75,roughness:.1,flatShading:true,rimless:1}),memb=mat('#2f74c0',{emissive:'#0d3c78',emissiveIntensity:.75,roughness:.55});
+const crys=mat('#a8ecff',{emissive:'#2bb4ea',emissiveIntensity:.75,roughness:.1,flatShading:true,rimless:1});
 const eyeM=new T.MeshBasicMaterial({color:'#35e4ff',toneMapped:false});
 const shard=(l,w)=>{const g=new T.ConeGeometry(w,l,5,1);g.translate(0,l/2,0);return g};
-function wing(s){const w=new T.Group(),tip=new T.Group(),bn=mat(DC.sc),cw=mat(DC.cl),P=(x,y)=>[x*s,y],bone=(a,b,r)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return mesh(G.cap,bn,[(a[0]+b[0])/2,(a[1]+b[1])/2,0],[r*2,d/2+r*.5,r*2],[0,0,Math.atan2(b[1]-a[1],b[0]-a[0])-1.571])};
- const sheet=pts=>{const h=new T.Shape();pts.forEach((p,i)=>i?p.length>2?h.quadraticCurveTo(p[2]*s,p[3],p[0]*s,p[1]):h.lineTo(p[0]*s,p[1]):h.moveTo(p[0]*s,p[1]));const g=new T.ExtrudeGeometry(h,{depth:.025,bevelEnabled:false,curveSegments:8});g.translate(0,0,-.012);const m=new T.Mesh(g,memb);m.castShadow=true;m.add(ink(g));return m};
- // arm part, shoulder to wrist
- w.add(sheet([[0,.05],[.82,.62],[.98,-.55],[.42,-.62,.72,-.32],[0,-.5,.2,-.34]]),bone(P(0,0),P(.82,.62),.085),bone(P(.1,0),P(.42,-.6),.035));
- // hand part, three long fingers with ice at the ends
- tip.position.set(.82*s,.62,0);const F=[[1.12,.36],[1.22,-.52],[.7,-1.16]];
- tip.add(sheet([[0,0],[F[0][0],F[0][1]],[F[1][0],F[1][1],.95,-.02],[F[2][0],F[2][1],.84,-.66],[.16,-1.17,.42,-.86]]),bone(P(0,0),P(...F[0]),.06),bone(P(0,0),P(...F[1]),.042),bone(P(0,0),P(...F[2]),.042));
- for(const f of F)tip.add(mesh(G.c,cw,[f[0]*s,f[1],0],[.05,.2,.05],[0,0,Math.atan2(f[1],f[0]*s)-1.571]));tip.add(mesh(shard(.42,.075),crys,[0,.02,0],[1,1,1],[0,0,-s*.12]),mesh(shard(.26,.055),crys,[-.05*s,.02,.03],[1,1,1],[.2,0,s*.6]));
- w.add(tip);w.tip=tip;weld(w,true,[tip]);weld(tip);return w}
+// A bat-style wing: upper arm, forearm and four long fingers, with one skin stretched between them. Every frame the bones are posed,
+// each part trailing a little behind the one before it, and the skin is rebuilt so it bends, folds and fills with air
+const WN=8,WM=6,wingSkin=(()=>{const m=new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,side:T.DoubleSide,roughness:.5,emissive:'#0d3c78',emissiveIntensity:.42});return m})(),wingBone=(()=>{const m=mat('#ffffff',{vertexColors:true,roughness:.6});return m})();
+function wing(s){const g=new T.Group();g.scale.setScalar(1.16);const panels=4,nv=panels*(WN+1)*(WM+1),pos=new Float32Array(nv*3),col=new Float32Array(nv*3),ix=[],a0=new T.Color('#1d57a6'),a1=new T.Color('#4f9fe4'),a2=new T.Color('#0a1a3c'),ac=new T.Color('#9fe6ff'),c=new T.Color();
+ for(let p=0;p<panels;p++)for(let i=0;i<=WN;i++)for(let j=0;j<=WM;j++){const o=p*(WN+1)*(WM+1)+i*(WM+1)+j,u=i/WN,v=j/WM,mid=Math.sin(u*Math.PI)*Math.sin(Math.min(1,v*1.1)*Math.PI*.8);c.copy(a0).lerp(a1,mid*.75);if(v>.8&&j<WM)c.lerp(ac,.45);if(j===WM)c.copy(a2);c.toArray(col,o*3);if(i<WN&&j<WM){const q=o+WM+1;ix.push(o,o+1,q,q,o+1,q+1)}}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(pos,3));sg.setAttribute('color',new T.BufferAttribute(col,3));sg.setIndex(ix);const skin=new T.Mesh(sg,wingSkin);skin.castShadow=true;skin.frustumCulled=false;g.add(skin);
+ // bones as tapering tubes: arm, four fingers, thumb claw
+ const RB=[[0,1,2],[2,3,4,5],[2,6,7,8],[2,9,10,11],[2,12,13,14],[2,15,16]],RR=[[.1,.085,.075],[.062,.05,.036,.004],[.055,.042,.03,.004],[.052,.038,.028,.004],[.05,.036,.026,.004],[.06,.045,.003]],K=7,bn=RB.reduce((n,r)=>n+(r.length+1)*K,0),bp=new Float32Array(bn*3),bc=new Float32Array(bn*3),bi=[],cb=new T.Color(DC.sc),ci=new T.Color('#d9f6ff');let o=0;
+ RB.forEach((r,ri)=>{for(let k=0;k<=r.length;k++)for(let q=0;q<K;q++){(ri>0&&k>=r.length-1?ci:cb).toArray(bc,(o+k*K+q)*3);if(k<r.length){const a=o+k*K+q,b=o+k*K+(q+1)%K;bi.push(a,b,a+K,b,b+K,a+K)}}o+=(r.length+1)*K});
+ const bg=new T.BufferGeometry();bg.setAttribute('position',new T.BufferAttribute(bp,3));bg.setAttribute('color',new T.BufferAttribute(bc,3));bg.setIndex(bi);const bm=new T.Mesh(bg,wingBone);bm.castShadow=true;const bk=ink(bg);bm.frustumCulled=bk.frustumCulled=false;g.add(bm,bk);
+ const J=Array.from({length:17},()=>new T.Vector3()),U=[0,1,2].map(()=>new T.Vector3()),C=[0,1,2].map(()=>new T.Vector3()),N=[0,1,2].map(()=>new T.Vector3()),R=new T.Vector3(),A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),rib=[1,2,3,4];
+ // el: how high each part points (shoulder, forearm, hand), sw: swept back, ti: tilt of the skin, op: open 0 to 1, bil: air in the skin
+ g.pose=(el,sw,ti,op,bil,droop)=>{const e=ez.io(cl(op)),mix=(a,b)=>lerp(a,b,e);
+  for(let k=0;k<3;k++){const w=sw*[1,.92,.8][k];U[k].set(Math.cos(el[k])*Math.cos(w)*s,Math.sin(el[k]),-Math.cos(el[k])*Math.sin(w));C[k].set(0,-Math.cos(ti[k]),-Math.sin(ti[k]));C[k].addScaledVector(U[k],-C[k].dot(U[k])).normalize();N[k].crossVectors(U[k],C[k]).multiplyScalar(s).normalize()}
+  const go=(o,from,k,ang,len)=>o.copy(from).addScaledVector(U[k],Math.cos(ang)*len).addScaledVector(C[k],-Math.sin(ang)*len);
+  J[0].set(0,0,0);go(J[1],J[0],0,mix(.15,.72),.6);go(J[2],J[1],1,mix(1.42,.2),mix(.72,.86));
+  // fingers fan out when open and bundle together when folded
+  const an=[[-1.2,.04],[-1.36,-.42],[-1.5,-.86],[-1.68,-1.36]],ln=[1.5,1.58,1.34,1.06];
+  for(let f=0;f<4;f++){const a=mix(an[f][0],an[f][1]),l=ln[f]*mix(.86,1),b=3+f*3;let ang=a+mix(.05,.16);go(J[b],J[2],2,ang,l*.4);ang=a-mix(0,.06);go(J[b+1],J[b],2,ang,l*.36);ang=a-mix(.04,.34);go(J[b+2],J[b+1],2,ang,l*.24);const fl=(1-f*.12)*droop;J[b+1].addScaledVector(N[2],fl*.09);J[b+2].addScaledVector(N[2],fl*.24)}
+  go(J[15],J[2],2,1.05,.16);go(J[16],J[15],2,.75,.2);
+  R.set(.04*s,-.72,-.12);
+  // skin: body to last finger, then finger to finger
+  let v=0;const at=(r,t,o)=>{const n=r.length-1,q=Math.min(n-1e-4,t*n),i=Math.floor(q);return o.lerpVectors(J[r[i]],J[r[i+1]],q-i)},ribs=[RB[4],RB[3],RB[2],RB[1]];
+  for(let p=0;p<panels;p++)for(let i=0;i<=WN;i++){const u=i/WN,sag=Math.sin(u*Math.PI);if(!p){A.copy(u<.5?X.lerpVectors(J[0],J[1],u*2):X.lerpVectors(J[1],J[2],u*2-1));B.lerpVectors(R,J[14],u);B.lerp(A,sag*.24)}
+   for(let j=0;j<=WM;j++){const t=j/WM;if(!p){D.lerpVectors(A,B,t);if(u>.55)D.lerp(at(ribs[0],t,Y),(u-.55)/.45*(u-.55)/.45*1)}
+    else{const t2=t*(1-sag*.17);at(ribs[p-1],t2,X);at(ribs[p],t2,Y);D.lerpVectors(X,Y,u)}
+    D.addScaledVector(N[p?2:1],sag*Math.sin(t*2.2)*bil*(p?1:1.25));D.toArray(pos,v*3);v++}}
+  sg.attributes.position.needsUpdate=true;sg.computeVertexNormals();
+  let w=0;RB.forEach((r,ri)=>{const L=r.length;for(let k=0;k<=L;k++){const c0=J[r[Math.min(k,L-1)]],a=J[r[Math.max(0,Math.min(k,L-1)-1)]],b=J[r[Math.min(L-1,k+1)]];Z.subVectors(b,a).normalize();X.crossVectors(Z,N[ri?2:1]).normalize();Y.crossVectors(Z,X);const rad=k===L?0:RR[ri][k];for(let q=0;q<K;q++){const t=q/K*6.2832;D.copy(c0).addScaledVector(X,Math.cos(t)*rad).addScaledVector(Y,Math.sin(t)*rad).toArray(bp,w*3);w++}}});
+  bg.attributes.position.needsUpdate=true;bg.computeVertexNormals()};
+ g.pose([.3,.3,.3],.8,[.5,.5,.5],.1,0,0);return g}
 function dragon(a){const sk=mat(DC.sc),dk=mat(DC.dk),pl=mat(DC.pl),hn=mat(DC.hn),cw=mat(DC.cl),red=mat('#7a1f3c');a.dr=1;
  // body: heavy haunches, deep chest, pale belly plates
  a.t.add(S(sk,[0,.52,-.16],[.64,.56,.68]),S(sk,[0,.92,.08],[.54,.5,.5]),S(sk,[0,1.2,.12],[.36,.36,.34]),S(sk,[0,1.42,.2],[.27,.3,.28]),S(sk,[0,1.6,.3],[.24,.24,.26]));
@@ -191,34 +213,41 @@ function dragon(a){const sk=mat(DC.sc),dk=mat(DC.dk),pl=mat(DC.pl),hn=mat(DC.hn)
  for(let i=0;i<4;i++)j.add(mesh(shard(.3-i*.05,.05),crys,[0,-.11,.5-i*.13],[1,1,1],[2.7+i*.12,0,0]));for(const s of[-1,1])j.add(mesh(shard(.2,.04),crys,[s*.12,-.1,.3],[1,1,1],[2.8,0,-s*.4]));h.add(j);
  a.mg=glow('#7feaff',.1,[0,-.06,.62],0);h.add(a.mg);
  // wings and tail
- a.wR=wing(1);a.wL=wing(-1);a.wR.position.set(.26,1.12,-.28);a.wL.position.set(-.26,1.12,-.28);a.t.add(a.wR,a.wL);
+ a.wR=wing(1);a.wL=wing(-1);a.wR.position.set(.24,1.16,-.26);a.wL.position.set(-.24,1.16,-.26);a.t.add(a.wR,a.wL);
  a.tl=[];let p=a.t;for(let i=0;i<9;i++){const g=new T.Group(),r=.31-i*.026;if(i)g.position.set(0,0,-.25);else g.position.set(0,.36,-.62);g.add(S(sk,[0,0,-.1],[r,r*.92,.22]),S(pl,[0,-r*.42,-.1],[r*.62,r*.6,.2]),mesh(shard(.3-i*.015,.06),crys,[0,r*.72,-.1],[.7,1,1],[-.6,0,0]));if(i===8)for(const[x,y,z,l,rx,rz]of[[0,0,-.2,.55,-1.57,0],[.08,0,-.12,.42,-1.1,-.9],[-.08,0,-.12,.42,-1.1,.9],[0,.08,-.1,.4,-.6,0],[0,-.08,-.1,.34,-2.5,0]])g.add(mesh(shard(l,.1),crys,[x,y,z],[1,1,1],[rx,0,rz]));p.add(g);p=g;a.tl.push(g)}
  for(let i=8;i>=0;i--)weld(a.tl[i],true,[a.tl[i+1]]);
- a.d={open:.4,up:.15,fold:.7,flap:.05,jaw:.06,nx:0,hy:0,tz:0,ty:0,amp:.16,gl:0,ar:0,back:.35};
+ a.d={open:.16,up:.2,flap:0,jaw:.06,nx:0,tz:0,ty:0,amp:.16,gl:0,ar:0,back:.95};a.wp=0;
  return[j,a.wL,a.wR,a.tl[0],a.eyes,a.shut]}
 // what the dragon's body does in each stance. open: wings unfolded, up: wings raised, fold: wingtips tucked, nx: head down, tz: tail lifted, gl: cold light in the throat
 const DS={idle:{},
- icicle:{open:.85,up:.7,fold:.2,jaw:.55,nx:-.75,tz:.2,gl:.35,lean:-.16},
- beam:{open:.6,up:.4,fold:.45,jaw:.2,nx:.28,tz:.1,gl:1,lean:-.34,ar:-.25},
- tail:{open:.25,up:-.1,fold:.9,jaw:.12,nx:.3,tz:1,amp:.75,lean:.34,turn:.55},
- fly:{open:1,up:.25,fold:0,flap:.75,jaw:.15,nx:.35,tz:-.35,ar:-.7},
- dive:{open:.8,up:.95,fold:.25,flap:.3,jaw:.4,nx:.45,tz:-.1,ar:-1.25,lean:.3},
- armor:{open:.3,up:-.35,fold:.75,back:-1.05,jaw:.03,nx:.75,tz:-.05,lean:.2,ar:-.35},
- tired:{open:.45,up:-.62,fold:.35,jaw:.42,nx:.62,tz:-.15,amp:.05,lean:.3},
- roar:{open:1,up:.6,fold:0,jaw:.85,nx:-.38,tz:.4,lean:-.2,ar:-.6},
- gape:{open:.8,up:.45,fold:.2,jaw:.8,nx:.12,gl:1.2,lean:.3,ar:-.3},
- spin:{open:.15,up:0,fold:1,back:.9,jaw:.3,nx:.2,tz:.25,amp:0,lean:.25},
- fall:{open:.9,up:1,fold:.1,jaw:.8,nx:-.5,tz:.6,ar:-2}};
-function drag(a,dt){const n=a.dead?'tired':a.party?'roar':a.ds||(a.tired?'tired':a.pose||'idle'),t=DS[n]||{},d=a.d,b={open:.4,up:.12,fold:.7,flap:.04,jaw:.05,nx:0,tz:0,ty:0,amp:.16,gl:0,ar:0,back:.35,lean:0,turn:0},k=1-Math.exp(-dt*(a.ds?a.dq||11:5));
+ icicle:{open:.95,up:.62,back:.22,tilt:.3,jaw:.55,nx:-.75,tz:.2,gl:.35,lean:-.16},
+ beam:{open:.72,up:.36,back:.3,tilt:.35,jaw:.2,nx:.28,tz:.1,gl:1,lean:-.34,ar:-.25},
+ tail:{open:.12,up:.2,back:1.05,jaw:.12,nx:.3,tz:1,amp:.75,lean:.34,turn:.55},
+ fly:{open:1,up:.1,back:.08,tilt:.62,flap:.78,jaw:.15,nx:.35,tz:-.35,ar:-.7},
+ dive:{open:1,up:.24,back:.12,tilt:.55,flap:.62,rate:1.22,jaw:.4,nx:.45,tz:-.1,ar:-1.25,lean:.3},
+ stoop:{open:.42,up:.42,back:1.12,tilt:.9,jaw:.35,nx:.5,tz:-.5,amp:.05,ar:-1.3,lean:.35},
+ flare:{open:1,up:.55,back:-.28,tilt:-.1,bil:.2,jaw:.3,nx:.1,tz:-.5,ar:-1.2,lean:-.3},
+ armor:{open:.62,up:-.12,back:-1.0,tilt:-.1,jaw:.03,nx:.75,tz:-.05,lean:.2,ar:-.35},
+ tired:{open:.66,up:-.42,back:.42,tilt:.25,sag:.5,jaw:.42,nx:.62,tz:-.15,amp:.05,lean:.3},
+ roar:{open:1,up:.5,back:.02,tilt:.12,quiv:1,jaw:.85,nx:-.38,tz:.4,lean:-.2,ar:-.6},
+ gape:{open:.9,up:.42,back:.2,tilt:.3,quiv:.6,jaw:.8,nx:.12,gl:1.2,lean:.3,ar:-.3},
+ spin:{open:.06,up:.2,back:1.15,jaw:.3,nx:.2,tz:.25,amp:0,lean:.25},
+ fall:{open:.85,up:.85,back:.1,tilt:-.2,flap:.4,rate:2.1,bil:.25,jaw:.8,nx:-.5,tz:.6,ar:-2}};
+// one wingbeat. The push down is long, wide open and strong. On the way up the wing folds in and slips through the air
+const beat=p=>{p-=Math.floor(p);const d=.56;return p<d?Math.cos(p/d*Math.PI):-Math.cos((p-d)/(1-d)*Math.PI)},upst=p=>{p-=Math.floor(p);const d=.56;return p<d?0:Math.sin((p-d)/(1-d)*Math.PI)};
+function drag(a,dt){const n=a.dead?'tired':a.party?'roar':a.ds||(a.tired?'tired':a.pose||'idle'),t=DS[n]||{},d=a.d,b={open:.16,up:.2,flap:0,rate:1,tilt:.45,sag:0,bil:0,quiv:0,jaw:.05,nx:0,tz:0,ty:0,amp:.16,gl:0,ar:0,back:.95,lean:0,turn:0},k=1-Math.exp(-dt*(a.ds?a.dq||11:5));
  for(const q in b)d[q]=lerp(d[q]===undefined?b[q]:d[q],t[q]===undefined?b[q]:t[q],k);
- const br=Math.sin(now*2+a.ph),fl=Math.sin(now*(d.flap>.4?8.5:2.6)+a.ph)*d.flap,s1=d.flap>.4?Math.sin(now*8.5+a.ph-.9)*d.flap:0;
- for(const[w,s]of[[a.wR,1],[a.wL,-1]]){w.scale.setScalar(.82+.3*d.open);w.rotation.set(-.1,s*d.back*(1-d.open*.45),s*(-.35+d.up*.8+d.open*.3+fl*.75+br*.02));w.tip.rotation.set(0,s*d.fold*.35,s*(-d.fold*1.5+s1*.45+d.open*.08))}
+ const br=Math.sin(now*2+a.ph);
+ // wings: a slow, heavy beat (just under one a second), with the forearm and the hand trailing behind the shoulder
+ const p0=a.wp;a.wp+=dt*.92*d.rate;const amp=d.flap,H=(lag)=>beat(a.wp-lag)*amp;if(amp>.35&&Math.floor(p0-.06)!==Math.floor(a.wp-.06)){flapCb&&flapCb();const y=a.drop||0;if(y<4&&!a.dead)for(let i=0;i<14;i++){vA.set(a.g.position.x+rr(-2.4,2.4),.1,a.g.position.z+rr(-1.2,1.6));burst(vA,1,2.6,.14,null,.45,3)}}
+ const fold=upst(a.wp-.05)*cl(amp*1.3),vel=amp>.02?(beat(a.wp-.1)-beat(a.wp-.06))*amp*9:0,qv=d.quiv*Math.sin(now*31)*.035,sway=(1-cl(amp*2))*br;
+ for(const[w,s]of[[a.wR,1],[a.wL,-1]]){const e=d.up+qv*s+sway*.025,l=(k,f)=>e*f+H(k);w.pose([l(0,1),l(.085,1)+sway*.02-d.sag*.25,l(.17,.9)-d.sag*.6+qv],d.back+fold*.38+sway*.02,[d.tilt+fold*.3,d.tilt+fold*.4-vel*.1,d.tilt+fold*.45-vel*.2],d.open*(1-fold*.36),.13+d.bil-vel*.24-d.sag*.12+(d.open>.8?Math.sin(now*3.1+s)*.012:0),-vel*1.1+d.bil*.8-d.sag*.6)}
  a.jaw.rotation.x=d.jaw+(d.gl>.3?Math.sin(now*30)*.02:0)+br*.015;a.mg.material.opacity=cl(d.gl);a.mg.scale.setScalar(.2+d.gl*1.15+Math.sin(now*24)*.06*d.gl);a.core.scale.set(.12+d.gl*.05,.16+d.gl*.07,.09+d.gl*.05);
  a.tl.forEach((g,i)=>{const u=i/8;g.rotation.x=(i<3?-.16:.05)+d.tz*(i<5?.3:.16)+Math.sin(now*1.7-i*.5)*.03;g.rotation.y=Math.sin(now*(d.amp>.5?6:1.6)-i*.55+a.ph)*d.amp*(.5+u)+(d.tw||0)+(a.dead?.1:.16)*(1-Math.min(1,d.tz))});
  a.t.rotation.x=d.lean*.55;a.h.rotation.x+=d.nx-d.lean*.4+br*.03;a.h.position.y=1.72;a.g.rotation.y+=d.turn;
  // he hangs in the air while airborne, and drops when he isn't
- if(!a.fx){const h=a.up&&!a.dead?(a.pose==='dive'?1.75:1.25)+Math.sin(now*2.2)*.12:0;a.drop=lerp(a.drop||0,h,1-Math.exp(-dt*(a.up?2.6:7)));if(!a.up&&a.drop<.02)a.drop=0}a.g.position.y=a.drop||0;
- if(a.up&&!a.dead&&Math.random()<dt*9){vA.set(a.home.x+rr(-1.6,1.6),.1,a.home.z+rr(-1,1));burst(vA,1,2.2,.13,null,.5,3)}
+ if(!a.fx){const h=a.up&&!a.dead?(a.pose==='dive'?1.75:1.25)-beat(a.wp-.2)*.2:0;a.drop=lerp(a.drop||0,h,1-Math.exp(-dt*(a.up?2.6:7)));if(!a.up&&a.drop<.02)a.drop=0}a.g.position.y=a.drop||0;
+ if(a.up&&!a.dead&&Math.random()<dt*4){vA.set(a.home.x+rr(-1.6,1.6),.1,a.home.z+rr(-1,1));burst(vA,1,2.2,.13,null,.5,3)}
  if(d.gl>.5&&Math.random()<dt*26){a.mg.getWorldPosition(vA);vA.x+=rr(-.5,.5);vA.y+=rr(-.3,.5);vA.z+=rr(.2,.7);burst(vA,1,.5,.1,['#9ff0ff','#fff','#4fd2ff'],.4,-1)}
  if(!a.dead&&!a.party&&Math.random()<dt*3){a.mg.getWorldPosition(vA);burst(vA,1,.35,.13,['#dff8ff'],.4,-.6)}
  if(a.shell){const v=a.shell;v.rotation.y=Math.sin(now*.7)*.05;v.k=lerp(v.k,v.on?1:0,1-Math.exp(-dt*6));v.visible=v.k>.03;v.scale.setScalar(Math.max(.01,v.k)*(1+(v.hot||0)*Math.sin(now*32)*.03))}}
@@ -448,7 +477,7 @@ async function wrath(e,cb,short,slide){const a=by(e.by),s=a.s,yaw=a.yaw+a.p.turn
  if(e.heal){for(let i=0;i<3;i++)wait(i*.1).then(()=>shock(g0,1.8+i*.7,'#ffc62e',true));cb.on('heal',e)}setAmmo(a,Math.min(6,a.ammo+2));cb.on('cine',{s:'close'});const f0=fire.intensity;tw(.7,t=>{sun.intensity=lerp(.16,s0,t);hemi.intensity=lerp(.09,.6,t);night(1-t);fire.intensity=f0*(1-t)});sty(a,null);to(a.p,{lean:0,aR:0,aL:0,sq:0},.4);await wait(.75);cineK=0}
 // icy breath: a cone of blue flakes from one head to another
 function breath(s,e,d){let n=0;const v=new T.Vector3();return tw(d,t=>{for(let i=0;i<4;i++){const k=Math.min(1,t*1.5)*Math.random();v.lerpVectors(s,e,k);v.x+=rr(-.5,.5)*k;v.y+=rr(-.4,.5)*k;v.z+=rr(-.3,.3);burst(v,1,.8,.13,['#9fe4ff','#fff','#5cc6f5'],.4,1)}},ez.lin)}
-function freezeFx(a){a.ice.visible=true;a.ice.scale.set(.01,.01,.01);tw(.3,t=>a.ice.scale.set(1.5*Math.max(.01,t),2*Math.max(.01,t),1.35*Math.max(.01,t)),ez.back);burst(head(a),34,4,.13,['#bdeeff','#fff']);shock(head(a),2,'#7fdcff');kick(.12);freezeCb&&freezeCb(a.id)}let freezeCb=null;
+function freezeFx(a){a.ice.visible=true;a.ice.scale.set(.01,.01,.01);tw(.3,t=>a.ice.scale.set(1.5*Math.max(.01,t),2*Math.max(.01,t),1.35*Math.max(.01,t)),ez.back);burst(head(a),34,4,.13,['#bdeeff','#fff']);shock(head(a),2,'#7fdcff');kick(.12);freezeCb&&freezeCb(a.id)}let freezeCb=null,flapCb=null;
 async function bossAct(B,cb){const a=boss;if(!a||a.dead)return;if(a.dr)return dragonAct(B,cb);const vs=B.out.map(o=>[by(o[0]),o[1],o[2]]),mid=vs.length?vs.reduce((s,v)=>s.add(v[0].home),new T.Vector3()).multiplyScalar(1/vs.length):new T.Vector3();
  const land=()=>{for(const[v,r,n]of vs){if(r==='hit')hitFx(v,n>1||B.k==='slam',()=>cb.on('hit',{id:v.id,n,by:'boss'}));if(r==='block'){burst(new T.Vector3(v.home.x,.8,v.home.z),20,3.4,.13);to(v,{fort:.7},.06).then(()=>to(v,{fort:1},.2));cb.on('block',{to:v.id})}if(r==='smash'){burst(new T.Vector3(v.home.x,.8,v.home.z),44,5,.2);to(v,{fort:-.4},.1);cb.on('smash',{to:v.id});hitFx(v,true,()=>cb.on('hit',{id:v.id,n,by:'boss'}))}if(r==='dodge')cb.on('dodge',{to:v.id});if(r==='mirror'){shock(head(v),2.4,'#7fdcff');cb.on('mirror',{to:v.id});const n2=n;fly(head(v),head(a),false,.4).then(()=>hitFx(a,true,()=>cb.on('hit',{id:'boss',n:n2,by:v.id})))}if(r==='frost')freezeFx(v)}};
  a.pose=null;
@@ -462,7 +491,7 @@ async function bossAct(B,cb){const a=boss;if(!a||a.dead)return;if(a.dr)return dr
 // ---- Frostfang's entrance and attacks
 const mouth=a=>a.mg.getWorldPosition(new T.Vector3());
 async function roar(a,cb,sc2=1){a.ds='roar';a.dq=14;cb&&cb.on('sfx','droar');kick(.3*sc2);for(let i=0;i<4;i++)wait(i*.11).then(()=>shock(mouth(a),2.4+i*1.5,i%2?'#fff':'#7feaff'));burst(mouth(a),40,6,.13,['#bff4ff','#fff','#5fd8ff'],.6,2);await wait(.75)}
-async function arrive(a){a.fx=1;a.ds='dive';a.dq=20;a.drop=13;const h=a.home;await wait(.55);const s=new T.Vector3(h.x-5,0,h.z-7);tw(.8,t=>{a.g.position.lerpVectors(s,h,t)},ez.out);await tw(.8,t=>a.drop=13*(1-t),ez.in);a.drop=0;a.ds='tail';kick(.75);for(let i=0;i<4;i++)shock(new T.Vector3(h.x,.1,h.z),4+i*2.6,i%2?'#fff':'#7feaff',true);burst(new T.Vector3(h.x,.3,h.z),110,8.5,.24);to(a.p,{sq:.3},.08).then(()=>to(a.p,{sq:0},.35,ez.back));await wait(.35);a.ds='roar';kick(.3);for(let i=0;i<4;i++)wait(i*.11).then(()=>shock(mouth(a),2.4+i*1.5,i%2?'#fff':'#7feaff'));burst(mouth(a),50,6,.13,['#bff4ff','#fff','#5fd8ff'],.6,2);await wait(1);a.ds=null;a.fx=0}
+async function arrive(a){a.fx=1;a.ds='stoop';a.dq=9;a.drop=15;const h=a.home,s=new T.Vector3(h.x-5,0,h.z-7);a.g.position.copy(s);await wait(1);tw(1.15,t=>{a.g.position.lerpVectors(s,h,t)},ez.out);await tw(.8,t=>a.drop=lerp(15,2.6,t),ez.io);a.ds='flare';a.dq=16;kick(.15);burst(new T.Vector3(h.x,.1,h.z+.6),40,5,.18,null,.5);await tw(.42,t=>a.drop=2.6*(1-t),ez.in);a.drop=0;a.ds='tail';a.dq=12;kick(.75);for(let i=0;i<4;i++)shock(new T.Vector3(h.x,.1,h.z),4+i*2.6,i%2?'#fff':'#7feaff',true);burst(new T.Vector3(h.x,.3,h.z),110,8.5,.24);to(a.p,{sq:.3},.08).then(()=>to(a.p,{sq:0},.35,ez.back));await wait(.4);a.ds='roar';a.dq=9;kick(.3);for(let i=0;i<9;i++)wait(i*.15).then(()=>shock(mouth(a),2.4+i*1.5,i%2?'#fff':'#7feaff'));burst(mouth(a),50,6,.13,['#bff4ff','#fff','#5fd8ff'],.6,2);await wait(1.7);a.ds=null;a.fx=0}
 // one big icicle, point down
 function icicle(l){const g=new T.Group(),m=mesh(shard(l,l*.2),crys,[0,0,0],[1,1,1],[Math.PI,0,0]);m.position.y=l;g.add(m,ink2(m));return g}
 const ink2=m=>{const o=ink(m.geometry);o.position.copy(m.position);o.rotation.copy(m.rotation);return o};
@@ -479,14 +508,14 @@ async function dragonAct(B,cb){const a=boss,H=a.home,vs=B.out.map(o=>[by(o[0]),o
   await Promise.all(L.map(async(q,k)=>{await wait((q.i?.12+q.i*.05:0)+Math.floor(k/3)*.07);await tw(.2,t=>{q.c.position.y=lerp(q.p.y,.35,t)},ez.in);tmp.remove(q.c);burst(ground(q.o[0]).setY(.4),q.i?10:30,5,.16,['#bff0ff','#fff','#7fd8ff']);if(!q.i){kick(.22);stop(35);cb.on('sfx','shatter');shock(ground(q.o[0]),2.4,'#9fe8ff',true);land(q.o)}}));a.ds=null;await wait(.6)}
  if(B.k==='beam'){a.ds='beam';a.dq=8;cb.on('sfx','charge');const sk=.55;for(let i=0;i<14;i++)wait(i*.04).then(()=>{const m=mouth(a);burst(m.add(new T.Vector3(rr(-1.5,1.5),rr(-.8,1),rr(.2,1.4))),1,.2,.12,['#9ff0ff','#fff'],.2,-1)});await wait(sk);
   // guards who can hold it raise one shared wall of light
-  const T0=[...vs].sort((p,q)=>p[0].home.x-q[0].home.x),x0=T0.length?T0[0][0].home.x-1.6:-2,x1=T0.length?T0[T0.length-1][0].home.x+1.6:2,b=beamOf(),gz=mid.z,done2=new Set();a.ds='gape';a.dq=22;cb.on('sfx','droar');cb.on('sfx','wind');cb.on('beam',B);kick(.25);
+  const T0=[...vs].sort((p,q)=>p[0].home.x-q[0].home.x),x0=T0.length?T0[0][0].home.x-1.6:-2,x1=T0.length?T0[T0.length-1][0].home.x+1.6:2,b=beamOf(),gz=mid.z,done2=new Set();a.ds='gape';a.dq=22;cb.on('sfx','dbreath');cb.on('beam',B);kick(.25);
   await tw(.95,t=>{const m=mouth(a),x=lerp(x0,x1,t);let z=gz;if(T0.length){let bd=1e9;for(const o of T0){const d=Math.abs(o[0].home.x-x);if(d<bd){bd=d;z=o[0].home.z}}}b.tz=b.tz===undefined?z:lerp(b.tz,z,.25);const e=new T.Vector3(x,B.ok?1:.35,b.tz-(B.ok?1.05:0));b.position.copy(m);b.lookAt(e);const w=1+Math.sin(now*50)*.1;b.scale.set(w,w,m.distanceTo(e));a.p.turn=Math.atan2(x-H.x,b.tz-H.z)*.55;kick(.13);burst(e,B.ok?5:4,B.ok?4.5:3.4,.15,['#9ff0ff','#fff','#4fd2ff'],1.1,6);for(const o of T0)if(!done2.has(o)&&x>=o[0].home.x){done2.add(o);if(B.ok)shock(ground(o[0]).setY(1).add(new T.Vector3(0,0,-.9)),2.2,'#9ff4ff');land(o)}},ez.lin);T0.forEach(o=>{if(!done2.has(o))land(o)});
   b.children.forEach(m=>{const o=m.material.opacity;tw(.18,t=>m.material.opacity=o*(1-t))});await wait(.2);b.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});tmp.remove(b);if(B.ok){cb.on('held',B);for(let i=0;i<3;i++)shock(new T.Vector3(mid.x,1,mid.z-1),3+i*2,'#9ff4ff');cb.on('sfx','block');to(a.p,{lean:-.4},.12).then(()=>to(a.p,{lean:0},.4,ez.back))}a.ds=null;to(a.p,{turn:0},.35);await wait(.5)}
- if(B.k==='tail'){a.ds='tail';a.dq=16;to(a.p,{turn:-.7},.3);await wait(.36);const s=H.clone(),e=s.clone().lerp(new T.Vector3(mid.x*.5,0,mid.z),.5);cb.on('sfx','whoosh');await tw(.24,t=>{a.g.position.lerpVectors(s,e,t);a.drop=Math.sin(t*Math.PI)*.8},ez.io);a.drop=0;a.ds='spin';a.dq=30;cb.on('sfx','whoosh');let hitd=0;await tw(.62,t=>{a.p.turn=-.7+t*(Math.PI*2+.7);a.d.tw=Math.sin(t*Math.PI)*-.12;const q=e.clone();q.x+=Math.sin(a.p.turn+Math.PI)*2.6;q.z+=Math.cos(a.p.turn+Math.PI)*2.6;q.y=.15;burst(q,4,3.6,.17);if(t>.42&&!hitd){hitd=1;kick(.4);stop(50);cb.on('sfx','ko');for(let i=0;i<2;i++)shock(new T.Vector3(e.x,.12,e.z),6+i*3,i?'#fff':'#9fe8ff',true);for(const o of vs){if(o[1]==='jump'){to(o[0].p,{hop:1.05},.17,ez.out).then(()=>to(o[0].p,{hop:0},.2,ez.in));cb.on('jump',{to:o[0].id})}else land(o)}}},ez.io);a.p.turn=0;a.d.tw=0;a.ds=null;await wait(.3);await tw(.4,t=>{a.g.position.lerpVectors(e,s,t);a.drop=Math.sin(t*Math.PI)*.7});a.drop=0}
- if(B.k==='fly'){if(B.down){a.up=false;a.ds='fall';a.dq=18;cb.on('sfx','droar');a.p.sway=.6;const d0=a.drop||0;await tw(.4,t=>a.drop=d0*(1-t)+Math.sin(t*Math.PI)*.25,ez.in);a.drop=0;a.p.sway=0;kick(.75);stop(80);cb.on('sfx','ko');cb.on('fell',B);for(let i=0;i<4;i++)shock(new T.Vector3(H.x,.1,H.z),4+i*2.4,i%2?'#fff':'#ffd24a',true);burst(new T.Vector3(H.x,.3,H.z+.6),100,8,.24);to(a.p,{sq:.35},.06).then(()=>to(a.p,{sq:0},.45,ez.back));a.ds='tired';await wait(.8)}
-  else{a.ds='roar';a.dq=10;cb.on('sfx','droar');const d0=a.drop||0;await tw(.55,t=>a.drop=lerp(d0,2.1,t),ez.out);cb.on('soar',B);await wait(.35);a.ds=null;a.pose='dive'}}
- if(B.k==='dive'){const d0=a.drop||0;a.ds='roar';a.dq=12;cb.on('sfx','droar');await wait(.4);a.ds='dive';cb.on('sfx','whoosh');await tw(.4,t=>a.drop=lerp(d0,9.5,t),ez.in);v1shadow(vs,.7);await wait(.6);const s=H.clone(),e=vs.length?mid.clone().lerp(H,.16):new T.Vector3(0,0,-1);cb.on('sfx','whoosh');a.g.position.copy(e.clone().lerp(s,.8));const p0=a.g.position.clone();await tw(.24,t=>{a.g.position.lerpVectors(p0,e,t);a.drop=9.5*(1-t)},ez.in);a.drop=0;a.up=false;a.ds='tail';kick(.9);stop(100);cb.on('sfx','ko');cb.on('sfx','big');for(let i=0;i<4;i++)wait(i*.06).then(()=>shock(new T.Vector3(e.x,.1,e.z),4+i*3,i%2?'#fff':'#7feaff',true));burst(new T.Vector3(e.x,.3,e.z),120,9.5,.26);to(a.p,{sq:.4},.06).then(()=>to(a.p,{sq:0},.45,ez.back));vs.forEach(land);await wait(.6);a.ds='fly';await tw(.55,t=>{a.g.position.lerpVectors(e,s,t);a.drop=Math.sin(t*Math.PI)*1.8});a.drop=0;a.ds=null;shock(new T.Vector3(H.x,.1,H.z),3,'#fff',true)}
- if(B.k==='armor'){const sh=a.shell,c=new T.Vector3(H.x,1.1*a.s,H.z);if(B.ok){sh.hot=1;kick(.2);await wait(.3);cb.on('sfx','shatter');cb.on('sfx','big');kick(.6);stop(90);sh.on=false;sh.k=0;burst(c,120,8,.27,['#bff0ff','#fff','#6fd6ff']);for(let i=0;i<3;i++)shock(c,3+i*2.4,i?'#fff':'#ffd24a');cb.on('crack',B);a.ds='fall';cb.on('sfx','droar');a.p.sway=1;await wait(.45);a.p.sway=0;a.ds='tired';await wait(.6)}
+ if(B.k==='tail'){cb.on('sfx','dgrowl');a.ds='tail';a.dq=16;to(a.p,{turn:-.7},.3);await wait(.36);const s=H.clone(),e=s.clone().lerp(new T.Vector3(mid.x*.5,0,mid.z),.5);cb.on('sfx','whoosh');await tw(.24,t=>{a.g.position.lerpVectors(s,e,t);a.drop=Math.sin(t*Math.PI)*.8},ez.io);a.drop=0;a.ds='spin';a.dq=30;cb.on('sfx','whoosh');let hitd=0;await tw(.62,t=>{a.p.turn=-.7+t*(Math.PI*2+.7);a.d.tw=Math.sin(t*Math.PI)*-.12;const q=e.clone();q.x+=Math.sin(a.p.turn+Math.PI)*2.6;q.z+=Math.cos(a.p.turn+Math.PI)*2.6;q.y=.15;burst(q,4,3.6,.17);if(t>.42&&!hitd){hitd=1;kick(.4);stop(50);cb.on('sfx','ko');for(let i=0;i<2;i++)shock(new T.Vector3(e.x,.12,e.z),6+i*3,i?'#fff':'#9fe8ff',true);for(const o of vs){if(o[1]==='jump'){to(o[0].p,{hop:1.05},.17,ez.out).then(()=>to(o[0].p,{hop:0},.2,ez.in));cb.on('jump',{to:o[0].id})}else land(o)}}},ez.io);a.p.turn=0;a.d.tw=0;a.ds=null;await wait(.3);await tw(.4,t=>{a.g.position.lerpVectors(e,s,t);a.drop=Math.sin(t*Math.PI)*.7});a.drop=0}
+ if(B.k==='fly'){if(B.down){a.up=false;a.ds='fall';a.dq=18;cb.on('sfx','dhurt');a.p.sway=.6;const d0=a.drop||0;await tw(.4,t=>a.drop=d0*(1-t)+Math.sin(t*Math.PI)*.25,ez.in);a.drop=0;a.p.sway=0;kick(.75);stop(80);cb.on('sfx','ko');cb.on('fell',B);for(let i=0;i<4;i++)shock(new T.Vector3(H.x,.1,H.z),4+i*2.4,i%2?'#fff':'#ffd24a',true);burst(new T.Vector3(H.x,.3,H.z+.6),100,8,.24);to(a.p,{sq:.35},.06).then(()=>to(a.p,{sq:0},.45,ez.back));a.ds='tired';await wait(.8)}
+  else{a.ds='roar';a.dq=10;cb.on('sfx','dgrowl');const d0=a.drop||0;await tw(.55,t=>a.drop=lerp(d0,2.1,t),ez.out);cb.on('soar',B);await wait(.35);a.ds=null;a.pose='dive'}}
+ if(B.k==='dive'){const d0=a.drop||0;a.ds='roar';a.dq=12;cb.on('sfx','droar');await wait(.4);a.ds='fly';a.wp=.02;a.dq=14;cb.on('sfx','whoosh');await tw(.55,t=>a.drop=lerp(d0,9.5,t),ez.in);a.ds='stoop';a.dq=14;v1shadow(vs,.7);await wait(.6);const s=H.clone(),e=vs.length?mid.clone().lerp(H,.16):new T.Vector3(0,0,-1);cb.on('sfx','whoosh');a.g.position.copy(e.clone().lerp(s,.8));const p0=a.g.position.clone();await tw(.24,t=>{a.g.position.lerpVectors(p0,e,t);a.drop=9.5*(1-t)},ez.in);a.drop=0;a.up=false;a.ds='tail';kick(.9);stop(100);cb.on('sfx','ko');cb.on('sfx','big');for(let i=0;i<4;i++)wait(i*.06).then(()=>shock(new T.Vector3(e.x,.1,e.z),4+i*3,i%2?'#fff':'#7feaff',true));burst(new T.Vector3(e.x,.3,e.z),120,9.5,.26);to(a.p,{sq:.4},.06).then(()=>to(a.p,{sq:0},.45,ez.back));vs.forEach(land);await wait(.6);a.ds='fly';await tw(.55,t=>{a.g.position.lerpVectors(e,s,t);a.drop=Math.sin(t*Math.PI)*1.8});a.drop=0;a.ds=null;shock(new T.Vector3(H.x,.1,H.z),3,'#fff',true)}
+ if(B.k==='armor'){const sh=a.shell,c=new T.Vector3(H.x,1.1*a.s,H.z);if(B.ok){sh.hot=1;kick(.2);await wait(.3);cb.on('sfx','shatter');cb.on('sfx','big');kick(.6);stop(90);sh.on=false;sh.k=0;burst(c,120,8,.27,['#bff0ff','#fff','#6fd6ff']);for(let i=0;i<3;i++)shock(c,3+i*2.4,i?'#fff':'#ffd24a');cb.on('crack',B);a.ds='fall';cb.on('sfx','dhurt');a.p.sway=1;await wait(.45);a.p.sway=0;a.ds='tired';await wait(.6)}
   else{sh.hot=2.2;cb.on('sfx','charge');for(let i=0;i<3;i++){shock(c,2+i,'#7feaff');kick(.14);await wait(.17)}cb.on('sfx','shatter');cb.on('sfx','ko');cb.on('boom',B);sh.on=false;sh.k=0;a.ds='roar';a.dq=30;cb.on('sfx','droar');kick(.7);stop(80);burst(c,120,10,.27,['#bff0ff','#fff','#6fd6ff']);for(let i=0;i<4;i++)shock(new T.Vector3(H.x,.1,H.z),5+i*3,i%2?'#fff':'#7feaff',true);
    await Promise.all(vs.map(async(o,i)=>{const q=mesh(shard(1.1,.2),crys,[0,0,0]),p0=c.clone(),p1=head(o[0]);tmp.add(q);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),p1.clone().sub(p0).normalize());await tw(.26+i*.02,t=>q.position.lerpVectors(p0,p1,t),ez.lin);tmp.remove(q);land(o)}));a.ds=null;await wait(.55)}}
  if(a.ds!=='tired')a.ds=null;a.fx=0;vs.forEach(([v])=>v.warn.visible=false);await wait(.25)}
@@ -543,5 +572,5 @@ function loop(t){requestAnimationFrame(loop);const real=(t-last)/1000||.016;last
  if(++frames>90&&real<.3){slow=slow*.97+(real>.026?1:0)*.03;if(slow>.75){slow=0;frames=0;if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}else if(q>.8){q-=.1;size()}}}}
 setInterval(()=>{if(document.hidden){step(1)}},1000);
 size();for(const g of[...stars,...rings])g.visible=true;{const a=avatar(0,0);a.sh.visible=a.mound.visible=a.aim.visible=true;const b=S(ballM,[0,-5,0],.1);b.add(ink(G.s));sc.add(b);R.compile(sc,cam);scrap(a.g);sc.remove(b)}for(const g of[...stars,...rings])g.visible=false;view.p.copy(goal.p);view.l.copy(goal.l);requestAnimationFrame(loop);
-return{SEAT,CH,setHero,setup,clear,play,win,aim,screen,body,feet:foot2,heroPop,dropGift,giftOff,intent,onFreeze:f=>freezeCb=f,melt(on){melt=on;avs.forEach(a=>{if(!a.dead)to(a,{fort:on?-.5:.16},1)})},big:id=>{const a=by(id);return a&&a.s||1},storm,shot,wait,burst,frame:f=>onframe=f,box(t,b){if(box.top!==t||box.bottom!==b){box={top:t,bottom:b};if(mode==='arena')fit()}},winBox(t,b){wb={t,b}},menuBox(t,b){mb={t,b};if(mode==='menu')shot('menu')},info:()=>({c:R.info.render.calls,tr:R.info.render.triangles,g:R.info.memory.geometries,t:R.info.memory.textures,o:sc.children.length,a:avs.length}),reset(){orbit=null;clear();giftOff();storm(false);shot('menu')},get hero(){return hero},get count(){return avs.length}}
+return{SEAT,CH,setHero,setup,clear,play,win,aim,screen,body,feet:foot2,heroPop,dropGift,giftOff,intent,onFreeze:f=>freezeCb=f,onFlap:f=>flapCb=f,melt(on){melt=on;avs.forEach(a=>{if(!a.dead)to(a,{fort:on?-.5:.16},1)})},big:id=>{const a=by(id);return a&&a.s||1},storm,shot,wait,burst,frame:f=>onframe=f,box(t,b){if(box.top!==t||box.bottom!==b){box={top:t,bottom:b};if(mode==='arena')fit()}},winBox(t,b){wb={t,b}},menuBox(t,b){mb={t,b};if(mode==='menu')shot('menu')},info:()=>({c:R.info.render.calls,tr:R.info.render.triangles,g:R.info.memory.geometries,t:R.info.memory.textures,o:sc.children.length,a:avs.length}),reset(){orbit=null;clear();giftOff();storm(false);shot('menu')},get hero(){return hero},get count(){return avs.length}}
 })();

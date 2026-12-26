@@ -20,7 +20,7 @@ const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
 const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:char===8?2:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // Krampus' health for 1 to 8 players, tuned by simulation so a bigger group isn't an easier fight
 const BHP=[[3,12,23,32,45,57,66,78],[4,14,23,34,42,46,53,63],[6,13,22,30,38,43,48,56]];
-const DHP=[[4,15,23,36,48,60,70,78],[5,14,21,31,40,46,53,61],[6,15,22,32,37,43,49,56]];
+const DHP=[[6,13,20,29,40,49,59,65],[9,13,23,32,42,49,58,67],[11,13,24,32,38,47,53,61]];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
  if(boss){const n=ps.length,hp=RAID[raid].hp[dif][Math.min(8,n)-1];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
@@ -42,11 +42,11 @@ function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.bos
 // the ice dragon. In the air only heavy hits reach him, and what he does next depends on whether the team brought him down
 function planD(m,ev,rnd,b,up){const n=up.length,D=m.dif,lk=m.intent&&m.intent.k;let k=m.next;m.next=null;m.shell=0;m.down=false;
  if(b.frozen){b.frozen=false;m.run=0;m.intent={k:'stun',to:[]};return}
- if(!k){const w=m.round===1||m.run>=[3,4,5][D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:m.angry?2.4:1.4,armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
+ if(!k){const w=m.round===1||m.run>=(n<2?[1,1,1]:[3,4,5])[D]?{rest:1}:{icicle:lk==='icicle'?.4:2.6,beam:lk==='beam'?.4:[1.6,2.2,2.6][D],tail:lk==='tail'?.3:2,fly:m.round<3||lk==='dive'?0:(m.angry?2.4:1.4)*(n<3?.6:1),armor:b.hp<b.max*.8&&lk!=='armor'?[.7,1.2,1.5][D]:0,rest:m.run?[1.7,1.2,.8][D]:0};
   let r=rnd()*Object.values(w).reduce((a,c)=>a+c);for(k in w){r-=w[k];if(r<0)break}}
  const pick=c=>{const L=[...up],o=[];while(o.length<c&&L.length)o.push(L.splice(Math.floor(rnd()*L.length),1)[0].id);return o};
  m.run=k==='rest'||k==='crash'?0:m.run+1;m.intent={k,to:k==='icicle'?pick(Math.ceil(n/[2.6,1.9,1.5][D])+(m.angry&&n>2?1:0)):k==='dive'?pick(Math.max(1,Math.round(n/[5,3.4,2.8][D]))):[]};
- if(k==='beam')m.intent.need=Math.ceil(n/2);if(k==='armor')m.intent.need=Math.max(1,Math.round(n*[.4,.5,.6][D]));
+ if(k==='beam')m.intent.need=Math.ceil(n*[.4,.5,.6][D]);if(k==='armor')m.intent.need=Math.max(1,Math.round(n*[.4,.55,.7][D]));
  if(D<2&&['icicle','beam','tail','fly','armor'].includes(k)&&!m['s_'+k]){m['s_'+k]=1;ev.push({e:'tip',k})}}
 const DCLUE={icicle:0,beam:0,tail:1,armor:2,rest:2,fly:3,dive:3,crash:3,stun:3};
 // what players are told: 0 the move and its targets, 1 the move only, 2 just a clue that fits several moves
@@ -77,7 +77,7 @@ function openGift(p,rnd){let r=rnd()*100,k;for(k in ITEMS){r-=ITEMS[k].w;if(r<0)
 function resolve(m,acts,rnd=Math.random){
  const P=m.players,by=id=>P.find(p=>p.id===id),live=P.filter(p=>p.alive),A={},ev=[],dmg={},from={},shots=[],boss=bossOf(m),dbl=openB(m)?2:1;
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
- const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
+ const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;if(!(m.raid==='dragon'&&P.length===2&&b&&A[b.id].t==='power'))n*=dbl}dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9)?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
@@ -125,7 +125,7 @@ function resolve(m,acts,rnd=Math.random){
   const strike=(q,n,brk,soft)=>{const s=st(q);if(s==='dodge')out(q,'dodge',0);else if(s==='mirror')out(q,'mirror',hurt(boss,2,q));else if(s==='block'){q.blocks++;if(brk)q.fort=0;if(soft)out(q,'smash',hurt(q,n-1,boss));else out(q,brk?'break':'block',0)}else out(q,'hit',hurt(q,n,boss))};
   if(I.k==='icicle')T.filter(q=>I.to.includes(q.id)).forEach(q=>strike(q,n,true));
   if(I.k==='dive')T.filter(q=>I.to.includes(q.id)).forEach(q=>strike(q,n+1,false,true));
-  if(I.k==='beam'){e.need=Math.min(I.need,Math.ceil(T.length/2));e.n=T.filter(safe).length;e.ok=e.n>=e.need;T.forEach(q=>{if(!e.ok)strike(q,n,true);else if(safe(q))strike(q,n,false)})}
+  if(I.k==='beam'){e.need=Math.min(I.need,T.length);e.n=T.filter(safe).length;e.ok=e.n>=e.need;T.forEach(q=>{if(!e.ok)strike(q,n,true);else if(safe(q))strike(q,n,false)})}
   if(I.k==='tail')T.forEach(q=>{if(['load','grab','dig','idle'].includes(st(q))){strike(q,n);q.ammo=Math.max(0,q.ammo-1)}else out(q,safe(q)?'block':'jump',0)});
   if(I.k==='armor'){e.need=I.need;e.n=m.shell;e.ok=m.shell>=I.need;if(e.ok)m.next='crash';else T.forEach(q=>strike(q,n,false))}
   if(I.k==='fly'){e.down=m.down;m.next=m.down?'crash':'dive'}
