@@ -16,6 +16,8 @@ const POWERS=[
 {k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'}];
 // always on, for legendary characters only. Playable versions, not raid bosses
 const PASSIVE={8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'}};
+// with only two players nobody can gang up on Krampus, so his kit is toned down there
+const duel=m=>!m.boss&&m.players.length===2,DUEL={8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9],ORDER=[...FREE,8];
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
@@ -85,7 +87,7 @@ function resolve(m,acts,rnd=Math.random){
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
  for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
   for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else if(s==='block'||s==='mirror'){x.blocks++;e.out.push([x.id,'block',0])}else e.out.push([x.id,'hit',hurt(x,x.boss?2:1,p)])}
-  e.heal=p.hp<RULES.lives&&e.out.some(o=>o[1]==='hit')?1:0;p.hp+=e.heal}
+  e.heal=!duel(m)&&p.hp<RULES.lives&&e.out.some(o=>o[1]==='hit')?1:0;p.hp+=e.heal}
  if(lists.length){for(const p of live)if(dmg[p.id]>=p.hp)gone.add(p.id);
   const up=live.filter(p=>!gone.has(p.id)),done=boss?gone.has('boss')||up.length<2:m.teams?new Set(up.map(p=>p.team)).size<2:up.length<2;
   if(gone.size)ev[ev.length-1].ko=[...gone];
@@ -151,7 +153,7 @@ function resolve(m,acts,rnd=Math.random){
   from[p.id].forEach(([b,n])=>b.hits+=n);
   if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}
   // Payback: a snowball for every life he loses, as long as he's still standing
-  else if(PASSIVE[p.char]&&!p.boss&&lost&&p.ammo<RULES.maxAmmo){const n=Math.min(lost,RULES.maxAmmo-p.ammo);p.ammo+=n;ev.push({e:'payback',id:p.id,n})}}
+  else if(PASSIVE[p.char]&&!p.boss&&lost&&!p.paid&&p.ammo<RULES.maxAmmo){const n=duel(m)?1:Math.min(lost,RULES.maxAmmo-p.ammo);if(duel(m))p.paid=true;p.ammo+=n;ev.push({e:'payback',id:p.id,n})}}
  if(heal&&boss.alive)boss.hp=Math.min(boss.max,boss.hp+heal);
  chill.forEach(q=>{if(q.alive)q.frozen=true});
  const late=down.filter(i=>!gone.has(i));if(late.length)ev.push({e:'ko',ids:late});
@@ -163,7 +165,26 @@ function resolve(m,acts,rnd=Math.random){
   if(left.length)m.winners=[left[0].id];
   else{const c=P.filter(p=>down.includes(p.id)),b=Math.max(...c.map(p=>p.hits));m.winners=c.filter(p=>p.hits===b).map(p=>p.id);m.tie=m.winners.length>1}}
  return{acts:A,events:ev,dmg}}
+// raid teammates. Always the same skill, matched to the players each difficulty is balanced around, so a team with bots
+// has the same odds as a team of friends. They read his stance like anyone can, but never know hidden targets
+const RQ={krampus:[[.59,0],[.862,.013],[.87,.014]],dragon:[[.54,0],[.85,.02],[.85,.017]]};
+function raidMove(m,id,rnd){
+ const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
+ const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
+ const[q0,q1]=RQ[m.raid||'krampus'][m.dif];if(rnd()>q0+q1*(6-m.players.length)){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
+ const hit=['rush','boulder','steal','double','freeze','wrath'].includes(K)?pw:null,save=['slide','decoy'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
+ if(K==='patch'&&p.hp===1&&pw)return pw;if(K==='gift'&&pw&&rnd()<.5)return pw;
+ if(openB(m))return K!=='freeze'&&hit||bz||gi||th||any();
+ if(k==='guard')return dg||gr||any(ld);
+ if(k==='feast')return gi||hit||th||any();
+ if(k==='fly')return gi||K!=='double'&&hit||dg||gr||any(ld);
+ if(k==='armor')return gi||th||hit||bl||any();
+ if(k==='tail')return gi||th||bl||any();
+ if(k==='beam'){const n=bots.filter(q=>q.fort>0).indexOf(p);return n>=0&&n<I.need&&bl?bl:dg||th||any()}
+ if(!hid&&me||hid&&p.hp<=(k==='dive'||k==='boulder'?2:1))return bl||save||th||any();
+ return dg||p.ammo<3&&rnd()<.5&&ld||gi||th||gr||any()}
 function botMove(m,id,rnd=Math.random){
+ if(m.boss)return raidMove(m,id,rnd);
  const p=m.players.find(q=>q.id===id),foes=m.players.filter(q=>q.alive&&isFoe(m,p,q)),mates=m.teams?m.players.filter(q=>q!==p&&q.team===p.team):[],armed=foes.filter(q=>q.ammo>0).length;
  const w=[],add=(a,n)=>{if(n>0&&legal(m,p,a))w.push([a,n])},K=POWERS[p.char]&&POWERS[p.char].k;
  // bots know no more than a person would: on Nightmare they read his body language about two times in three
@@ -184,4 +205,4 @@ function botMove(m,id,rnd=Math.random){
  add({t:'grab'},(1.7+(p.hp<3?.5:0))*(aimed?.3:1)*(m.boss?.7:1)*low);
  let r=rnd()*w.reduce((s,x)=>s+x[1],0);for(const[a,n]of w){r-=n;if(r<=0)return a}
  return w.length?w[0][0]:{t:'load'}}
-if(typeof module!=='undefined')module.exports={CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={raidMove,RQ,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
