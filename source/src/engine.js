@@ -63,6 +63,15 @@ function resolve(m,acts,rnd=Math.random){
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  const hurt=(v,n,b)=>{if(v.boss)n*=dbl;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&q.char===0?'dodge':a.t};
+ // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
+ const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
+ for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
+  for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else{const g=s==='block'||s==='mirror';e.out.push([x.id,g?'smash':'hit',hurt(x,x.boss?3:g?1:2,p)])}}
+  p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);e.heal=p.hp<RULES.lives?1:0;p.hp+=e.heal}
+ if(lists.length){for(const p of live)if(dmg[p.id]>=p.hp)gone.add(p.id);
+  const up=live.filter(p=>!gone.has(p.id)),done=boss?gone.has('boss')||up.length<2:m.teams?new Set(up.map(p=>p.team)).size<2:up.length<2;
+  if(gone.size)ev[ev.length-1].ko=[...gone];
+  for(const p of live){const a=A[p.id];if(lists.includes(p)||p.boss)continue;if(gone.has(p.id))A[p.id]={t:'gone',was:a};else if(done||a.to&&gone.has(a.to))A[p.id]={t:'hold',was:a}}}
  for(const p of live){const t=A[p.id].t;
   if(t==='block')p.fort--;else p.fort=Math.min(RULES.fort,p.fort+1);
   if(t==='load')p.ammo++;if(t==='throw'||t==='pass')p.ammo--;if(t==='giant')p.ammo-=RULES.giant;
@@ -70,18 +79,17 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
  const chill=[];
- for(const p of live){const a=A[p.id];if(a.t!=='power')continue;p.pow--;const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined};ev.push(e);
+ for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='patch')p.hp=Math.min(RULES.lives,p.hp+1);
   if(w==='steal'){const n=Math.min(3,q.boss?3:q.ammo,RULES.maxAmmo-p.ammo);if(!q.boss)q.ammo-=n;p.ammo+=n;e.n=n}
   if(w==='gift')e.item=openGift(p,rnd);
   if(w==='boulder')shots.push([p,q,true]);
-  if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q);shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
+  if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q&&!gone.has(x.id));shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
-  if(w==='wrath'){e.out=[];for(const x of live)if(isFoe(m,p,x)){const s=st(x);if(s==='dodge')e.out.push([x.id,'dodge',0]);else{const g=s==='block'||s==='mirror';e.out.push([x.id,g?'smash':'hit',hurt(x,x.boss?3:g?1:2,p)])}}p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);e.heal=p.hp<RULES.lives?1:0;p.hp+=e.heal}
   if(w==='freeze'){e.ok=st(q)!=='dodge';if(e.ok)chill.push(q)}}
  for(const p of live){const a=A[p.id];
-  if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
+  if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
   if(a.t==='pass'){const q=by(a.to);q.ammo=Math.min(RULES.maxAmmo,q.ammo+1);ev.push({e:'pass',by:p.id,to:q.id})}}
  for(const[p,q,g]of shots){const s=st(q);let res='hit',n=g?2:1;
   if(s==='dodge'){res='dodge';n=0}
@@ -94,7 +102,7 @@ function resolve(m,acts,rnd=Math.random){
  // the boss swings after everyone has thrown, unless that finished him
  if(boss&&boss.alive&&dmg.boss<boss.hp&&!openB(m)&&m.intent.k!=='guard'){const I=m.intent,e={e:'boss',k:I.k,out:[]},n=1+(m.round>=RULES.rage?1:0)+(I.k==='boulder'?1:0);
   if(I.k==='feast'){e.ok=dmg.boss<I.need;e.need=I.need;if(e.ok){e.n=Math.min(I.heal,boss.max-boss.hp+dmg.boss);heal=e.n}}
-  for(const id of I.to){const q=by(id);if(!q||!q.alive)continue;const s=st(q);
+  for(const id of I.to){const q=by(id);if(!q||!q.alive||gone.has(id))continue;const s=st(q);
    if(s==='dodge')e.out.push([id,'dodge',0]);
    else if(s==='mirror')e.out.push([id,'mirror',hurt(boss,2,q)]);
    else if(s==='block'){q.blocks++;if(I.k==='boulder')e.out.push([id,'smash',hurt(q,n-1,boss)]);else e.out.push([id,'block',0])}
@@ -112,7 +120,7 @@ function resolve(m,acts,rnd=Math.random){
   if(p.hp<=0){p.alive=false;p.out=m.round;down.push(p.id);new Set(from[p.id].map(x=>x[0])).forEach(b=>b.kos++)}}
  if(heal&&boss.alive)boss.hp=Math.min(boss.max,boss.hp+heal);
  chill.forEach(q=>{if(q.alive)q.frozen=true});
- if(down.length)ev.push({e:'ko',ids:down});
+ const late=down.filter(i=>!gone.has(i));if(late.length)ev.push({e:'ko',ids:late});
  for(const p of live)if(A[p.id].t==='dig'){const q=by(A[p.id].to),ok=!dmg[p.id]&&!q.alive;if(ok){q.alive=true;q.dug=true;q.hp=1;q.ammo=0;q.fort=RULES.fort;q.item=null;q.frozen=false;q.out=0}ev.push({e:'dig',by:p.id,to:q.id,ok})}
  const left=P.filter(p=>p.alive);
  if(m.boss){if(!boss.alive||left.length<2){m.over=true;m.winners=boss.alive?['boss']:P.filter(p=>!p.boss).sort((a,b)=>b.alive-a.alive||b.hits-a.hits).map(p=>p.id)}}

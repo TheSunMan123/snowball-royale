@@ -263,40 +263,54 @@ function hitFx(a,g,h){const p=head(a);p.z+=.2;burst(p,g?54:26,g?6:4,g?.2:.13);sh
  a.p.sway=1;to(a.p,{lean:g?-.8:-.55,sq:.3},.07,ez.out).then(()=>to(a.p,{lean:.12,sq:-.12},.16)).then(()=>to(a.p,{lean:0,sq:0},.34,ez.back));tw(.7,t=>a.p.sway=1-t);
  wait(1).then(()=>{if(!a.dead){a.splat.visible=false;a.shut.visible=false;a.eyes.visible=true}});h()}
 // plays one resolved round. cb.on(kind,data) lets the interface react in sync
+// A round plays in phases, one after another: guards up, the legendary cutscene, powers, quiet moves, throws, the boss, knockouts, presents and rescues
 async function play(res,after,cb){
- const A=res.acts,E=res.events,balls=E.filter(e=>e.e==='ball'),ko=E.find(e=>e.e==='ko'),blz=E.filter(e=>e.e==='blizzard'),item=E.find(e=>e.e==='item'),bump=E.find(e=>e.e==='bump'),drop=E.find(e=>e.e==='drop'),st=id=>after.players.find(p=>p.id===id);
+ const A=res.acts,E=res.events,all=k=>E.filter(e=>e.e===k),one=k=>E.find(e=>e.e===k),balls=all('ball'),ko=one('ko'),blz=all('blizzard'),item=one('item'),bump=one('bump'),drop=one('drop'),bs=one('boss'),digs=all('dig'),toss=all('pass'),pows=all('power'),st=id=>after.players.find(p=>p.id===id);
+ const face=(a,v)=>lerpA(0,yawTo(a.home,v.home)-a.yaw,1),hold=(a,s)=>{if(a.scy&&a!==boss)sty(a,s,11)};
  avs.forEach(a=>{a.aim.visible=false;a.look=0});cb.on('reveal',res);
- const pows=E.filter(e=>e.e==='power'),bs=E.find(e=>e.e==='boss');
- const wr=pows.filter(e=>e.k==='wrath'),pw=pows.filter(e=>e.k!=='wrath');
- if(pw.length){cb.on('cut',pw);const u=by(pw[0].by);focus(head(u),.3,.5);for(const e of pw){const a=by(e.by);to(a.p,{aR:-2.9,aL:-2.9,hop:.35},.18,ez.out).then(()=>to(a.p,{aR:0,aL:0,hop:0},.25));shock(new T.Vector3(a.g.position.x,.1,a.g.position.z),2.4,'#ffd24a',true);burst(head(a),16,3.5,.09,['#ffd24a','#fff'])}await wait(.95)}
- const grabs=[],digs=E.filter(e=>e.e==='dig'),toss=E.filter(e=>e.e==='pass');
- for(const a of avs){const x=A[a.id];if(!x)continue;
-  if(x.t==='frozen'){a.p.sway=.35;wait(.5).then(()=>{a.p.sway=0;a.ice.visible=false;burst(head(a),26,4,.14,['#bdeeff','#fff']);cb.on('sfx','ice')})}
-  if(a.scy&&a!==boss){const h={block:'guard',mirror:'guard',load:'plant',grab:'sling',dig:'sling',pass:'plant',throw:'back',giant:'back'}[x.t];if(h)sty(a,h,11)}
-  if(x.t==='block'){to(a,{fort:1},.28,ez.back);to(a.p,{sq:.24,lean:.12},.25);burst(new T.Vector3(a.home.x,.2,a.home.z),10,2,.1)}
-  if(x.t==='mirror'){a.sh.visible=true;tw(.35,t=>a.sh.scale.setScalar(Math.max(.01,t)),ez.back);to(a.p,{aR:-1.5,aL:-1.5},.25);cb.on('sfx','ice')}
-  if(x.t==='load'){to(a.p,{lean:.75,aR:-.5,aL:-.5},.25).then(()=>{burst(new T.Vector3(a.home.x,.15,a.home.z),8,1.6,.09);return wait(.15)}).then(()=>to(a.p,{lean:0,aR:0,aL:0},.3)).then(()=>setAmmo(a,Math.min(6,a.ammo+1)))}
-  if(x.t==='grab')grabs.push(a);
-  if(x.t==='dig'){const v=by(x.to),s=a.home.clone(),e=v.home.clone().lerp(s,1.35/Math.max(1.4,s.distanceTo(v.home)));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1)},.15);tw(.55,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io).then(async()=>{for(let i=0;i<4;i++){cb.on('sfx','crunch');to(a.p,{lean:.7,aR:-1.6,aL:-.4},.1).then(()=>to(a.p,{lean:.35,aR:-.4,aL:-1.6},.1));burst(new T.Vector3(v.home.x,.4,v.home.z),7,2.4,.1);await wait(.22)}to(a.p,{lean:0,aR:0,aL:0},.2)})}
-  if(x.t==='pass'){const v=by(x.to);to(a.p,{turn:lerpA(0,yawTo(a.home,v.home)-a.yaw,1),aR:-1},.25)}
-  if(x.t==='throw'||x.t==='giant'||x.t==='power'&&balls.some(b=>b.by===a.id)){const v=by(x.to);to(a.p,{turn:lerpA(0,yawTo(a.home,v.home)-a.yaw,1)},.3);to(a.p,{aR:x.t==='giant'||a.ci===5&&x.t==='power'?-2.95:-3.9,aL:x.t!=='throw'?-2.95:-1.1,lean:-.3,sq:.14},.42,ez.back)}}
- if(A&&Object.values(A).some(x=>x.t==='load'))cb.on('sfx','crunch');if(Object.values(A).some(x=>x.t==='block'))cb.on('sfx','fort');
- grabs.forEach((a,i)=>{const s=a.home.clone(),e=s.clone().multiplyScalar((grabs.length>1?1.02:.95)/Math.max(1,s.length()));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,new T.Vector3())-a.yaw,1)},.15);tw(.6,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io)});
- await wait(.62);
- if(bump){cb.on('bump',bump);burst(new T.Vector3(0,1,0),24,4,.12,['#fff','#ffd24a']);shock(new T.Vector3(0,1,0),1.8,'#ffd24a');kick(.2);grabs.forEach(a=>{a.p.sway=1;tw(.7,t=>a.p.sway=1-t);to(a.p,{lean:-.4},.1).then(()=>to(a.p,{lean:0},.4))})}
- for(const e of wr)await wrath(e,cb);
- if(pows.length)await Promise.all(pows.map(async e=>{const a=by(e.by),v=e.to&&by(e.to),P0=a.home,up=c=>new T.Vector3(a.g.position.x,c,a.g.position.z);
-  if(e.k==='slide'){cb.on('sfx','whoosh');const dir=P0.x>.5?-1:1;tw(1.15,t=>{const q=Math.sin(t*Math.PI);a.g.position.x=P0.x+dir*q*1.15;a.p.turn=t*Math.PI*2*dir;a.p.lean=q*1.15;if(Math.random()<.5)burst(up(.15),2,1.6,.09)},ez.io).then(()=>{a.p.turn=a.p.lean=0;setAmmo(a,Math.min(6,a.ammo+1))});await wait(.25)}
+ const done=ids=>cb.on('done',ids);
+ // 1. guards go up
+ let up=0;for(const a of avs){let x=A[a.id];if(!x)continue;if(x.was&&x.was.t!=='power')x=x.was;
+  if(x.t==='block'||x.t==='mirror'){up=1;hold(a,'guard')}
+  if(x.t==='block'){to(a,{fort:1},.28,ez.back);to(a.p,{sq:.24,lean:.12},.25);burst(new T.Vector3(a.home.x,.2,a.home.z),10,2,.1);up=2}
+  if(x.t==='mirror'){a.sh.visible=true;tw(.35,t=>a.sh.scale.setScalar(Math.max(.01,t)),ez.back);to(a.p,{aR:-1.5,aL:-1.5},.25);cb.on('sfx','ice')}}
+ if(up>1)cb.on('sfx','fort');await wait(up?.4:.2);
+ // sliders dodge at the moment the first attack reaches them
+ let sl=pows.filter(e=>e.k==='slide').map(e=>by(e.by));const slide=()=>{const q=sl;sl=[];if(!q.length)return;cb.on('sfx','whoosh');for(const a of q){const P0=a.home,dir=P0.x>.5?-1:1;tw(1.15,t=>{const q=Math.sin(t*Math.PI);a.g.position.x=P0.x+dir*q*1.15;a.p.turn=t*Math.PI*2*dir;a.p.lean=q*1.15;if(Math.random()<.5)burst(new T.Vector3(a.g.position.x,.15,a.g.position.z),2,1.6,.09)},ez.io).then(()=>{a.p.turn=a.p.lean=0;setAmmo(a,Math.min(6,a.ammo+1))})}};
+ const fall=async k=>{cb.on('ko',k);for(const id of k.ids){const a=by(id);a.ice.visible=false;a.sh.visible=false;bury(a);burst(new T.Vector3(a.g.position.x,.4,a.g.position.z),50,5,.2);shock(new T.Vector3(a.home.x,.08,a.home.z),2.6,'#fff',true)}kick(.3);await wait(.7)};
+ const cut=async(L,t)=>{cb.on('cut',L);const u=by(L[0].by);focus(head(u),.3,.5);for(const e of L){const a=by(e.by);to(a.p,{aR:-2.9,aL:-2.9,hop:.35},.18,ez.out).then(()=>to(a.p,{aR:0,aL:0,hop:0},.25));shock(new T.Vector3(a.g.position.x,.1,a.g.position.z),2.4,'#ffd24a',true);burst(head(a),16,3.5,.09,['#ffd24a','#fff'])}await wait(t)};
+ // 2. the legendary move, alone on stage. Its knockouts land before anyone else moves
+ const wr=pows.filter(e=>e.k==='wrath');
+ for(let i=0;i<wr.length;i++)await wrath(wr[i],cb,i>0,slide);
+ if(wr.length){done(wr.map(e=>e.by));const g=wr[wr.length-1].ko;if(g){await fall({ids:g,list:true});await wait(.35)}const h=avs.filter(a=>A[a.id]&&A[a.id].t==='hold'&&A[a.id].was.to).map(a=>a.id);if(h.length&&!after.over){cb.on('hold',h);await wait(.55)}}
+ // 3. the other powers. Self-help together, then each one with a target takes its turn
+ const run=async e=>{const a=by(e.by),v=e.to&&by(e.to),P0=a.home,up=c=>new T.Vector3(a.g.position.x,c,a.g.position.z);
   if(e.k==='patch'){for(let i=0;i<3;i++){burst(up(.3+i*.5),12,1.6,.12,['#fff','#b6ffd6']);shock(up(.1),1.6+i*.5,'#8dffbb',true);await wait(.13)}to(a.p,{sq:-.25},.12).then(()=>to(a.p,{sq:0},.4,ez.back));cb.on('heal',e)}
   if(e.k==='gift'){const g=gift2('#22b573','#ffd24a');tmp.add(g);await tw(.5,t=>g.position.set(P0.x,7*(1-t)+1.2,P0.z+.9*a.s),ez.in);tmp.remove(g);burst(g.position,44,5,.13,['#ffd24a','#fff','#22b573']);shock(g.position.clone(),2.2,'#ffd24a');kick(.12);cb.on('item',{id:e.by,k:e.item});to(a.p,{hop:.5},.18,ez.out).then(()=>to(a.p,{hop:0},.2,ez.in));await wait(.5)}
   if(e.k==='steal'){to(a.p,{turn:lerpA(0,yawTo(P0,v.home)-a.yaw,1),aR:-1.5,aL:-1.5},.2);for(let i=0;i<Math.max(1,e.n);i++){if(e.n){if(v!==boss)setAmmo(v,Math.max(0,v.ammo-1));cb.on('sfx','pick');fly(head(v),head(a),false,.5).then(()=>setAmmo(a,Math.min(6,a.ammo+1)));await wait(.13)}}await wait(.45);to(a.p,{turn:0,aR:0,aL:0},.25);cb.on('stole',e)}
-  if(e.k==='rush'){const s=P0.clone(),f=v.home.clone().lerp(s,(1.1*v.s*.8)/Math.max(1.2,s.distanceTo(v.home)));a.run=f;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1),lean:.75},.14);cb.on('sfx','whoosh');await tw(.42,t=>{a.g.position.lerpVectors(s,f,t);if(Math.random()<.7)burst(up(.15),3,2,.12)},ez.in);if(e.ok){to(v,{fort:-.4},.1);kick(.25);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}))}else cb.on('dodge',{to:v.id});await wait(.35)}
-  if(e.k==='freeze'){to(a.p,{turn:lerpA(0,yawTo(P0,v.home)-a.yaw,1),lean:.3,aR:-1.4,aL:-1.4},.2);cb.on('sfx','wind');await breath(head(a),head(v),.7);if(e.ok)freezeFx(v);else cb.on('dodge',{to:v.id});to(a.p,{turn:0,lean:0,aR:0,aL:0},.3);await wait(.2)}}));
+  if(e.k==='rush'){const s=P0.clone(),f=v.home.clone().lerp(s,(1.1*v.s*.8)/Math.max(1.2,s.distanceTo(v.home)));a.run=f;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1),lean:.75},.14);cb.on('sfx','whoosh');await tw(.42,t=>{a.g.position.lerpVectors(s,f,t);if(Math.random()<.7)burst(up(.15),3,2,.12)},ez.in);if(e.ok){to(v,{fort:-.4},.1);kick(.25);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}))}else cb.on('dodge',{to:v.id});await wait(.4);to(a.p,{lean:0,turn:0},.25);await tw(.32,t=>{a.g.position.lerpVectors(f,s,t);a.p.hop=Math.abs(Math.sin(t*9))*.15},ez.io);a.run=null}
+  if(e.k==='freeze'){to(a.p,{turn:lerpA(0,yawTo(P0,v.home)-a.yaw,1),lean:.3,aR:-1.4,aL:-1.4},.2);cb.on('sfx','wind');await breath(head(a),head(v),.7);if(e.ok)freezeFx(v);else cb.on('dodge',{to:v.id});to(a.p,{turn:0,lean:0,aR:0,aL:0},.3);await wait(.2)}};
+ const self=pows.filter(e=>['patch','gift'].includes(e.k)||e.k==='slide'&&sl.length),aimed=pows.filter(e=>['steal','rush','freeze'].includes(e.k)),free=pows.filter(e=>e.k==='boulder'||e.k==='double'),T1=aimed.length+self.length>3?.65:.85;
+ for(let i=0;i<self.length;i+=3){const L=self.slice(i,i+3);await cut(L,T1);if(!balls.length&&!blz.length&&!bs&&L.some(e=>e.k==='slide')&&sl.length){slide();await wait(1)}await Promise.all(L.map(run));done(L.map(e=>e.by));await wait(.15)}
+ for(const e of aimed){await cut([e],T1);await run(e);done([e.by]);await wait(.1)}
+ // 4. quiet moves: packing, passing, walking to the present or to a buried friend
+ const grabs=[];let q=0;for(const a of avs){const x=A[a.id];if(!x)continue;
+  if(x.t==='frozen'){q=1;a.p.sway=.35;wait(.35).then(()=>{a.p.sway=0;a.ice.visible=false;burst(head(a),26,4,.14,['#bdeeff','#fff']);cb.on('sfx','ice')})}
+  if(x.t==='load'||x.t==='pass')hold(a,'plant');if(x.t==='grab'||x.t==='dig')hold(a,'sling');
+  if(x.t==='load'){to(a.p,{lean:.75,aR:-.5,aL:-.5},.25).then(()=>{burst(new T.Vector3(a.home.x,.15,a.home.z),8,1.6,.09);return wait(.15)}).then(()=>to(a.p,{lean:0,aR:0,aL:0},.3)).then(()=>setAmmo(a,Math.min(6,a.ammo+1)))}
+  if(x.t==='dig'){const v=by(x.to),s=a.home.clone(),e=v.home.clone().lerp(s,1.35/Math.max(1.4,s.distanceTo(v.home)));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1)},.15);tw(.55,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io).then(async()=>{for(let i=0;i<4;i++){cb.on('sfx','crunch');to(a.p,{lean:.7,aR:-1.6,aL:-.4},.1).then(()=>to(a.p,{lean:.35,aR:-.4,aL:-1.6},.1));burst(new T.Vector3(v.home.x,.4,v.home.z),7,2.4,.1);await wait(.22)}to(a.p,{lean:0,aR:0,aL:0},.2)})}
+  if(['load','grab','dig'].includes(x.t))q=1;if(x.t==='grab')grabs.push(a);if(x.t==='pass')to(a.p,{turn:face(a,by(x.to)),aR:-1},.25)}
+ if(Object.values(A).some(x=>x.t==='load'))cb.on('sfx','crunch');
+ grabs.forEach(a=>{const s=a.home.clone(),e=s.clone().multiplyScalar((grabs.length>1?1.02:.95)/Math.max(1,s.length()));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,new T.Vector3())-a.yaw,1)},.15);tw(.6,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io)});
+ if(q)await wait(.66);
+ if(bump){cb.on('bump',bump);burst(new T.Vector3(0,1,0),24,4,.12,['#fff','#ffd24a']);shock(new T.Vector3(0,1,0),1.8,'#ffd24a');kick(.2);grabs.forEach(a=>{a.p.sway=1;tw(.7,t=>a.p.sway=1-t);to(a.p,{lean:-.4},.1).then(()=>to(a.p,{lean:0},.4))});await wait(.45)}
  if(toss.length)await Promise.all(toss.map(async b=>{const a=by(b.by),v=by(b.to),s=head(a),e=head(v);to(a.p,{aR:-2.4},.12).then(()=>to(a.p,{aR:0},.3));to(v.p,{aR:-2.2,aL:-2.2},.25);setAmmo(a,Math.max(0,a.ammo-1));cb.on('sfx','whoosh');await fly(s,e,false,.55);to(v.p,{aR:0,aL:0},.25);setAmmo(v,Math.min(6,v.ammo+1));cb.on('pass',b)}));
- for(const b of blz){cb.on('blizzard',b);const t0=by(b.by);to(t0.p,{aR:-3,aL:-3},.2);const o=stm;await tw(1.1,t=>{gust=Math.sin(t*Math.PI);for(let i=0;i<3;i++)burst(new T.Vector3(rr(-5,5),rr(.5,3),rr(-5,5)),1,5,.12,null,.2,2);kick(.12)},ez.lin);gust=0;to(t0.p,{aR:0,aL:0},.3);
+ for(const b of blz){cb.on('blizzard',b);wait(.2).then(slide);const t0=by(b.by);to(t0.p,{aR:-3,aL:-3},.2);const o=stm;await tw(1.1,t=>{gust=Math.sin(t*Math.PI);for(let i=0;i<3;i++)burst(new T.Vector3(rr(-5,5),rr(.5,3),rr(-5,5)),1,5,.12,null,.2,2);kick(.12)},ez.lin);gust=0;to(t0.p,{aR:0,aL:0},.3);
   for(const a of avs){const x=A[a.id];const hh=b.hit.find(z=>z[0]===a.id);if(hh)hitFx(a,false,()=>cb.on('hit',{id:a.id,n:hh[1],by:b.by}));else if(x&&(x.t==='block'||x.t==='mirror'))burst(head(a),10,2,.1)}await wait(.5)}
- // all throws leave together
+ done(avs.filter(a=>A[a.id]&&['load','pass','frozen'].includes(A[a.id].t)).map(a=>a.id));
+ // 5. everyone winds up, then all the throws leave together
  const lethal=ko&&balls.length;let slowed=false;
+ if(balls.length){if(free.length)cb.on('cut',free);for(const a of avs){const b=balls.find(b=>b.by===a.id);if(!b)continue;const x=A[a.id];hold(a,'back');to(a.p,{turn:face(a,by(b.to))},.3);to(a.p,{aR:x.t==='giant'||a.ci===5&&x.t==='power'?-2.95:-3.9,aL:x.t!=='throw'?-2.95:-1.1,lean:-.3,sq:.14},.42,ez.back)}await wait(free.length?.8:.52);slide()}
  if(balls.length){cb.on('throw',balls);
   await Promise.all(balls.map(async(b,i)=>{const a=by(b.by),v=by(b.to);await wait(i*.05+(balls.slice(0,i).some(z=>z.by===b.by)?.22:0));if(a.scy&&a!==boss){sty(a,'swing',26);wait(.45).then(()=>{if(a.st==='swing')sty(a,null)})}to(a.p,{aR:-.35,aL:b.g?-.35:.7,lean:.42,sq:-.16},.1,ez.out).then(()=>to(a.p,{aR:0,aL:0,lean:0,sq:0},.42,ez.back)).then(()=>to(a.p,{turn:0},.25));if(A[a.id].t!=='power')setAmmo(a,Math.max(0,a.ammo-(b.g?3:1)));
    const s=head(a);s.y+=.35;const e=head(v);const dist=s.distanceTo(e);const dir=e.clone().sub(s).setY(0).normalize();
@@ -308,11 +322,12 @@ async function play(res,after,cb){
    else if(b.res==='mirror'){if(v===boss)to(v.p,{lean:.7},.07,ez.out).then(()=>to(v.p,{lean:.3},.25));shock(e,2.2,v===boss?'#ffb08a':'#7fdcff');burst(e,16,3,.09,['#bff0ff','#fff']);cb.on('mirror',b);await fly(e,head(a),b.g,.42);hitFx(a,b.g,()=>cb.on('hit',{id:a.id,n:b.n,by:v.id}))}
    else{if(b.res==='smash'){burst(e,40,5,.2);to(v,{fort:-.4},.1);cb.on('smash',b)}hitFx(v,b.g,()=>cb.on('hit',{id:v.id,n:b.n,by:a.id}));if(slowed)scale=1}
   }));scale=1}
- await wait(.3);
- if(item){const a=by(item.id),cs={cocoa:['#ffb27a','#fff'],pile:['#fff','#cfe9ff'],mirror:['#7fdcff','#fff'],blizzard:['#ffd24a','#fff','#ff6b78']}[item.k];const g=gf;if(g)await tw(.25,t=>{g.position.y=t*.9;g.rotation.y+=.2;g.scale.setScalar(1+t*.2)});giftOff();burst(new T.Vector3(0,1.1,0),40,5,.13,cs);shock(new T.Vector3(0,1.1,0),2.4,cs[0]);cb.on('item',item);to(a.p,{hop:.6},.2,ez.out).then(()=>to(a.p,{hop:0},.2,ez.in));to(a.p,{aR:-3,aL:-3},.2);await wait(.75);to(a.p,{aR:0,aL:0},.2)}
+ if(balls.length||blz.length){done([...balls,...blz].map(b=>b.by));await wait(.3)}
+ // 6. the boss answers, then the fallen fall, then presents open and friends come back
+ if(bs){slide();await bossAct(bs,cb)}if(boss){boss.pose=null;if(!boss.dead)to(boss.p,{turn:0,lean:0},.3)}
+ if(ko)await fall(ko);
  if(drop)cb.on('drop',drop);
- if(bs)await bossAct(bs,cb);if(boss){boss.pose=null;if(!boss.dead)to(boss.p,{turn:0,lean:0},.3)}
- if(ko){cb.on('ko',ko);for(const id of ko.ids){const a=by(id);bury(a);burst(new T.Vector3(a.g.position.x,.4,a.g.position.z),50,5,.2);shock(new T.Vector3(a.home.x,.08,a.home.z),2.6,'#fff',true)}kick(.3);await wait(.7)}
+ if(item&&!after.over){const a=by(item.id),cs={cocoa:['#ffb27a','#fff'],pile:['#fff','#cfe9ff'],mirror:['#7fdcff','#fff'],blizzard:['#ffd24a','#fff','#ff6b78']}[item.k];const g=gf;if(g)await tw(.25,t=>{g.position.y=t*.9;g.rotation.y+=.2;g.scale.setScalar(1+t*.2)});giftOff();burst(new T.Vector3(0,1.1,0),40,5,.13,cs);shock(new T.Vector3(0,1.1,0),2.4,cs[0]);cb.on('item',item);to(a.p,{hop:.6},.2,ez.out).then(()=>to(a.p,{hop:0},.2,ez.in));to(a.p,{aR:-3,aL:-3},.2);await wait(.75);to(a.p,{aR:0,aL:0},.2)}
  for(const d of digs){if(d.ok){const v=by(d.to);if(v.dead){unbury(v);burst(new T.Vector3(v.home.x,.5,v.home.z),46,5,.17);shock(new T.Vector3(v.home.x,.1,v.home.z),2.6,'#8dffbb',true);kick(.15)}}cb.on('dig',d)}
  if(digs.length)await wait(.6);
  for(const a of avs){if(a.run){const s=a.g.position.clone(),e=a.home;a.run=null;if(!a.dead)to(a.p,{turn:lerpA(0,yawTo(s,e)-a.yaw,1)},.1);const mv=tw(.5,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=a.dead?0:Math.abs(Math.sin(t*10))*.18});mv.then(()=>to(a.p,{turn:0},.2))}
@@ -324,20 +339,20 @@ function chain(s,e){const g=new T.Group(),d=s.distanceTo(e),n=Math.max(4,Math.ro
 function cracks(p){const base=seed;for(const [k,c,y] of[[2.3,'#050307',.06],[1,'#ff3a1a',.075]]){seed=base;crack1(p,k,c,y)}seed=base+7}
 function crack1(p,wide,color,y){const s=[],N=14,rr=(a,b)=>a+rn()*(b-a);for(let i=0;i<N;i++){let a=i/N*6.283+rr(-.15,.15),x=0,z=0,w=.16*wide;const L=rr(3.4,6.4),k=6;for(let j=0;j<k;j++){const b=a+rr(-.4,.4),l=L/k,x2=x+Math.cos(b)*l,z2=z+Math.sin(b)*l,w2=.16*wide*(1-(j+1)/k),nx=-Math.sin(b),nz=Math.cos(b);s.push(x+nx*w,0,z+nz*w,x2+nx*w2,0,z2+nz*w2,x-nx*w,0,z-nz*w,x2+nx*w2,0,z2+nz*w2,x2-nx*w2,0,z2-nz*w2,x-nx*w,0,z-nz*w);x=x2;z=z2;w=w2}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(s,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,fog:false}));m.renderOrder=wide>1?1:2;m.position.set(p.x,y,p.z);tmp.add(m);tw(.3,t=>m.scale.setScalar(Math.max(.02,t)),ez.out);wait(1.7).then(()=>tw(.6,t=>{m.material.opacity=1-t;if(t===1){tmp.remove(m);g.dispose();m.material.dispose()}}))}
-async function wrath(e,cb){const a=by(e.by),s=a.s,yaw=a.yaw+a.p.turn,f=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new T.Vector3(f.z,0,-f.x),H=a.home,at=(u,v,y)=>new T.Vector3(H.x+f.x*u*s+r.x*v*s,y*s,H.z+f.z*u*s+r.z*v*s),s0=sun.intensity,wide=Wd>Hd;
+async function wrath(e,cb,short,slide){const a=by(e.by),s=a.s,yaw=a.yaw+a.p.turn,f=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new T.Vector3(f.z,0,-f.x),H=a.home,at=(u,v,y)=>new T.Vector3(H.x+f.x*u*s+r.x*v*s,y*s,H.z+f.z*u*s+r.z*v*s),s0=sun.intensity,wide=Wd>Hd;
  const cut=(p,l,k,snap)=>{cineK=k;goal.p.copy(p);goal.l.copy(l);goal.off=wide?0:Hd*.1;if(snap){view.p.copy(p);view.l.copy(l);view.off=goal.off}};
  const solo=on=>{avs.forEach(v=>{if(v!==a)v.g.visible=on});if(gf)gf.visible=on;if(beam)beam.visible=on};solo(false);
  const nt=[skyU.a.value,skyU.b.value,skyU.c.value,sc.fog.color,...sc.children.filter(o=>o.name==='mt').map(o=>o.material.color)].map(c=>[c,c.clone()]),night=t=>nt.forEach(([c,o])=>c.copy(o).multiplyScalar(1-.9*t));
- cb.on('cine',{s:'open',e});cb.on('sfx','bell');tw(.45,t=>{sun.intensity=lerp(s0,.16,t);hemi.intensity=lerp(.6,.09,t);night(t)});fire.position.copy(at(1.3,.2,.5));tw(.6,t=>fire.intensity=5*t);
+ cb.on('cine',{s:'open',e,short});cb.on('sfx','bell');tw(.45,t=>{sun.intensity=lerp(s0,.16,t);hemi.intensity=lerp(.6,.09,t);night(t)});fire.position.copy(at(1.3,.2,.5));tw(.6,t=>fire.intensity=5*t);
  const far=wide?1:1.45;cut(at(5.4*far,1.5,.7),at(0,0,1.25),3,true);cut(at(3.3*far,-.5,.75),at(0,0,1.42),1.5);
  const eyes=[-1,1].map(x=>{const g=glow('#ff3a1a',.1,[0,0,0],1);tmp.add(g);g.position.copy(at(.52,x*.175,1.38));tw(.5,t=>g.scale.setScalar(.1+.75*s*t));return g});
  sty(a,'plant',9);to(a.p,{lean:.12,aR:-1.15,aL:-.5,sq:-.05},.5,ez.back);let on=true;(async()=>{while(on){burst(at(rr(-.6,1),rr(-1,1),.05),2,.5,.075,['#ff7a1a','#ffc62e'],5,-.8);await wait(.05)}})();
- await wait(.95);const gap=Math.min(.24,1.3/e.out.length);for(let i=0;i<e.out.length;i++){cb.on('cine',{s:'strike',i});sty(a,'lift',24);wait(.09).then(()=>{if(a.st==='lift')sty(a,'plant',34)});cb.on('sfx','slash');kick(.1);await wait(gap)}
- cb.on('sfx','roar');sty(a,'raise',14);to(a.p,{lean:-.35,aR:-2.7,aL:-2.6,sq:-.12},.22,ez.back);a.p.sway=.5;kick(.3);await wait(.6);a.p.sway=0;cb.on('cine',{s:'list'});on=false;eyes.forEach(g=>tmp.remove(g));
+ await wait(short?.35:.95);const gap=Math.min(.24,1.3/e.out.length);for(let i=0;i<(short?0:e.out.length);i++){cb.on('cine',{s:'strike',i});sty(a,'lift',24);wait(.09).then(()=>{if(a.st==='lift')sty(a,'plant',34)});cb.on('sfx','slash');kick(.1);await wait(gap)}
+ cb.on('sfx','roar');sty(a,'raise',14);to(a.p,{lean:-.35,aR:-2.7,aL:-2.6,sq:-.12},.22,ez.back);a.p.sway=.5;kick(.3);await wait(short?.35:.6);a.p.sway=0;cb.on('cine',{s:'list'});on=false;eyes.forEach(g=>tmp.remove(g));
  cut(at(4.3*far,1.1,.4),at(0,0,1.7),7,true);goal.l.copy(at(0,0,2.8));to(a.p,{sq:.3,lean:.2,aR:.4,aL:.4},.16);await wait(.18);cb.on('sfx','whoosh');to(a.p,{sq:-.22,lean:-.25,aR:-3,aL:-3},.16);sty(a,'back',16);burst(at(0,0,.1),40,5,.18);await tw(.4,t=>a.drop=5*t,ez.out);
  fire.position.copy(at(1.4,1.3,1.2));cut(at(3.1*far,3.6*far,.75),at(.75,0,1.05),6,true);await wait(.24);sty(a,'smash',22);to(a.p,{aR:-1.25,aL:-1.25,lean:.42},.17,ez.in);await tw(.15,t=>a.drop=5*(1-t),ez.in);a.drop=0;sty(a,'smash',60);goal.p.copy(at(2.6*far,3*far,.6));goal.l.copy(at(1,0,.75));to(a.p,{sq:.34},.05).then(()=>to(a.p,{sq:.06},.3,ez.back));
  cb.on('sfx','ko');cb.on('sfx','big');kick(1);stop(130);const g0=at(1.75,.08,0).setY(.12);cracks(g0);star(g0.clone().setY(.5),1.5,'#ff3a1a');burst(g0,46,8,.2,['#0a070d','#1c0a12','#3a0a14']);burst(g0,110,9,.22);burst(g0,50,7,.15,['#ff7a1a','#ffc62e']);for(let i=0;i<4;i++)wait(i*.07).then(()=>shock(g0,4+i*3,['#ffc62e','#ff5a1a','#fff','#ff5a1a'][i],true));fire.position.set(g0.x,1.3,g0.z);fire.intensity=6;await wait(.55);solo(true);shot('arena');view.p.copy(goal.p);view.l.copy(goal.l);view.off=goal.off;cineK=5;cb.on('cine',{s:'boom'});kick(.4);
- await wait(.22);cb.on('sfx','chain');const cs=e.out.map(([id,res])=>{const v=by(id),d=v.home.clone().sub(H).setY(0).normalize(),p0=g0.clone().setY(.1),p1=new T.Vector3(v.g.position.x,.85*v.s,v.g.position.z),c=chain(p0,p1);tw(.3,t=>c.grow(t),ez.in).then(()=>{if(res==='dodge')return;const w=mesh(G.t,mat('#6d7488',{roughness:.3}),[p1.x,.72*v.s,p1.z],[.62*v.s,.62*v.s,.3],[1.5,.12,0]);tmp.add(w);c.w=w;burst(p1,10,2.5,.09,['#ffc62e','#fff']);if(res==='smash'){to(v,{fort:-.4},.1);burst(new T.Vector3(v.home.x,.8,v.home.z),36,5,.18);cb.on('smash',{to:v.id})}});return{v,c,res,d}});
+ await wait(.22);if(e.out.some(o=>o[1]==='dodge'))wait(.25).then(slide);cb.on('sfx','chain');const cs=e.out.map(([id,res])=>{const v=by(id),d=v.home.clone().sub(H).setY(0).normalize(),p0=g0.clone().setY(.1),p1=new T.Vector3(v.g.position.x,.85*v.s,v.g.position.z),c=chain(p0,p1);tw(.3,t=>c.grow(t),ez.in).then(()=>{if(res==='dodge')return;const w=mesh(G.t,mat('#6d7488',{roughness:.3}),[p1.x,.72*v.s,p1.z],[.62*v.s,.62*v.s,.3],[1.5,.12,0]);tmp.add(w);c.w=w;burst(p1,10,2.5,.09,['#ffc62e','#fff']);if(res==='smash'){to(v,{fort:-.4},.1);burst(new T.Vector3(v.home.x,.8,v.home.z),36,5,.18);cb.on('smash',{to:v.id})}});return{v,c,res,d}});
  await wait(.42);tw(.34,()=>cs.forEach(o=>o.c.shake(.02)));await wait(.36);if(!reduce)scale=.45;to(a.p,{aR:-2.7,aL:-2.2,lean:-.35,sq:-.1},.13,ez.out);sty(a,'back',22);cb.on('sfx','chain');
  for(const o of cs){if(o.res==='dodge'){cb.on('dodge',{to:o.v.id});continue}const n=e.out.find(x=>x[0]===o.v.id)[2],P=o.v.g.position.clone(),Q=P.clone().addScaledVector(o.d,-.75);tw(.12,t=>o.v.g.position.lerpVectors(P,Q,t),ez.out).then(()=>wait(.25)).then(()=>tw(.35,t=>o.v.g.position.lerpVectors(Q,P,t)));hitFx(o.v,true,()=>cb.on('hit',{id:o.v.id,n,by:a.id}))}
  await wait(.3);scale=1;cs.forEach(o=>{tmp.remove(o.c.g);if(o.c.w){burst(o.c.w.position,14,3.5,.1,['#8a92a8','#ffc62e']);tmp.remove(o.c.w)}});
