@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 36 ("Crows fly high, more Legendaries").
+**Last updated:** Dec 26, 2026, after change log entry 37 ("Adventure: the deep woods").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -33,6 +33,7 @@ There is also a copy of the game inside Claude, as an artifact called "Snowball 
 
 Standing wishes, gathered from the whole project:
 - **Professional, top-tier quality.** Crisp animation, nothing clunky or half-finished.
+- **One big pop-up at a time.** He found it confusing when Payback, "No miracle" and a knockout all showed at once. `W.busy(seconds)` marks a banner or pop-up as showing and `calm()` in `play` waits for it to finish. The order at the end of a round: bleed, Payback, "No miracle from Krampus", knockouts, Miracle, Last Stand, presents, rescues. Use both for anything new.
 - **The announcer must sound natural and be easy to hear.** One line at a time. Never overlapping, never cut off, never robotic. Same for sound effects like the dragon's roar.
 - **Test before uploading, then upload.** Play full matches, online too, and fix what turns up. Say plainly what couldn't be tested (real phones, how it sounds).
 - **Always the same link.** Friends must be able to join from their own devices without an account.
@@ -60,6 +61,7 @@ Standing wishes, gathered from the whole project:
 | `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
+| `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
@@ -117,6 +119,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 13 | Sammy, leopard seal | Feeding frenzy | Dives under the ice and bites the rival he picks, then one other at random, a life each. One bite in 1v1, two on a raid boss (below) |
 | 12 | **Wandering Shogun**, epic | Winter's Edge + **Last Stand** | See below |
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
+| 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
 
 **Choosing a character**
@@ -158,7 +161,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 **Wandering Shogun** (epic, the owner's idea: a samurai Frostfang froze in ice)
 - **Winter's Edge:** he dashes in and slashes a rival for 2 lives. A fort takes one of them, but breaks. Dodges, mirrors and Krampus's horn guard stop it. It reaches Frostfang in the air. Once per match. In 1v1 it takes 1 life (`EDGE`).
-- **Last Stand (passive, replaced Discipline):** at 1 life his normal throws take 2 lives (`fierce`), and Winter's Edge makes whoever it hits **bleed**: 1 more life at the end of the next round, blocking or not (`p.bleed`, event `bleed`). Giants don't change, because the owner thought an instant kill would be too strong. It depends only on being at 1 life, so it switches off after a heal and back on after the next hit.
+- **Last Stand (passive, replaced Discipline):** at 1 life his normal throws take 2 lives (`fierce`), and Winter's Edge makes whoever it hits **bleed** (a big "Bleeding" sign shows, the owner's request): 1 more life at the end of the next round, blocking or not (`p.bleed`, event `bleed`). Giants don't change, because the owner thought an instant kill would be too strong. It depends only on being at 1 life, so it switches off after a heal and back on after the next hit.
 - **It works the same everywhere, bosses included,** because the owner wants it simple. Two exceptions: in 1v1 the stronger throw costs 2 snowballs (without that he won 67%), and on a stunned boss the extra life isn't doubled, so it takes 3 and not 4.
 - The owner also suggested gaining a snowball instead of extra damage. Tested: 57% in 1v1 and 39/30/20/14 in bigger matches, about the same on Nightmare. He then asked for whichever was best in both raids and matches, so the 2-life throws stayed and only raids were trimmed.
 - **Unlocked with six shards from Frostfang's raid**, same odds and rules as Krampus's.
@@ -186,7 +189,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 The owner's idea: a story mode through different worlds, each ending with a boss. Solo for now, co-op later.
 
-- **World 1, the Hollow Woods:** a haunted forest with snow. **15 stages** (he first said 30; he agreed to 15 so each one can bring something new): 1 to 5 the edge of the woods, 6 to 10 deep woods, 11 to 15 the heart. **Stages 1 to 5 are built.** The rest show as "Coming soon".
+- **World 1, the Hollow Woods:** a haunted forest with snow. **15 stages** (he first said 30; he agreed to 15 so each one can bring something new): 1 to 5 the edge of the woods, 6 to 10 deep woods, 11 to 15 the heart. **Stages 1 to 10 are built.** The owner likes how Adventure turned out. The rest show as "Coming soon".
 - **Story:** the village's Christmas lights are gone. Wick, a little lantern and the last light left, leads you after them. Lines are in `TALK` and `AFTER` in `story.js`, at most four short ones per stage, tap to skip. They only play until the stage is beaten.
 - **A stage** is waves of creatures (`WORLDS`, `FOES` in the engine), one player against up to three. It runs on the normal round code: `newStory`, `planS`, `foeMoves`, `foeAfter`, `nextWave`. There's no clock, no sudden death, and powers work from round 1.
 - **Every creature shows its next move** over its head, so a round is a small puzzle. Each has one trick:
@@ -197,15 +200,17 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 | Crow | 1 | circle, dive | **Nothing can hit it while it circles** (treated like a dodge in `st`). Then it steals a snowball, or pecks for a life if you have none. Block it, or hit it as it dives. Knock it out and you get your snowballs back |
 | Ghost | 2 | pack, fade, throw | Nothing hits it while faded |
 | Pumpkin | 3 | rest, wind up, giant | One hit while he winds up and he drops it |
+| Stump | 1 | pack, throw, build | Behind a wall (`p.wall`). The first hit only breaks it (a giant goes through), and he builds it again |
+| Old Hollow (stage 10) | 8 | snow, roots, deep breath, spit, rest | Block the snow. Roots ignore forts, but any hit that round stops them. His breath swallows up to 3 snowballs, which he spits back as a giant; block it and he chokes, which means double damage for two rounds. Half health changes the order |
 | Strawjack (stage 5) | 7 | swing, rest, call, wind up, giant, rest | Double damage when worn out, 2 damage stops his giant, furious at half health |
 
 - **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
 - **Hoot** can't peek in Adventure, since everyone sees every move. There his power dodges everything and finds 2 snowballs (`STK`).
 - **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
-- **Balance:** win rates for a careful player are 94, 99, 91, 71 and 64% for stages 1 to 5; 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%.
+- **Balance:** win rates for a careful player are 94, 99, 91, 71, 64, 78, 76, 63, 57 and 53% for stages 1 to 10 (someone still learning: 29% on stage 10); 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%.
 
 **Planned next, agreed with the owner:**
-- **Stages 6 to 14:** a Stump creature that hides behind a wall you have to break, mixed waves, and a tree mini boss (Old Hollow) at stage 10.
+- **Stages 11 to 14:** the heart of the woods. Nothing designed yet; a new creature or two and mixed waves. `BIG` in `story.js` holds everything the screens need for a mini boss.
 - **Stage 15, the Headless Horseman:** he steals the lights to keep his pumpkin head burning. You knock the pumpkin off before you can hurt him, and each new one makes him meaner. Hard enough that a good player wins about 1 in 3.
 - **The playable version is built** (see [Characters](#characters)), 6 shards, but nothing drops them yet.
 - **His shards:** 5% per win on stages 1 to 14, but at most 2 until the boss is beaten. The boss always drops 1. The database must decide the drops, so stage wins need to be saved as matches first.
@@ -347,8 +352,9 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/names_and_teams.py` | Display names and moving players between teams, with two devices |
 | `python3 tools/online_owl_team.py` | Hoot sharing his sight with a teammate online |
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
+| `node tools/check_deep_woods_rules.js`, `python3 tools/film_deep_woods.py '[["hollow"]]' 'block,throw:0' out.mp4 390 780 0` | The Stump and Old Hollow case by case, and films of them. Also `photo_deep_woods_map.py`, `photo_stage10_end.py`, `photo_story_weight.py` |
 | `node tools/check_horseman_rules.js`, `sim_horseman.js 8000 19,12 1`, `python3 tools/photo_horseman.py`, `online_horseman.py` | The Horseman case by case, his strength next to the Shogun's, his menus at three sizes, and two devices agreeing online |
-| `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), and the pumpkin knocked off (`rlose19`) |
+| `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), the pumpkin knocked off (`rlose19`), the Bleeding sign (`bleed`), and Payback, no miracle and a knockout in one round (`many`) |
 | `python3 tools/surprise_bot_odds.py`, `photo_krampus_boulder.py` | How often surprise Legendary and Epic bots show up, and Krampus holding his boulder |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge, Last Stand and the bleed case by case, and his strength |
@@ -384,6 +390,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - A slow computer makes the 3D tests look frozen. Check with drawing turned off before assuming there's a bug.
 - Screens to check after any menu change: 390x780, 375x600 and 844x390.
 
+- **Scenery has to be cheap.** The first deep woods drew a million triangles. `bake` in `deep.js` draws every copy of a shape in one go, and `lowC`/`midC` are low detail capsules. Aim for the numbers Strawjack's stage has (about 700,000, `tools/photo_story_weight.py`).
 - **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. The rename then hit a boss line by mistake and hid Krampus's boulder in entry 35, so check every place a find and replace touches. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
 - `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
 - Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
@@ -395,7 +402,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
 
 **Asked for, do next**
-- The rest of Adventure (see [Adventure](#adventure)). The owner was asked whether to build stages 6 to 10 next or jump to the Horseman's stage. His shards need that stage.
+- The rest of Adventure (see [Adventure](#adventure)): stages 11 to 14, then the Horseman's boss stage and his shards.
 
 **Ideas to come back to (nothing built)**
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
@@ -413,6 +420,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 37 | Dec 26 | Adventure stages 6 to 10 with the Stump and Old Hollow. Pop-ups one at a time. A big Bleeding sign for the Shogun |
 | 36 | Dec 26 | Crow buff: nothing hits it while it circles. Surprise Legendary bots 1 in 7. Midnight Ride shows how many snowballs were stolen. Krampus's boulder is visible again |
 | 35 | Dec 26 | Headless Horseman, a new Epic with Midnight Ride and Lose Your Head. Locked for now, but he can show up as a surprise bot |
 | 34 | Dec 26 | Display names. The host can move players and bots between teams, plus Shuffle |
