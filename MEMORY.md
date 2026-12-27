@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 40 ("A sharper Winter's Edge").
+**Last updated:** Dec 27, 2026, after change log entry 48 ("Kneel!").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -127,7 +127,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
-| 37 | **The Corrupt King** (that's his full name in the game), legendary, locked for now, lent to the owner's account | **Impale** (leaps with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
+| 37 | **The Corrupt King** (that's his full name in the game), legendary, locked for now, lent to the owner's account | **Impale** (lunges with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
 | 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
 | 23 | **The Hunter**, Rare, free for now | Double Barrel | See below |
 | 24 | **Greg the Grizzly**, Rare, free for now | Rage | See below |
@@ -468,6 +468,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. The rename then hit a boss line by mistake and hid Krampus's boulder in entry 35, so check every place a find and replace touches. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
 - **Bots don't show how strong a power is if they rarely use it.** Also run `node tools/sim_person.js`, where a person uses the power every chance they get. That's how Mjolnir's first version slipped through.
 - `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
+- **The King's Impale** (`crown.js`): `impale` plays the full scene (`impaleFilm`, about 9 seconds) on his first Impale of a match (`a.leapt`), then only the quick lunge. The owner chose a low lunge forward (not up and down), trident held flat, and "KNEEL!" yelled as they're slammed down. The yell only comes on a hit that lands on a player: not when it's blocked, and not on raid bosses. `lance()` keeps the shaft in his fist and level. The scene hides the whole village (`vilO`), films from the trident's side, and tells the screen through `kingcut` (open, kneel, dash, close). The boss King in Adventure uses the plain lunge.
+- **His shout** is `s/kneel.mp3`, made by `yell.py` (needs praat-parselmouth): deep, with a real pitch curve, breath and a stone hall. The owner found an octave-down copy and a tapped echo robotic, so don't add those back.
 - Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
 
 ## What's next
@@ -498,6 +500,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 48 | Dec 27 | The Corrupt King's Impale cutscene: a low lunge with the trident, then "KNEEL!" |
 | 47 | Dec 27 | World 2, the Fallen Kingdom: 15 stages, 9 creatures and bosses, and the Corrupt King as a locked Legendary |
 | 46 | Dec 27 | The Hollow Woods finished: stages 11 to 15, the Hound, the Frost Wisp, the Horseman as a boss, his shards and the Hollow Road |
 | 45 | Dec 27 | Greg nerf: a fort fully blocks his raging throws |
