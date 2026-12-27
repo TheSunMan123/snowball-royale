@@ -102,7 +102,7 @@ function resolve(m,acts,rnd=Math.random){
  for(const p of live)if(usesEyes(m,p,acts[p.id])){const a=acts[p.id].eyes?acts[p.id]:peekMove(m,p.id,given,rnd);acts={...acts,[p.id]:a.t==='power'?{t:'load'}:{t:a.t,to:a.to}};p.pow--;seen.push(p.id);ev.push({e:'power',by:p.id,c:p.char,k:'eyes',...(given[p.id].eyes||given[p.id].pre?{pre:1}:{})})}
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.foe?p.frozen?{t:'frozen'}:{...p.act}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(n>1&&hasHead(v)&&!duel(m)){v.headless=true;ev.push({e:'head',id:v.id});return 0}if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}if(v.foe&&A[v.id].t==='rest')n*=2;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
- const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9||q.char===4||m.story&&q.char===11)||a.t==='fade'?'dodge':a.t};
+ const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9||q.char===4||m.story&&q.char===11)||a.t==='fade'||a.t==='circle'?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
  for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
@@ -268,11 +268,11 @@ function botMove(m,id,rnd=Math.random){
  return w.length?w[0][0]:{t:'load'}}
 // ---- Story mode. One player against waves of forest creatures. Every creature shows what it will do next, so each round is a small puzzle.
 // Each kind has one trick. seq is the loop of moves it repeats:
-// load: packs a snowball, throw: takes a life, fade: nothing can touch it, circle: gets ready, swoop: steals a snowball or pecks,
+// load: packs a snowball, throw: takes a life, fade: nothing can touch it, circle: too high for anything to hit, swoop: steals a snowball or pecks,
 // nap: does nothing, wind: starts a giant snowball (brk damage in that round knocks it loose), giant: throws it, fork: a swing that takes a life, call: brings a crow, rest: worn out, takes double damage
 const FOES={
  twig:{c:14,n:'Twig',hp:1,seq:['load','throw'],d:'Packs a snowball, then throws it',tip:'Knock him over before he throws'},
- crow:{c:15,n:'Crow',hp:1,seq:['circle','swoop'],d:'Dives and steals a snowball. If you have none, it pecks you for a life',tip:'Block, or hit it as it dives'},
+ crow:{c:15,n:'Crow',hp:1,seq:['circle','swoop'],d:'Circles too high to hit, then dives and steals a snowball. If you have none, it pecks you for a life',tip:'Reload while it circles. Hit it or block when it dives'},
  ghost:{c:16,n:'Ghost',hp:2,seq:['load','fade','throw'],d:'Fades out every third round, and nothing can touch it',tip:'Hit it when it\'s solid'},
  pump:{c:17,n:'Pumpkin',hp:3,seq:['nap','wind','giant'],brk:1,d:'Winds up, then throws a giant snowball for 2 lives',tip:'Hit him while he winds up and he drops it'},
  straw:{c:18,n:'Strawjack',hp:7,seq:['fork','rest','call','wind','giant','rest'],mad:['fork','call','rest','fork','wind','giant','rest'],brk:2,big:true,d:'Swings his pitchfork, calls crows and throws giants',tip:'Save your giants for when he\'s worn out'}};
@@ -310,7 +310,7 @@ function foeAfter(m,A,ev,{live,dmg,by}){const h=m.players.find(p=>!p.foe);
   if(p.alive&&a.t==='call'){m.players=m.players.filter(x=>!x.foe||x.alive);const c=addFoe(m,'crow',0);ev.push({e:'spawn',by:p.id,id:c.id,p:{...c}})}
   if(!p.alive&&p.loot&&h.alive){const n=Math.min(p.loot,RULES.maxAmmo-h.ammo);p.loot=0;if(n){h.ammo+=n;ev.push({e:'loot',id:h.id,from:p.id,n})}}}}
 // a stand-in player for balance tests. skill is how often they think instead of guessing
-function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe),F=m.players.filter(q=>q.foe&&q.alive),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,at=t=>F.filter(q=>q.act&&q.act.t===t),open=F.filter(q=>!q.act||q.act.t!=='fade').sort((a,b)=>a.hp-b.hp),big=open[open.length-1];
+function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe),F=m.players.filter(q=>q.foe&&q.alive),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,at=t=>F.filter(q=>q.act&&q.act.t===t),open=F.filter(q=>!q.act||q.act.t!=='fade'&&q.act.t!=='circle').sort((a,b)=>a.hp-b.hp),big=open[open.length-1];
  if(rnd()>skill){const o=[{t:'load'},{t:'block'},...F.map(q=>({t:'throw',to:q.id})),{t:'grab'},...F.map(q=>({t:'power',to:q.id}))].filter(L);return o[Math.floor(rnd()*o.length)]||{t:'load'}}
  const inc=at('throw').length+at('fork').length+2*at('giant').length+(p.ammo?0:at('swoop').length),steal=at('swoop')[0],w=at('wind')[0],r=at('rest')[0],bl=L({t:'mirror'})||L({t:'block'});
  const T=(q,k='throw')=>q&&L({t:k,to:q.id}),pw=POWERS[p.char].aim?T(big,'power'):L({t:'power'}),def=['slide','decoy','sleigh','eyes'].includes(K),bz=L({t:'blizzard'});

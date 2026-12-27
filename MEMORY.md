@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 35 ("Headless Horseman").
+**Last updated:** Dec 26, 2026, after change log entry 36 ("Crows fly high, more Legendaries").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -136,7 +136,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 **Special characters in matches** (the owner's rules)
 - **Only one of each Legendary per match, in every mode** (`LEG` in `ui.js`, enforced by `settle`, `takenBy` and the host). A second person who wants one is moved to a free character. Epics can repeat outside raids.
-- **Surprise bots** (`LURK`): in regular matches with 3 or more players, a 1 in 8 chance that a bot is a random Legendary, and separately 1 in 5 for a random Epic. Never one somebody already has.
+- **Surprise bots** (`LURK`): in regular matches with 3 or more players, a 1 in 7 chance (the owner raised it from 1 in 8) that a bot is a random Legendary, and separately 1 in 5 for a random Epic. Never one somebody already has.
 
 **Saint Nick** (the owner asked for Santa to be a legendary and Krampus's rival, and to keep him free for now)
 - **Sleigh Ride:** nothing can hit him that round, and he drops coal on one rival for 2 lives. A fort takes one, a mirror, a dodge or Krampus's horn guard stops it. It reaches Frostfang in the air. Once per match. In 1v1 and raids it does 1 (`COAL`). In raids the teammate with the fewest snowballs gets one.
@@ -167,6 +167,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 **Headless Horseman** (epic, the owner's idea; slot 19, `RI`)
 - **Midnight Ride** (`ride`): he calls his horse and rides down one rival for 1 life and **all their snowballs**. A fort, mirror, dodge or horn guard stops it. Once per match. In raids it does 1 damage and he finds 2 snowballs, since a boss has none.
+- When he lands back home a pop-up says how many snowballs he stole (`ride` event, `s: 'took'`), which the owner asked for.
 - **Lose Your Head (passive, `head`):** the first hit that would take 2 lives knocks his pumpkin off instead of costing any (`p.headless`). Not in 1v1. The first plan, any first hit free, won 87% of 1v1s.
 - **Locked for everyone: his shards don't drop yet.** `SP[19]` has `soon: 1`, and his unlock sheet says they come with the last Adventure stages. He does appear as a surprise Epic bot (1 in 5, shared with the Shogun), with hoofbeats and his own announcer line.
 - **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
@@ -193,7 +194,7 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 | Creature | Lives | Loop | Trick |
 |---|---|---|---|
 | Twig | 1 | pack, throw | The basic one |
-| Crow | 1 | circle, dive | Steals a snowball, or pecks for a life if you have none. Block it, or hit it as it dives. Knock it out and you get your snowballs back |
+| Crow | 1 | circle, dive | **Nothing can hit it while it circles** (treated like a dodge in `st`). Then it steals a snowball, or pecks for a life if you have none. Block it, or hit it as it dives. Knock it out and you get your snowballs back |
 | Ghost | 2 | pack, fade, throw | Nothing hits it while faded |
 | Pumpkin | 3 | rest, wind up, giant | One hit while he winds up and he drops it |
 | Strawjack (stage 5) | 7 | swing, rest, call, wind up, giant, rest | Double damage when worn out, 2 damage stops his giant, furious at half health |
@@ -201,7 +202,7 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 - **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
 - **Hoot** can't peek in Adventure, since everyone sees every move. There his power dodges everything and finds 2 snowballs (`STK`).
 - **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
-- **Balance:** win rates for a careful player are 94, 100, 91, 82 and 69% for stages 1 to 5; 44% on stage 5 for someone still learning.
+- **Balance:** win rates for a careful player are 94, 99, 91, 71 and 64% for stages 1 to 5; 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%.
 
 **Planned next, agreed with the owner:**
 - **Stages 6 to 14:** a Stump creature that hides behind a wall you have to break, mixed waves, and a tree mini boss (Old Hollow) at stage 10.
@@ -348,6 +349,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
 | `node tools/check_horseman_rules.js`, `sim_horseman.js 8000 19,12 1`, `python3 tools/photo_horseman.py`, `online_horseman.py` | The Horseman case by case, his strength next to the Shogun's, his menus at three sizes, and two devices agreeing online |
 | `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), and the pumpkin knocked off (`rlose19`) |
+| `python3 tools/surprise_bot_odds.py`, `photo_krampus_boulder.py` | How often surprise Legendary and Epic bots show up, and Krampus holding his boulder |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge, Last Stand and the bleed case by case, and his strength |
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
@@ -378,11 +380,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - The boss has `char` 8 or 10 too. Check `p.boss` before giving something to "Krampus".
 - A slot number added to `POWERS` needs an icon, a voice line, a model, and a place in `FREE` or `ORDER`.
 - Anything in a match message must survive being turned into JSON and back.
-- `.x`, `.gold` and other short CSS names are already used. Check before reusing one.
+- `.x`, `.gold`, `.big` and other short CSS names are already used. Check before reusing one.
 - A slow computer makes the 3D tests look frozen. Check with drawing turned off before assuming there's a bug.
 - Screens to check after any menu change: 390x780, 375x600 and 844x390.
 
-- **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
+- **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. The rename then hit a boss line by mistake and hid Krampus's boulder in entry 35, so check every place a find and replace touches. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
 - `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
 - Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
 
@@ -390,7 +392,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 **Waiting on the owner**
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
-- Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
+- Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
 
 **Asked for, do next**
 - The rest of Adventure (see [Adventure](#adventure)). The owner was asked whether to build stages 6 to 10 next or jump to the Horseman's stage. His shards need that stage.
@@ -411,6 +413,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 36 | Dec 26 | Crow buff: nothing hits it while it circles. Surprise Legendary bots 1 in 7. Midnight Ride shows how many snowballs were stolen. Krampus's boulder is visible again |
 | 35 | Dec 26 | Headless Horseman, a new Epic with Midnight Ride and Lose Your Head. Locked for now, but he can show up as a surprise bot |
 | 34 | Dec 26 | Display names. The host can move players and bots between teams, plus Shuffle |
 | 33 | Dec 26 | Adventure: the Hollow Woods, stages 1 to 5. Hoot buff: his team sees the picks in team battles |
