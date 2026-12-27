@@ -405,6 +405,9 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - The rest of Adventure (see [Adventure](#adventure)): stages 11 to 14, then the Horseman's boss stage and his shards.
 
 **Ideas to come back to (nothing built)**
+- **A separate stage for farming the Horseman's shards** (the owner's idea, Dec 26, for later): its own spot on the Adventure map with randomly generated enemies. Beat it for a chance at a shard, and play it as often as you like. This may replace the plan of 5% per win on stages 1 to 14; ask him. Still open: the drop chance, whether it opens before or after the boss is beaten, and how hard it is. The database must decide the drops, as with raids.
+- **Hard mode for Adventure** (agreed, for later): opens after beating the woods, so the normal stages stay friendly for new players.
+- **Stage 2 is too easy** (98% for a learner, easier than stage 1). Suggested: both waves a Crow and a Twig, which gives 83% for a learner and 93% for a careful player. Optional: stage 3 ends with two Ghosts (63 and 86%). The owner hasn't said yes to either yet.
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
 - **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
