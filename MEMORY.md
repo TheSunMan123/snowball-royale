@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 37 ("Adventure: the deep woods").
+**Last updated:** Dec 26, 2026, after change log entry 38 ("New Legendary: Mjolnir, the Storm Ram").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -62,6 +62,7 @@ Standing wishes, gathered from the whole project:
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
+| `src/storm.js` | Mjolnir: model, axe, lightning (`bolt`, `spark`, `crackle`), Thunder Throw, the axe coming home. Goes in after `deep.js` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
@@ -100,7 +101,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 ## Characters
 
-Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, the Horseman, Nick and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, the Horseman, Nick, Mjolnir and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
 
 | # | Name | Power | What it does |
 |---|---|---|---|
@@ -121,6 +122,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
+| 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
 
 **Choosing a character**
 - The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
@@ -176,6 +178,15 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
 - The cutscene is `ride` in `rider.js`. Dark fog swallows the village (`murk`), cold mist glows behind him and lightning flashes twice (not with reduced motion). The fog, sky and lights are put back before the charge. It turns toward open snow, so no tree or cabin blocks the camera. The horse is built and drawn once before the match (`saddleUp`), like Nick's sleigh, so it doesn't stutter.
 
+**Mjolnir, the Storm Ram** (legendary, the owner's idea: a horned Norse warrior with a lightning axe that comes back; slot 22, `MI`)
+- **The name is Mjolnir.** It was "Ragnarok" and then "Fimbul" while he was being planned; the owner settled on Mjolnir.
+- **He must stay our own design.** The owner's reference pictures were Fortnite's Ragnarok and Marvel's Stormbreaker, so nothing may be copied from them. Ours is a living ram: thundercloud fleece, curled horns with bronze bands, dark iron scales, a torn teal cloak, amber eyes, dark blue lightning, and a split-blade great axe. Don't turn him into a man with a bare skull for a head, a glowing blue beard, or an axe with a hammer on the back.
+- **Thunder Throw** (`thunder`): he hurls the axe for 1 life. At the end of the next round it falls out of the sky and hits the same rival for 1 more (`b.axe`, event `axe`). Catching it heals him 1 life and gives the power back, so he can throw again. A fort, mirror, dodge or horn guard stops each hit, and the axe comes home either way. In 1v1 he throws it once and catching it doesn't heal. In raids he throws it once.
+- **Storm Charge (passive, `storm`):** blocking a hit charges his next normal throw to take 2 lives (`p.charged`, `fury: 2`). It's used up whether it lands or not (`zp` on the ball event). The owner asked about adding a stun; the advice was no, because 2 lives and a lost turn is too much and freezing is Yuki's thing.
+- **Look, the owner's requests:** a solid handle, dark blue lightning, and only his skull flashing when lightning hits (`xray`, not the rest of the skeleton). **The blade faces forward** when he stands and when he throws, and never twists: `step` in `world.js` keeps the axe upright whatever his arm does. Only the cutscene turns it flat to the camera (`a.kz`), and that happens while the picture cuts. A charged snowball glows and crackles on the way.
+- **Locked for everyone: his shards don't drop yet** (`SP[22]`, `soon: 1`, 7 shards). The owner chose to keep him locked. He shows up as a surprise Legendary bot. A raid for his shards, maybe a frost giant, is an idea for later.
+- The cutscene plays on his first throw of a match, and later throws are quick.
+
 **Krampus (playable)**
 - **Naughty list:** a cutscene, then every rival loses 1 life. Blocking, mirrors and dodges stop it. Once per match. Heals him 1 life if it lands on anyone. Does 2 damage to a raid boss.
 - **Payback (passive):** a snowball for every life he loses, in matches and raids. Not when he's buried.
@@ -207,7 +218,7 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 - **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
 - **Hoot** can't peek in Adventure, since everyone sees every move. There his power dodges everything and finds 2 snowballs (`STK`).
 - **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
-- **Balance:** win rates for a careful player are 94, 99, 91, 71, 64, 78, 76, 63, 57 and 53% for stages 1 to 10 (someone still learning: 29% on stage 10); 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%.
+- **Balance:** win rates for a careful player are 94, 94, 91, 71, 64, 78, 76, 63, 57 and 53% for stages 1 to 10 (someone still learning: 29% on stage 10); 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%. Stage 2 was too easy (99%), so both its waves are now a Crow and a Twig: 81% for someone still learning, 94% for a careful player.
 
 **Planned next, agreed with the owner:**
 - **Stages 11 to 14:** the heart of the woods. Nothing designed yet; a new creature or two and mixed waves. `BIG` in `story.js` holds everything the screens need for a mini boss.
@@ -323,6 +334,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - **Sammy:** 54% in 1v1, 39% (3 players), 29% (4), 19% (6), 14% (8), level with Bjorn and Ginger. Raids, Normal and Nightmare: Krampus 64/25, Frostfang 60/24.
 - **Wandering Shogun:** 60% in 1v1 (Nick 40, Krampus 33, Yuki 48, Bjorn 53), 46% (3 players), 33% (4), 22% (6), 16% (8). Raids with good players, Normal and Nightmare: Krampus 73/35, Frostfang 67/31 (75/40 and 68/36 before the stunned-boss change and the extra boss health). Making the bleed or a freeze always on won 73 to 75% of 1v1s.
 - **Headless Horseman:** 61% in 1v1 (Nick 41, Krampus 39, Yuki 50, Shogun 53, the rest 55 to 69), 46% (3 players), 34% (4), 23% (6), 18% (8). Raids, Normal and Nightmare: Krampus 73/32, Frostfang 71/33. Level with the Shogun, measured the same day at 61, 46/33/22/16, 72/34 and 66/32.
+- **Mjolnir:** 69% in 1v1 (Nick 52, Krampus 45, Shogun and Horseman 61, the rest 62 to 77), 49% (3 players), 40% (4), 31% (6), 23% (8). Raids, Normal and Nightmare: Krampus 75/34, Frostfang 74/37. Measured the same day: Nick 68, 67/53/37/30, Krampus 75, 62/52/42/34.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
 ## Testing tools
@@ -354,6 +366,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
 | `node tools/check_deep_woods_rules.js`, `python3 tools/film_deep_woods.py '[["hollow"]]' 'block,throw:0' out.mp4 390 780 0` | The Stump and Old Hollow case by case, and films of them. Also `photo_deep_woods_map.py`, `photo_stage10_end.py`, `photo_story_weight.py` |
 | `node tools/check_horseman_rules.js`, `sim_horseman.js 8000 19,12 1`, `python3 tools/photo_horseman.py`, `online_horseman.py` | The Horseman case by case, his strength next to the Shogun's, his menus at three sizes, and two devices agreeing online |
+| `node tools/check_mjolnir_rules.js`, `sim_mjolnir.js 3000 22 1`, `python3 tools/photo_mjolnir.py`, `photo_mjolnir_menus.py`, `online_mjolnir.py` | Mjolnir case by case, his strength, his model and menus, and two devices agreeing online |
+| `python3 tools/film_mjolnir.py "fort,load,block,throw" out.mp4 390 780 3` | Films several rounds as him: `power`, `load`, `fort` (he throws at a fort), `block` (he blocks a hit), `throw` |
 | `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), the pumpkin knocked off (`rlose19`), the Bleeding sign (`bleed`), and Payback, no miracle and a knockout in one round (`many`) |
 | `python3 tools/surprise_bot_odds.py`, `photo_krampus_boulder.py` | How often surprise Legendary and Epic bots show up, and Krampus holding his boulder |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
@@ -407,7 +421,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 **Ideas to come back to (nothing built)**
 - **A separate stage for farming the Horseman's shards** (the owner's idea, Dec 26, for later): its own spot on the Adventure map with randomly generated enemies. Beat it for a chance at a shard, and play it as often as you like. This may replace the plan of 5% per win on stages 1 to 14; ask him. Still open: the drop chance, whether it opens before or after the boss is beaten, and how hard it is. The database must decide the drops, as with raids.
 - **Hard mode for Adventure** (agreed, for later): opens after beating the woods, so the normal stages stay friendly for new players.
-- **Stage 2 is too easy** (98% for a learner, easier than stage 1). Suggested: both waves a Crow and a Twig, which gives 83% for a learner and 93% for a careful player. Optional: stage 3 ends with two Ghosts (63 and 86%). The owner hasn't said yes to either yet.
+- **Stage 3 with two Ghosts at the end** (63% for a learner, 86% for a careful player). Suggested along with the stage 2 change; the owner hasn't said yes.
+- **A raid for Mjolnir's shards**, for example a frost giant. Not designed.
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
 - **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
@@ -423,6 +438,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 38 | Dec 26 | Mjolnir, the Storm Ram, a new Legendary with Thunder Throw and Storm Charge. Locked for now, but he can show up as a surprise bot. Adventure stage 2 is harder |
 | 37 | Dec 26 | Adventure stages 6 to 10 with the Stump and Old Hollow. Pop-ups one at a time. A big Bleeding sign for the Shogun |
 | 36 | Dec 26 | Crow buff: nothing hits it while it circles. Surprise Legendary bots 1 in 7. Midnight Ride shows how many snowballs were stolen. Krampus's boulder is visible again |
 | 35 | Dec 26 | Headless Horseman, a new Epic with Midnight Ride and Lose Your Head. Locked for now, but he can show up as a surprise bot |

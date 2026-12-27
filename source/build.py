@@ -4,7 +4,7 @@ N='node_modules/@fontsource/'
 fonts=''.join(f"@font-face{{font-family:{n};font-weight:{w};src:url(data:font/woff2;base64,{b(N+p)}) format('woff2')}}\n" for n,w,p in [('Lilita',400,'lilita-one/files/lilita-one-latin-400-normal.woff2'),('Nunito',700,'nunito/files/nunito-latin-700-normal.woff2'),('Nunito',900,'nunito/files/nunito-latin-900-normal.woff2')])
 snd={f[:-4]:b(f) for f in ('battle.mp3','menu.mp3','woods.mp3')}; snd.update({'v_'+f[2:-4]:b(f) for f in sorted(glob.glob('v/*.mp3'))}); snd.update({'s_'+f[2:-4]:b(f) for f in sorted(glob.glob('s/*.mp3'))})
 lib=lambda f:'<script>'+open(f).read().replace('</script','<\\/script').replace('//# sourceMappingURL','//')+'\n</script>\n'
-IN={'world.js':('//@@woods','woods.js','rider.js','deep.js'),'ui.js':('//@@story','story.js')}
+IN={'world.js':('//@@woods','woods.js','rider.js','deep.js','storm.js'),'ui.js':('//@@story','story.js')}
 def src(f):
     t=open('src/'+f).read()
     if f in IN: assert t.count(IN[f][0])==1; t=t.replace(IN[f][0],''.join(open('src/'+x).read() for x in IN[f][1:]))

@@ -1,0 +1,6 @@
+// the Headless Horseman's strength: 1v1, bigger matches and raids. node sim_horseman.js [games]
+const E=require('../src/engine.js'),{game}=require('./sim_raids.js'),N=['Pip','Frosty','Rudy','Jingle','Nick','Bjorn','Ginger','Yuki','Krampus','Mochi','','Hoot','Shogun','Sammy',,,,,,'Horseman',,,'Mjolnir'],G=+process.argv[2]||6000;
+const one=(cs,sees)=>{const m=E.newMatch(cs.map((x,i)=>({id:'p'+i,name:'x',char:x})));let k=0;while(!m.over&&++k<200){E.startRound(m);const a={};m.players.forEach(p=>{if(p.alive&&!p.frozen)a[p.id]=E.botMove(m,p.id)});E.resolve(m,a)}return m.winners.includes('p0')?1/m.winners.length:0};
+const pool=c=>E.BOTC.filter(x=>x!==c).sort(()=>Math.random()-.5);
+for(const c of process.argv[3]?process.argv[3].split(',').map(Number):[19,12])console.log(N[c],[2,3,4,6,8].map(n=>{let w=0;for(let g=0;g<G;g++)w+=one([c,...pool(c).slice(0,n-1)]);return n+'p '+(w/G*100).toFixed(0)}).join('  '),' raids N/NM',['krampus','dragon'].map(r=>[1,2].map(d=>{let x=0;for(let g=0;g<G/2;g++)x+=game(5,d,'good',r,[c,...pool(c).slice(0,4)]).w;return(x/G*200).toFixed(0)}).join('/')).join(' '));
+if(process.argv[4])console.log('1v1 vs',E.ORDER.filter(c=>c!==22).map(c=>{let w=0;for(let g=0;g<G/2;g++)w+=one([22,c]);return N[c]+' '+(w/G*200).toFixed(0)}).join(' '));

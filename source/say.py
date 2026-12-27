@@ -26,7 +26,7 @@ L={
 'p12':"One strike, as cold as the winter wind!",'shogun':"The ice is broken! The samurai is free!",'shall':"All seven pieces! Krampus is yours now!",
 'dig':"Dug out of the snow, and back in the fight!",'twin':"Victory! Your team takes it all!",'tlose':"And that's the match! The other team takes it.",'teamup':"Team battle! Look out for each other.",
 'horsein':"Hoofbeats in the dark. The Headless Horseman is here!",'p19':"Here he comes! Hang on to your snowballs!",'headoff':"His head came off, and he's still standing!",
-'woods':"The Hollow Woods. Stay close to the light.",'wave':"Here comes the next wave!",'straw':"The scarecrow is awake. Watch that pitchfork!",'strawmad':"Now he's really angry!",'hollow':"Old Hollow is awake. Hang on to your snowballs!",'hollowmad':"The whole forest is shaking!",'stwin':"Stage clear! The lights are coming home.",'stlose':"The woods got you this time. Try again!",
+'stormin':"Do you hear that thunder? The Storm Ram has entered the arena!",'p22':"Here comes the axe! And it's coming back for more!",'woods':"The Hollow Woods. Stay close to the light.",'wave':"Here comes the next wave!",'straw':"The scarecrow is awake. Watch that pitchfork!",'strawmad':"Now he's really angry!",'hollow':"Old Hollow is awake. Hang on to your snowballs!",'hollowmad':"The whole forest is shaking!",'stwin':"Stage clear! The lights are coming home.",'stlose':"The woods got you this time. Try again!",
 'pass':"Pass the phone, and no peeking!"}
 have={a.split()[0].lower() for a in open('../lex-us.txt') if a.strip()}
 print('missing',sorted({w.lower() for x in L.values() for w in re.findall(r"[A-Za-z']+",x)}-have))
