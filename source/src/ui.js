@@ -429,7 +429,8 @@ function how(){Snd.fx('tap');sheet(`<h2>How to play</h2><p>Everyone picks a move
 const LOG=[
 {v:48,t:'Kneel!',d:'Dec 27',l:[
  ['new','<b>The Corrupt King has a cutscene.</b> The first time he uses Impale in a match, the sky turns red, he lunges at his rival and orders them to kneel.'],
- ['change','<b>Impale is a lunge now.</b> He charges low and forward with his trident instead of jumping up and coming down.']]},
+ ['change','<b>Impale is a lunge now.</b> He charges low and forward with his trident instead of jumping up and coming down.'],
+ ['change','<b>The kneeling badge has a new picture.</b> Next to a player\'s lives, a little bowing figure shows who is kneeling.']]},
 {v:47,t:'The Fallen Kingdom',d:'Dec 27',l:[
  ['new','<b>World 2 is open.</b> Beat the Headless Horseman, then follow the last stolen light into the Fallen Kingdom: 15 stages through the broken yard, the great hall and the throne room.'],
  ['new','<b>Six new creatures and three new bosses.</b> Servants, Shieldbearers, Crossbows, Gargoyles, Empty Armor and Jesters, then the Gatekeeper, the Thorn Queen and the Corrupt King.'],

@@ -349,7 +349,7 @@ const FOES={
  jest:{c:34,n:'Jester',hp:2,seq:['load','mock','two'],d:'Mocks you, and anything you throw at him comes right back. Then he throws two snowballs',tip:'Leave him alone while he mocks you'},
  gate:{c:35,n:'The Gatekeeper',hp:8,seq:['shield','lash','chain','rest'],mad:['lash','chain','shield','lash','rest'],big:true,d:'Hides behind his gate, swings his halberd and drags you in with a chain',tip:'A fort won\'t stop the chain. Hit him and he lets go'},
  thorn:{c:36,n:'The Thorn Queen',hp:6,seq:['lash','roots','bloom','call','rest'],mad:['roots','lash','bloom','lash','rest'],big:true,call:'serv',d:'Whips you with vines, sends up roots and heals when she blooms',tip:'Never let her bloom in peace'},
- king:{c:37,n:'The Corrupt King',hp:8,seq:['storm','decree','impale','rest','call'],mad:['decree','impale','storm','impale','rest'],big:true,call:'guard',d:'Calls red lightning, makes you kneel and lunges at you with his trident',tip:'Hit him during his decree and you won\'t have to kneel. Block when he leaps'},
+ king:{c:37,n:'The Corrupt King',hp:8,seq:['storm','decree','impale','rest','call'],mad:['decree','impale','storm','impale','rest'],big:true,call:'guard',d:'Calls red lightning, makes you kneel and lunges at you with his trident',tip:'Hit him during his decree and you won\'t have to kneel. Block when he lunges'},
  hollow:{c:21,n:'Old Hollow',hp:8,seq:['shake','roots','gulp','spit','rest'],mad:['roots','shake','gulp','spit','rest'],big:true,d:'Shakes down snow, sends up roots and swallows your snowballs',tip:'Block when he breathes in, and he chokes'}};
 const LIVES3=RULES.lives;
 const WORLDS=[{k:'woods',n:'The Hollow Woods',s:15,stages:[
