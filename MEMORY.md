@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 34 ("Names and teams").
+**Last updated:** Dec 26, 2026, after change log entry 35 ("Headless Horseman").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -59,12 +59,13 @@ Standing wishes, gathered from the whole project:
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
 | `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
+| `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
 | `v/*.mp3`, `vlen.json` | Announcer lines, and how long each lasts |
-| `s/*.mp3` | Recorded dragon sounds |
+| `s/*.mp3` | Recorded sounds: the dragon, Krampus's roar, the horse's whinny (made by `neigh.py`) |
 | `battle.mp3`, `menu.mp3`, `music.py` | Music, and the script that made it |
 | `say.py`, `hear.py`, `roar_mix.py` | Record announcer lines, check them, and mix the roar |
 | `tools/` | Simulations, tests, photo and film scripts, `patch.py`, `ship.sh` |
@@ -97,7 +98,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 ## Characters
 
-Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, Nick and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, the Horseman, Nick and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
 
 | # | Name | Power | What it does |
 |---|---|---|---|
@@ -115,6 +116,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 11 | Hoot, snow owl | Night eyes | Once everyone locks in, he sees every pick and has 9 seconds to make a normal move. In raids the whole team sees it (below) |
 | 13 | Sammy, leopard seal | Feeding frenzy | Dives under the ice and bites the rival he picks, then one other at random, a life each. One bite in 1v1, two on a raid boss (below) |
 | 12 | **Wandering Shogun**, epic | Winter's Edge + **Last Stand** | See below |
+| 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
+| 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
 
 **Choosing a character**
 - The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
@@ -162,6 +165,13 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - The strike is `edge` in `world.js`: blade raised, glint, low stance, dash, then he stops in the open in front of the target with his back turned and the blade out, sheathes, and hops home. Name tags fade while he's away (`edging`). His sword is `a.kat`.
 - `SP` in `ui.js` holds everything the menus need for shard characters, so a new one is mostly one more entry there.
 
+**Headless Horseman** (epic, the owner's idea; slot 19, `RI`)
+- **Midnight Ride** (`ride`): he calls his horse and rides down one rival for 1 life and **all their snowballs**. A fort, mirror, dodge or horn guard stops it. Once per match. In raids it does 1 damage and he finds 2 snowballs, since a boss has none.
+- **Lose Your Head (passive, `head`):** the first hit that would take 2 lives knocks his pumpkin off instead of costing any (`p.headless`). Not in 1v1. The first plan, any first hit free, won 87% of 1v1s.
+- **Locked for everyone: his shards don't drop yet.** `SP[19]` has `soon: 1`, and his unlock sheet says they come with the last Adventure stages. He does appear as a surprise Epic bot (1 in 5, shared with the Shogun), with hoofbeats and his own announcer line.
+- **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
+- The cutscene is `ride` in `rider.js`. Dark fog swallows the village (`murk`), cold mist glows behind him and lightning flashes twice (not with reduced motion). The fog, sky and lights are put back before the charge. It turns toward open snow, so no tree or cabin blocks the camera. The horse is built and drawn once before the match (`saddleUp`), like Nick's sleigh, so it doesn't stutter.
+
 **Krampus (playable)**
 - **Naughty list:** a cutscene, then every rival loses 1 life. Blocking, mirrors and dodges stop it. Once per match. Heals him 1 life if it lands on anyone. Does 2 damage to a raid boss.
 - **Payback (passive):** a snowball for every life he loses, in matches and raids. Not when he's buried.
@@ -196,7 +206,7 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 **Planned next, agreed with the owner:**
 - **Stages 6 to 14:** a Stump creature that hides behind a wall you have to break, mixed waves, and a tree mini boss (Old Hollow) at stage 10.
 - **Stage 15, the Headless Horseman:** he steals the lights to keep his pumpkin head burning. You knock the pumpkin off before you can hurt him, and each new one makes him meaner. Hard enough that a good player wins about 1 in 3.
-- **He's also a playable Epic (purple), 6 shards.** Power **Midnight Ride:** charges one rival for 1 life and all their snowballs, a fort stops it. Passive **Lose Your Head:** the first hit knocks his pumpkin off instead of costing a life (if that's too strong in 1v1: giants only take 1 from him).
+- **The playable version is built** (see [Characters](#characters)), 6 shards, but nothing drops them yet.
 - **His shards:** 5% per win on stages 1 to 14, but at most 2 until the boss is beaten. The boss always drops 1. The database must decide the drops, so stage wins need to be saved as matches first.
 
 ## Raids
@@ -306,6 +316,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - **Saint Nick:** 66% in 1v1, 68% (3 players), 53% (4), 39% (6), 31% (8), next to Krampus's 70, 64, 53, 42 and 34. Against each character in 1v1: Krampus 48, Bjorn 64, Ginger 66, Shogun 59, Yuki 60, Rudy 64, Hoot 68, Pip 70, Jingle 72, Frosty 72, Mochi 74. With Krampus in the same match: 49 to 41 (3 players), 41 to 40 (4), 36 to 34 (6), 32 to 29 (8). Raids: Krampus 86/74/34, Frostfang 84/67/31, a little above playable Krampus. 2v2: 83% against Krampus's 79%.
 - **Sammy:** 54% in 1v1, 39% (3 players), 29% (4), 19% (6), 14% (8), level with Bjorn and Ginger. Raids, Normal and Nightmare: Krampus 64/25, Frostfang 60/24.
 - **Wandering Shogun:** 60% in 1v1 (Nick 40, Krampus 33, Yuki 48, Bjorn 53), 46% (3 players), 33% (4), 22% (6), 16% (8). Raids with good players, Normal and Nightmare: Krampus 73/35, Frostfang 67/31 (75/40 and 68/36 before the stunned-boss change and the extra boss health). Making the bleed or a freeze always on won 73 to 75% of 1v1s.
+- **Headless Horseman:** 61% in 1v1 (Nick 41, Krampus 39, Yuki 50, Shogun 53, the rest 55 to 69), 46% (3 players), 34% (4), 23% (6), 18% (8). Raids, Normal and Nightmare: Krampus 73/32, Frostfang 71/33. Level with the Shogun, measured the same day at 61, 46/33/22/16, 72/34 and 66/32.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
 ## Testing tools
@@ -335,6 +346,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/names_and_teams.py` | Display names and moving players between teams, with two devices |
 | `python3 tools/online_owl_team.py` | Hoot sharing his sight with a teammate online |
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
+| `node tools/check_horseman_rules.js`, `sim_horseman.js 8000 19,12 1`, `python3 tools/photo_horseman.py`, `online_horseman.py` | The Horseman case by case, his strength next to the Shogun's, his menus at three sizes, and two devices agreeing online |
+| `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), and the pumpkin knocked off (`rlose19`) |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge, Last Stand and the bleed case by case, and his strength |
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
@@ -369,6 +382,10 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - A slow computer makes the 3D tests look frozen. Check with drawing turned off before assuming there's a bug.
 - Screens to check after any menu change: 390x780, 375x600 and 844x390.
 
+- **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
+- `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
+- Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
+
 ## What's next
 
 **Waiting on the owner**
@@ -376,7 +393,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Asked for, do next**
-- The rest of Adventure (see [Adventure](#adventure)).
+- The rest of Adventure (see [Adventure](#adventure)). The owner was asked whether to build stages 6 to 10 next or jump to the Horseman's stage. His shards need that stage.
 
 **Ideas to come back to (nothing built)**
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
@@ -394,6 +411,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 35 | Dec 26 | Headless Horseman, a new Epic with Midnight Ride and Lose Your Head. Locked for now, but he can show up as a surprise bot |
 | 34 | Dec 26 | Display names. The host can move players and bots between teams, plus Shuffle |
 | 33 | Dec 26 | Adventure: the Hollow Woods, stages 1 to 5. Hoot buff: his team sees the picks in team battles |
 | 32 | Dec 26 | Sammy the leopard seal with Feeding frenzy. Shogun nerf: Last Stand's extra damage isn't doubled on a stunned boss. 1 more health for both Nightmare bosses |

@@ -1,6 +1,6 @@
 // ---- Story mode: the Hollow Woods and everything that lives in them. This file is dropped into world.js when the game is built
 const redM=new T.MeshBasicMaterial({color:'#ff3448',toneMapped:false}),pumM=new T.MeshBasicMaterial({color:'#ffb82e',toneMapped:false}),strM=new T.MeshBasicMaterial({color:'#ff8a1e',toneMapped:false});
-const BULB=['#ffd24a','#ff5b6c','#5cc8ff','#7dffb0'],flat2=(s,m,p,r=[0,0,0],d=.05)=>mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),m,p,[1,1,1],r,false);
+const BULB=['#ffd24a','#ff5b6c','#5cc8ff','#7dffb0'],flat2=(s,m,p,r=[0,0,0],d=.05,bend=0)=>{const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});if(bend){const q=g.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,q.getZ(i)-q.getX(i)**2*bend)}return mesh(g,m,p,[1,1,1],r,false)};
 const poly=L=>{const s=new T.Shape();L.forEach((q,i)=>s[i?'lineTo':'moveTo'](...q));s.closePath();return s};
 const rod=(m,a,b,w)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),o=mesh(G.cap,m,A.clone().add(B).multiplyScalar(.5).toArray(),[w,A.distanceTo(B)/2+w*.25,w]);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return o};
 const hang=(host,x,y,z,c)=>{host.add(rod(mat('#2b2030'),[x,y,z],[x,y-.13,z],.022),S(lit(c,1.9),[x,y-.21,z],[.065,.085,.065]),glow(c,.62,[x,y-.21,z],.75))};
