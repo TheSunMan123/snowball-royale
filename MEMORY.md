@@ -16,7 +16,7 @@ Everything needed to pick this game up on any computer, in any chat, with any as
 
 **Play it:** https://thesunman123.github.io/snowball-royale/ (this link never changes)
 
-**It's a prototype.** Once it feels finished, the plan is to rebuild it on something like Roblox so more people can play.
+**The web version is where ideas are tried first.** A Roblox version is being built next to it so more people can play.
 
 **Set up on a new computer** (needs Git, Node 18 or newer, and Python 3):
 ```
@@ -504,15 +504,44 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
 - More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, Kitsune the spirit fox girl (splits into three), storm fighter, Captain Avalanche, Gadget kid.
 - Other additions mentioned earlier: ghost mode, tournament mode.
-- **Roblox (started Dec 27, first version plays):** everything is in `roblox/`. `python3 roblox/build.py` makes `out/Snowball Royale.rbxlx`, which opens in Roblox Studio. The owner's copy is in his Documents, "Snowball Royale Roblox". He's signed in to Studio as Sunbuzo.
-  - `Rules.luau` is the web game's rules in Luau: throw, giant, block, reload, sudden death and four powers. `tests/parity.py` replays 4,000 matches through both and they must match every round (needs `tools/luau_runner`, `cargo build --release`).
-  - `Server.server.luau` runs the match (lobby 12 s, bots fill to 4, up to 8 players, 15 s to pick, moves stay secret). `Client.client.luau` is the camera, buttons and animations. `World.luau` builds the arena. `Avatar.luau` builds characters from `Shapes.luau`, the exact shapes of ours (`tools/export_shapes.py` exports more).
-  - **Web first, then Roblox** (the owner's rule, Dec 27): new ideas are built and settled in the web version, then moved to Roblox in big batches once they're final.
-  - **Models:** `models/models.py` builds everything in Blender (`pip install bpy`, Python 3.13): six pieces per character (body, head, arms, eyes, feet) and the clearing. Colours and soft shadows are one small picture, `paint.png`. Vertex colours did not survive the export, so don't go back to them. It writes `chars.glb` and `world.glb`. Imported with Studio's Import button they get ids, which are kept in `models/roblox_ids.json` with each model's size and middle. **Studio turns models half way round on import**; `World.middle` turns them back. To read new ids: import, save the place as .rbxlx, and look for each MeshPart's MeshContent and TextureContent. Keep each mesh under 20,000 triangles.
-  - **Sounds:** `sound/sounds.py` makes 31 effects, packs them into one file, packs 19 announcer lines into another, and trims the two music loops. `Sounds.luau` says where each one sits, `Audio.luau` plays them (three takes of whoosh, splat and crunch; music steps back for the announcer; one line at a time, picked by `headline` like the web game). Uploaded ids are in `sound/roblox_ids.json`. A changed file needs a new upload and a new id. He has 2,000 audio uploads a month, free.
-  - **Characters so far:** Pip, Frosty, Rudy, Bjorn. **Not there yet:** the other characters, presents, teams, raids, Adventure, accounts, and a test with two real players or on a phone.
-  - He said yes to uploading these models and sounds to his account. **Still ask before new uploads that need him to certify anything, and always before publishing the game.** Studio ignores clicks from the background, so testing takes over his screen: tell him first, and close the windows you opened, since several at once run his laptop out of memory.
-  - A bug worth remembering: easing can return exactly 1 a frame early, so `tw` in the client only passes 1 on the real last frame.
+- **Roblox (all 20 characters play, Dec 27):** everything is in `roblox/`. See the "Roblox version" section below.
+
+## Roblox version
+
+`python3 roblox/build.py` makes `roblox/out/Snowball Royale.rbxlx`, which opens in Roblox Studio (he's signed in as Sunbuzo). His copy is in Documents, "Snowball Royale Roblox". **Never publish the game to Roblox without asking him.** He said yes to uploading models, pictures and sounds to his account when the fee is 0 Robux.
+
+**Web first, then Roblox** (his rule): new gameplay is settled in the web version, then moved over in batches.
+
+### What's in it
+- 20 characters with every power, cutscene, item and passive, on the web game's timing. Presents, sudden death, bots, surprise legends as bots, 15 second picks, Hoot's peek, up to 8 players. The five from raids and Adventure (Krampus, Shogun, Horseman, Mjolnir, King) are locked for everyone except the owner; how to unlock them in Roblox is undecided.
+- **Only in Roblox so far:** levels, three goals a day, eight snowball colours unlocked by level (looks only, never strength), a results screen with Play again, "Skip to the end" when only bots are left, arrows that show a new player who to hit, keyboard (1 to 9, arrows, Enter) and controller, and an invite button. Missing a day costs nothing: that's on purpose, it's a game for kids.
+- **Not there yet:** teams, raids, Adventure, web accounts, a shop, publishing.
+
+### Code (`roblox/src/`)
+| File | What it does |
+|---|---|
+| `Engine.luau` | The rules. **Generated, never edit it.** `cd roblox/convert && npm i && node convert.js ../../source/src/engine.js ../src/Engine.luau`, then `node parity_all.js` and `node parity_story.js` must say 0 different (they need `luau_runner`, `cargo build --release`). Character keys are shifted by one: `E.POWERS[char + 1]`. In JavaScript 0 and "" mean no, so test values with `T(v)` |
+| `Server.server.luau` | Runs the match. Moves stay secret until everyone has picked. The next round starts when every player's screen says "done" (at most 45 s) |
+| `Save.luau`, `Goals.luau` | Saved progress (Roblox DataStore; if it can't be read it's never written over), levels, goals, colours |
+| `Client.client.luau` | Menu, buttons, names and lives, pop-ups, banners, announcer picks |
+| `Menu.luau`, `UI.luau`, `Icons.luau` | Level strip, goals, colours, results. The shared button and icon style, like the web game: icons first, little text |
+| `Show.luau` | Everything that plays after the picks, all powers and cutscenes, ported from world.js, rider.js, storm.js, taiga.js and crown.js |
+| `Stage.luau` | The game clock (slow motion, hit stop), tweens, particles, rings, lightning, night sky, camera |
+| `Avatar.luau`, `Cast.luau`, `Models.luau` | One character. Pieces from Blender, posed every frame with the web pose numbers. Cast and Models are generated by build.py |
+| `Audio.luau`, `Sounds.luau`, `World.luau` | Sounds cut out of a few files, the clearing |
+
+One web unit is 3 studs. Studio turns imported models half way round (`FLIP`).
+
+### Models, pictures, sounds
+- `models/export_web.py game.html` takes the characters out of the web game (`web.json`, 100 MB, not in the repo), `cast.py` finishes them in Blender (`pip install bpy`, Python 3.13) into `cast1..4.glb` and one paint picture per player colour. `models.py` makes the clearing. `icons.py` and `fx.py` draw the icon and effect sheets, `models/sheets.py` wraps them so Studio uploads them.
+- After importing in Studio, save the place as .rbxlx and run `read_ids.py` on it. Ids are kept in `roblox_ids.json`, `paint_ids.json` (read_ids.py overwrites this one: put it back), `sheet_ids.json`, and `sound/roblox_ids.json`. A changed file needs a new upload and a new id. Keep a mesh under 20,000 triangles.
+- `sound/sounds.py`, `sounds2.py`, `sounds3.py` make the effect and announcer files. They read the voice clips from the web project: set `WEB=` to the full path of `source`.
+
+### Testing
+- `./game.sh` checks the code and builds the game. `./tour.sh tests/plan1.lua` builds a file that plays scripted rounds, to look at any power (plans 1 to 8; each line is a character and what everybody does). `OUT=folder` says where the copy goes.
+- In Studio: F5 plays, Test > Device Simulator is a phone, F7 is a server where you can add two players. Close old windows first: several at once run his laptop out of memory.
+- Checked Dec 27 in Studio: every power, items, storm, 8 players, full matches start to finish, a phone screen on its side, somebody joining halfway, and two players in one match. **Not checked:** a real phone, two real people over the internet, saving between visits (it needs a published game), the invite button.
+- Worth remembering: easing can reach exactly 1 a frame early, so `tw` only passes 1 on the real last frame. The screen size can be 1x1 when the game loads, so everything is laid out again when it changes.
 
 ## History
 
@@ -520,6 +549,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 52 | Dec 27 | Roblox version: the whole cast with every power, a menu like the web one, levels, daily goals, snowball colours and a results screen. The web game didn't change |
 | 51 | Dec 27 | Yuki's Ice hammer stops the rival's move in the same round instead of their next one |
 | 50 | Dec 27 | Trophy: a knockout gives the Hunter (gun) or Greg (raging) a snowball |
 | 49 | Dec 27 | Human Shield for the Corrupt King, a snowball for each lost life in raids, green Uncommons (Bjorn, Ginger, Sammy), Mjolnir's blue aura |

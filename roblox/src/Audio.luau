@@ -25,7 +25,12 @@ end
 local MANY = { whoosh = true, splat = true, crunch = true }
 function A.fx(name, speed, volume)
 	local key = if MANY[name] then name .. math.random(3) else name
-	piece(ids.fx.Value, Bits.fx[key], 0.75 * (volume or 1), (speed or 1) * (0.97 + math.random() * 0.06))
+	local two = not Bits.fx[key]
+	local span = Bits.fx[key] or Bits.fx2[key]
+	if not span then
+		return warn("no sound called " .. tostring(name))
+	end
+	piece(if two then ids.fx2.Value else ids.fx.Value, span, 0.75 * (volume or 1), (speed or 1) * (0.97 + math.random() * 0.06))
 end
 
 -- music fades from one piece to the next, and steps back while the announcer talks
@@ -59,7 +64,15 @@ end
 
 -- the announcer: one line at a time. A new line waits a moment for the last one, or is skipped
 function A.say(name, patience)
-	local now, span = os.clock(), Bits.voice[name]
+	local now, span, file = os.clock(), nil, nil
+	for _, k in { "voice", "voice2", "voice3" } do
+		if Bits[k][name] and ids:FindFirstChild(k) then
+			span, file = Bits[k][name], ids[k].Value
+		end
+	end
+	if not span then
+		return
+	end
 	local wait_ = math.max(0, busy - now)
 	if wait_ > (patience or 0.7) or not A.on.voice then
 		return
@@ -67,12 +80,18 @@ function A.say(name, patience)
 	busy = now + wait_ + span[2] - span[1] + 0.12
 	local mine = busy
 	task.delay(wait_, function()
-		piece(ids.voice.Value, span, 1)
+		piece(file, span, 1)
 		level(0.12)
 		task.wait(span[2] - span[1] + 0.15)
 		if busy == mine then
 			level(0.5)
 		end
 	end)
+end
+-- waits until the announcer has finished
+function A.done()
+	while os.clock() < busy do
+		task.wait(0.05)
+	end
 end
 return A

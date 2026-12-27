@@ -1,8 +1,7 @@
 # the Roblox sounds: every effect in one file, every announcer line in another, plus two music loops. python3 sounds.py -> *.ogg and ../src/Sounds.luau
 import numpy as np,subprocess,json,random,os
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from scipy.signal import lfilter,fftconvolve
-R=44100; rng=np.random.default_rng(11); SB='../../source/'
+R=44100; rng=np.random.default_rng(11); SB=os.environ.get('WEB','/home/claude/sb')+'/'
 T=lambda n:np.arange(int(n*R))/R
 def env(n,at=.004,k=6.9): t=T(n); return np.minimum(1,t/at)*np.exp(-k*np.maximum(0,t-at)/n)
 def tone(f,f2,n,v,kind='sine',d=0,at=.004,vib=0): # the pitch slides from f to f2

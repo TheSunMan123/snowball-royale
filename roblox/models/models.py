@@ -1,9 +1,8 @@
 # the Blender models: our characters and the clearing, smooth, with soft shading painted into the corners. python3 models.py -> chars.glb, world.glb, info.json, previews
 import bpy,bmesh,math,json,random,sys,os
-HERE=os.path.dirname(os.path.abspath(__file__))+'/'; os.chdir(HERE); PIC=os.environ.get('PIC','/tmp/')
 from mathutils import Vector as V,Matrix as M,Quaternion as Q
 from mathutils.bvhtree import BVHTree
-random.seed(5)
+D=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','shapes.json'))); random.seed(5)
 bpy.ops.wm.read_factory_settings(use_empty=True); SC=bpy.context.scene
 B=lambda p:V((p[0],-p[2],p[1])) # game axes (y up) to Blender's (z up)
 lin=lambda h:[((c/255)/12.92 if c/255<=.04045 else ((c/255+.055)/1.055)**2.4) for c in(int(h[i:i+2],16) for i in(0,2,4))]
@@ -73,7 +72,8 @@ class Part: # one mesh in the making: pieces with their own colour, joined at th
         s.add(b,s.mat(p,(1,1,1),None,rot),colour,False)
     def done(s,ao=None):
         me=bpy.data.meshes.new(s.name); bmesh.ops.triangulate(s.bm,faces=s.bm.faces); s.bm.to_mesh(me); s.bm.free(); o=bpy.data.objects.new(s.name,me); SC.collection.objects.link(o); me.color_attributes.active_color_index=0; return o
-def shade(objs,ground=True,strength=.62,rays=40,reach=.55): # soft shadow where things touch, painted into the colours
+def shade(objs,ground=True,strength=.62,rays=40,reach=.55):
+    if not objs: return # soft shadow where things touch, painted into the colours
     vs,fs=[],[]
     for o in objs:
         n=len(vs); vs+=[v.co.copy() for v in o.data.vertices]; fs+=[[n+i for i in p.vertices] for p in o.data.polygons]
@@ -230,7 +230,7 @@ px=np.ones((512,512,4),np.float32); srgb=lambda v:np.where(v<=.0031308,v*12.92,1
 for i,h in enumerate(PAL):
     x0,y0=i%8*64,i//8*16; c=lin(h)
     for x in range(64): k=1-min(1,max(0,(x+.5-6)/50))*.7; px[y0:y0+16,x0+x,:3]=srgb(np.array([c[0]*k,c[1]*k,c[2]*k**.86]))
-print(len(PAL),'colours'); img=bpy.data.images.new("paint",512,512); img.pixels.foreach_set(px[::-1].ravel()); img.filepath_raw=HERE+'paint.png'; img.file_format='PNG'; img.save(); img=bpy.data.images.load(HERE+'paint.png')
+print(len(PAL),'colours'); img=bpy.data.images.new("paint",512,512); img.pixels.foreach_set(px[::-1].ravel()); img.filepath_raw=os.path.dirname(os.path.abspath(__file__))+'/paint.png'; img.file_format='PNG'; img.save(); img=bpy.data.images.load(os.path.dirname(os.path.abspath(__file__))+'/paint.png')
 at=nt.nodes.new('ShaderNodeTexImage'); at.image=img; nt.links.new(at.outputs[0],bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=.62
 info={}; ALL=[o for L in CH.values() for o in L]+list(WO.values())
 for o in ALL:
@@ -239,7 +239,7 @@ for o in ALL:
 json.dump(info,open('info.json','w'),indent=0); print({k:v['tris'] for k,v in info.items()})
 def out(L,f):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.ops.export_scene.gltf(filepath=f,use_selection=True,export_format='GLB',export_yup=True,export_vertex_color='NONE',export_apply=False,export_animations=False)
-out([o for L in CH.values() for o in L],'chars.glb'); out(list(WO.values()),'world.glb'); bpy.ops.wm.save_as_mainfile(filepath=HERE+'snowball.blend')
+out([o for L in CH.values() for o in L],'chars.glb'); out(list(WO.values()),'world.glb'); bpy.ops.wm.save_as_mainfile(filepath=os.path.dirname(os.path.abspath(__file__))+'/snowball.blend')
 # ---- pictures, to look at before anything is uploaded
 SC.render.engine='CYCLES'; SC.cycles.samples=14; SC.cycles.use_denoising=False; SC.render.resolution_x,SC.render.resolution_y=1500,620; w=bpy.data.worlds.new('w'); SC.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.78,.85,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75; SC.view_settings.view_transform='Standard'
 sun=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); sun.data.energy=2.6; sun.data.angle=.2; sun.rotation_euler=(.75,.2,.6); SC.collection.objects.link(sun); cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); SC.collection.objects.link(cam); SC.camera=cam
@@ -248,11 +248,11 @@ fl=Part('floor'); fl.box((0,-.05,0),(60,.1,60),'eaf1ff',bev=0); fl=fl.done(); fl
 for o in WO.values(): o.hide_render=True
 for i,(n,L) in enumerate(CH.items()):
     for o in L: o.location=((i-1.5)*1.7,0,0); o.rotation_euler=(0,0,(.25-.17*i))
-look((0,-7.2,1.7),(0,0,1.02),math.radians(56)); SC.render.filepath=PIC+'bl1.png'; bpy.ops.render.render(write_still=True)
+look((0,-7.2,1.7),(0,0,1.02),math.radians(56)); SC.render.filepath='/tmp/f/bl1.png'; bpy.ops.render.render(write_still=True)
 for L in CH.values():
     for o in L: o.rotation_euler=(0,0,2.3)
-SC.render.filepath=PIC+'bl3.png'; bpy.ops.render.render(write_still=True)
+SC.render.filepath='/tmp/f/bl3.png'; bpy.ops.render.render(write_still=True)
 for L in CH.values():
     for o in L: o.hide_render=True
 for n,p in dict(cabin=(-4.6,2.5,0),cabin_glow=(-4.6,2.5,0),pineA=(-.8,3,0),pineB=(1.7,3.6,0),rim=(2.2,-.6,0),fort=(-1.4,-1.6,0),mound=(5.2,1.2,0),snowball=(-3.2,-2,.5),post=(4.2,3,0),gift=(6.6,2.6,0),star=(6.4,3,2.6)).items(): WO[n].location=p; WO[n].hide_render=False
-look((.6,-13,4.2),(.6,1,1.6),math.radians(62)); SC.render.filepath=PIC+'bl2.png'; bpy.ops.render.render(write_still=True)
+look((.6,-13,4.2),(.6,1,1.6),math.radians(62)); SC.render.filepath='/tmp/f/bl2.png'; bpy.ops.render.render(write_still=True)

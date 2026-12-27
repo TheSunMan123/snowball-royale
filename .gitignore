@@ -4,3 +4,6 @@ source/dbg.html
 *.png
 *.log
 __pycache__/
+!roblox/**/*.png
+roblox/out/
+roblox/luau_runner/target/

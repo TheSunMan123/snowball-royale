@@ -1,0 +1,27 @@
+# takes the finished characters out of the web game, piece by piece, for Blender. python3 export_web.py game.html -> web.json
+from playwright.sync_api import sync_playwright as P
+import json,sys,os
+SRC=sys.argv[1]; HERE=os.path.dirname(os.path.abspath(__file__))+'/'; s=open(SRC).read()
+for a,b in (("s:new T.SphereGeometry(1,22,16)","s:new T.SphereGeometry(1,30,20)"),("c:new T.ConeGeometry(1,1,24)","c:new T.ConeGeometry(1,1,32)"),("y:new T.CylinderGeometry(1,1,1,24)","y:new T.CylinderGeometry(1,1,1,32)"),("cap:new T.CapsuleGeometry(.5,1,6,16)","cap:new T.CapsuleGeometry(.5,1,7,20)"),("t:new T.TorusGeometry(1,.3,12,28)","t:new T.TorusGeometry(1,.3,12,44)"),("l:new T.TorusGeometry(1,.3,6,16)","l:new T.TorusGeometry(1,.3,8,24)"),("SEAT=['#e5344b'","SEAT=['#ff00fe'")):
+    assert s.count(a)==1,a; s=s.replace(a,b)
+i=s.index('function setHero(ci,seat=0)'); s=s[:i]+'window.__AV=(ci,seat)=>{const a=avatar(ci,seat);sc.remove(a.g);return a};window.__CH=CH;window.__T3=T;window.__PR={hammer:()=>hammer(),decoy:()=>decoy(1),deer:()=>deer(false).g,deerlead:()=>deer(true).g,sleigh:()=>{const z=sleighOf(4,0);const g=new T.Group();g.add(z.bd);return g},steed:()=>steed().g,axe:()=>stormAxe(),coal:()=>coalSack(),steedR:()=>{const h=steed();h.rear=1;h.run(0,0);return h.g},...Object.fromEntries([...Array(8)].map((_,i)=>["deer_"+i,()=>{const d=deer(false);d.run(i/8*6.283);return d.g}])),...Object.fromEntries([...Array(6)].map((_,i)=>["steed_"+i,()=>{const h=steed();h.run(i/6*6.283,1);return h.g}]))};'+s[i:]
+open('/tmp/dbgm.html','w').write(s)
+JS="""(ci)=>{const T=__T3,a=__AV(ci,0),g=a.g;g.position.set(0,0,0);g.updateMatrixWorld(true);const skip=new Set([a.w,a.am,a.ring,a.aim,a.mound,a.sh,a.ice,a.warn,a.splat,a.xr,a.shell].filter(Boolean)),wp=a.kat||a.scy,out={},piv={},v=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3(),ki=wp&&wp.matrixWorld.clone().invert();
+const part=m=>{for(let p=m;p;p=p.parent){if(skip.has(p))return'';if(p===a.eyes)return'eyes';if(p===a.shut)return'shut';if(wp&&p===wp)return'kat';if(a.pum&&p===a.pum)return'pum';if(a.nk&&p===a.nk)return'nk';if(p===a.h)return'head';if(p===a.R)return'armR';if(p===a.L)return'armL';if(p===a.f)return'feet';if(p===a.b)return'body'}return''};
+g.traverse(m=>{if(!m.isMesh||m.material.side===1&&m.material.isMeshBasicMaterial)return;const k=part(m),M=m.material;if(!k||M.transparent&&M.opacity<=1&&M.transparent)return;let em='';if(k!=='eyes'&&k!=='shut'){const e=M.emissive;if(e&&e.r*.3+e.g*.6+e.b*.1>.06||M.isMeshBasicMaterial&&!M.vertexColors)em='#'+(M.isMeshBasicMaterial?M.color:M.color).getHexString()}
+const o=out[k+(em?'|'+em:'')]=out[k+(em?'|'+em:'')]||{p:[],c:[],f:[],fl:[]},G=m.geometry,q=G.attributes.position,C=G.attributes.color,b=o.p.length/3,ix=G.index,fl=M.flatShading?1:0,flip=m.matrixWorld.determinant()<0;
+for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(m.matrixWorld);if(ki&&k==='kat')v.applyMatrix4(ki);o.p.push(+v.x.toFixed(5),+v.y.toFixed(5),+v.z.toFixed(5));const c=C&&M.vertexColors?new T.Color(C.getX(i),C.getY(i),C.getZ(i)).multiply(M.color):M.color;o.c.push(parseInt(c.getHexString(),16))}
+const N=ix?ix.count:q.count;for(let i=0;i<N;i+=3){const t=[0,1,2].map(j=>b+(ix?ix.getX(i+j):i+j));if(flip)t.reverse();o.f.push(...t);o.fl.push(fl)}});
+for(const[k,x]of Object.entries({head:a.h,armR:a.R,armL:a.L,kat:wp,pum:a.pum,nk:a.nk}))if(x)piv[k]=x.getWorldPosition(v).toArray().map(z=>+z.toFixed(4));let kp='';if(wp)for(let p=wp.parent;p;p=p.parent)if(p===a.R||p===a.b||p===a.L){kp=p===a.R?'armR':p===a.L?'armL':'body';break}
+return{n:__CH[ci].n,out,piv,kp}}"""
+PJ="(k)=>{const T=__T3,g=__PR[k]();const r=g.isObject3D?g:g.g||g;r.position.set(0,0,0);r.scale.setScalar(1);r.traverse(o=>o.visible=true);r.updateMatrixWorld(true);const o={p:[],c:[],f:[],fl:[]},v=new T.Vector3();r.traverse(m=>{if(!m.isMesh||m.material.side===1&&m.material.isMeshBasicMaterial||m.material.transparent)return;const M=m.material,G=m.geometry,q=G.attributes.position,C=G.attributes.color,b=o.p.length/3,ix=G.index,flip=m.matrixWorld.determinant()<0;for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(m.matrixWorld);o.p.push(+v.x.toFixed(5),+v.y.toFixed(5),+v.z.toFixed(5));const c=C&&M.vertexColors?new T.Color(C.getX(i),C.getY(i),C.getZ(i)).multiply(M.color):M.color;o.c.push(parseInt(c.getHexString(),16))}const N=ix?ix.count:q.count;for(let i=0;i<N;i+=3){const t=[0,1,2].map(j=>b+(ix?ix.getX(i+j):i+j));if(flip)t.reverse();o.f.push(...t);o.fl.push(M.flatShading?1:0)}});return{n:k,out:{all:o},piv:{},kp:''}}"
+O={}
+with P() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']); g=b.new_page(viewport={'width':300,'height':300}); g.on('pageerror',lambda e:print('ERR',str(e)[:300]))
+    g.add_init_script("localStorage.setItem('sbroyale',JSON.stringify({char:0,name:'S',seen:true,log:99}))"); g.goto('file:///tmp/dbgm.html'); g.wait_for_timeout(1500)
+    for c in [0,1,2,5,3,4,6,7,9,11,25,26,13,23,24,12,19,22,37,8]:
+        r=g.evaluate(JS,c); O[c]=r; print(c,r['n'],{k:len(o['f'])//3 for k,o in r['out'].items()},r['piv'],r['kp'])
+    for k in('hammer','decoy','deer','deerlead','sleigh','steed','coal','steedR',*[f'deer_{i}' for i in range(8)],*[f'steed_{i}' for i in range(6)]):
+        r=g.evaluate(PJ,k); O['prop_'+k]=r; print(k,len(r['out']['all']['f'])//3)
+json.dump(O,open(HERE+'web.json','w'))
+import collections; print(len({c for r in O.values() for o in r['out'].values() for c in o['c']}),'colours')

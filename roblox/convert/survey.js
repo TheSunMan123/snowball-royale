@@ -1,0 +1,4 @@
+const WEB=process.env.WEB||(require('fs').existsSync(__dirname+'/../../source/src')?__dirname+'/../../source':'/home/claude/sb');
+const a=require('acorn'),w=require('acorn-walk'),fs=require('fs');const t=a.parse(fs.readFileSync(WEB+'/src/engine.js','utf8'),{ecmaVersion:2023});const C={},M={},ops={};
+w.full(t,n=>{C[n.type]=(C[n.type]||0)+1;if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&!n.callee.computed){const o=n.callee.object.type==='Identifier'&&/^[A-Z]/.test(n.callee.object.name)?n.callee.object.name+'.':'.';const k=o+n.callee.property.name;M[k]=(M[k]||0)+1}if(n.operator)ops[n.type[0]+n.operator]=(ops[n.type[0]+n.operator]||0)+1});
+console.log(C,M,ops,t.body.length);const names=new Set;w.full(t,n=>{if(n.type==='NewExpression')names.add(n.callee.name);if(n.type==='ForStatement')console.log('for',fs.readFileSync(WEB+'/src/engine.js','utf8').slice(n.start,n.start+70).replace(/\n/g,' '))});console.log([...names]);
