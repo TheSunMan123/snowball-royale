@@ -1,5 +1,5 @@
 // strength when a sensible person plays, not a bot. node sim_person.js [games]
-const E=require('../src/engine.js'),N=['Pip','Frosty','Rudy','Jingle','Nick','Bjorn','Ginger','Yuki','Krampus','Mochi','','Hoot','Shogun','Sammy',,,,,,'Horseman',,,'Mjolnir'];
+const E=require('../src/engine.js'),N=['Pip','Frosty','Rudy','Jingle','Nick','Bjorn','Ginger','Yuki','Krampus','Mochi','','Hoot','Shogun','Sammy',,,,,,'Horseman',,,'Mjolnir','Hunter','Greg','Lumi','Murray'];
 const R=Math.random,pool=c=>E.BOTC.filter(x=>x!==c).sort(()=>R()-.5);
 // a person playing sensibly: power as soon as it's ready, block when rivals are armed, finish off the weakest
 function smart(m,id,o={}){const p=m.players.find(q=>q.id===id),f=m.players.filter(q=>q.alive&&q!==p),ok=a=>E.legal(m,p,a),k=E.POWERS[p.char].k,armed=f.filter(q=>q.ammo>0).length/f.length;
@@ -19,6 +19,6 @@ if(require.main===module){const G=+process.argv[2]||3000,f=x=>x.toFixed(0).padSt
  const pols={'as a bot':null,'person':smart,'person, blocks while axe is out':(m,i)=>smart(m,i,{turtle:1})};
  console.log('Now, win % at 2/3/4/6/8 players vs Sharp');
  for(const[n,p]of Object.entries(pols)){const r=[2,3,4,6,8].map(k=>run(22,k,p,G));console.log(n.padEnd(34),r.map(x=>f(x.w)).join(' '),'| axes thrown at 4p',r[2].p.toFixed(1),'rounds',r[2].r.toFixed(1))}
- for(const c of[4,8,12,19,13,11,9,5,6,7,0])console.log(('person as '+N[c]).padEnd(34),[2,3,4,6,8].map(k=>f(run(c,k,smart,G).w)).join(' '));
+ for(const c of[4,8,12,19,23,24,25,26,13,11,9,5,6,7,0])console.log(('person as '+N[c]).padEnd(34),[2,3,4,6,8].map(k=>f(run(c,k,smart,G).w)).join(' '));
  console.log('vs Chill, person as Mjolnir',[2,4,8].map(k=>f(run(22,k,smart,G,chill).w)).join(' '),' Pip',[2,4,8].map(k=>f(run(0,k,smart,G,chill).w)).join(' '));
  console.log('share of attacks aimed at you, 1.00 = equal',[0,8,22,4].map(c=>N[c]+' '+[4,8].map(k=>run(c,k,null,G).tg.toFixed(2)).join('/')).join('  '));}

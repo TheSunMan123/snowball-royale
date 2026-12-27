@@ -1,0 +1,2 @@
+const E=require('../src/engine.js'),{game}=require('./sim_raids.js'),G=+process.argv[2]||1500,pool=c=>E.BOTC.filter(x=>x!==c).sort(()=>Math.random()-.5);
+for(const c of(process.argv[3]||'23,24,25,26,5,6,0').split(',').map(Number))console.log(c,E.POWERS[c].n,['krampus','dragon'].map(r=>[1,2].map(d=>{let x=0;for(let g=0;g<G;g++)x+=game(5,d,'good',r,[c,...pool(c).slice(0,4)]).w;return(x/G*100).toFixed(0)}).join('/')).join(' '));

@@ -63,6 +63,8 @@ Standing wishes, gathered from the whole project:
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
 | `src/storm.js` | Mjolnir: model, axe, lightning (`bolt`, `spark`, `crackle`), Thunder Throw, the axe coming home. Goes in after `deep.js` |
+| `src/taiga.js` | The Taiga crew: Hunter, Greg, Lumi and Murray, their models and power animations. Goes in after `storm.js` |
+| `src/crew.jpg` | The group picture in the change log. `build.py` swaps it in for `@@crew.jpg` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
@@ -101,7 +103,7 @@ So **rules live only in the engine**, and the 3D side never decides anything. A 
 
 ## Characters
 
-Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Shogun, the Horseman, Nick, Mjolnir and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
+Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`, voice line `p<i>`). `FREE` is the list anyone can play and `ORDER` is the menu order, with the Rares, the Shogun, the Horseman, Nick, Mjolnir and then Krampus last. `BOTC` is what bots may pick: the free ones without Nick.
 
 | # | Name | Power | What it does |
 |---|---|---|---|
@@ -123,6 +125,10 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
 | 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
+| 23 | **The Hunter**, Rare, free for now | Double Barrel | See below |
+| 24 | **Greg the Grizzly**, Rare, free for now | Rage | See below |
+| 25 | Lumi, snow lynx | Pounce | 1 life, or 2 if the target is reloading, going for the present or doing nothing (`e.soft`). A fort stops it |
+| 26 | Murray, moose | Antler catch | Every snowball thrown at him that round is kept, plus 1 extra. Powers still hit him, except the Hunter's shot, which he catches. In raids and Adventure he also dodges everything and finds 2 |
 
 **Choosing a character**
 - The menu arrows only show characters off. The real choice is the character select screen (`picker` in `ui.js`), after a mode is picked: before a bot match or raid, from each name in one phone, from "Your character" in an online room, and from the end screen. It starts on whoever was showing on the menu.
@@ -177,6 +183,15 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Locked for everyone: his shards don't drop yet.** `SP[19]` has `soon: 1`, and his unlock sheet says they come with the last Adventure stages. He does appear as a surprise Epic bot (1 in 5, shared with the Shogun), with hoofbeats and his own announcer line.
 - **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
 - The cutscene is `ride` in `rider.js`. Dark fog swallows the village (`murk`), cold mist glows behind him and lightning flashes twice (not with reduced motion). The fog, sky and lights are put back before the charge. It turns toward open snow, so no tree or cabin blocks the camera. The horse is built and drawn once before the match (`saddleUp`), like Nick's sleigh, so it doesn't stutter.
+
+**Rares** (blue) sit between the free characters and the Epics. The owner's rules: Rares come in pairs of rivals, and each one gets a single quick cutscene (about a second) for his power, then straight back to the fight. No rivalry scene, just the text "Rivals, The Hunter vs Greg" at the start. They are free for now; how to unlock Rares is undecided.
+
+**The Hunter** (`HU`, 23): brown clothes, puffy mustache, dark purple-blue coonskin hat.
+- **Double Barrel**: twice a match (`USES`), once in 1v1. A shot is a snowball for 1 life. If the target threw at him (even a giant), the shot goes through it and still hits (`e.pierce`). Forts stop it.
+
+**Greg the Grizzly** (`GR`, 24): trap on his wrist, scars, and he is meant to look menacing.
+- **Rage**: finds 2 snowballs (1 in 1v1), then for 2 rounds (`RAGE_N`) each throw hits like a giant for 1 snowball: 2 lives, 1 through a fort. He can't block while raging, except in raids and Adventure.
+- **Rivalry, never in 1v1**: the first shot that hits a calm Greg makes him rage (`enrage`). A raging Greg loses 2 lives to the gun, and his throws can't be shot through.
 
 **Mjolnir, the Storm Ram** (legendary, the owner's idea: a horned Norse warrior with a lightning axe that comes back; slot 22, `MI`)
 - **The name is Mjolnir.** It was "Ragnarok" and then "Fimbul" while he was being planned; the owner settled on Mjolnir.
@@ -335,6 +350,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - **Wandering Shogun:** 60% in 1v1 (Nick 40, Krampus 33, Yuki 48, Bjorn 53), 46% (3 players), 33% (4), 22% (6), 16% (8). Raids with good players, Normal and Nightmare: Krampus 73/35, Frostfang 67/31 (75/40 and 68/36 before the stunned-boss change and the extra boss health). Making the bleed or a freeze always on won 73 to 75% of 1v1s.
 - **Headless Horseman:** 61% in 1v1 (Nick 41, Krampus 39, Yuki 50, Shogun 53, the rest 55 to 69), 46% (3 players), 34% (4), 23% (6), 18% (8). Raids, Normal and Nightmare: Krampus 73/32, Frostfang 71/33. Level with the Shogun, measured the same day at 61, 46/33/22/16, 72/34 and 66/32.
 - **Mjolnir** (after the nerf), played by a person who throws the axe whenever he can: 70% in 1v1, 64% (3 players), 48% (4), 33% (6), 24% (8). The same kind of player as Nick: 71, 58, 46, 31, 25, and as Krampus: 74, 58, 46, 36, 30. As a bot: 65, 49, 37, 24, 17. Raids, Normal and Nightmare: Krampus 70/31, Frostfang 66/32. Teams 2v2, 3v3, 4v4: 80, 78, 75, a bit under Nick and Krampus.
+- **The Taiga crew**, win % with 2/3/4/6/8 players, bot then person: Hunter 63/41/32/19/16 and 66/37/21/12/10. Greg 53/35/27/17/11 and 72/44/22/12/9. Lumi 59/34/26/16/11 and 70/24/18/13/9. Murray 50/32/25/17/12 and 50/30/22/13/9. For comparison the Shogun is 60/46/33/22/16 and Pip 47/29/23/16/11. Hunter against Greg: about even. Raids on Normal and Nightmare: 57 to 63% and 20 to 24%, like the other free characters.
 - **Targeting is even:** in 4 and 8 player matches each player gets the same share of attacks (0.95 to 1.03 of a fair share, for free and Legendary characters). Sharp bots hold their own: a sensible person playing Pip wins 21% of 4-player matches against them, where 25% is fair.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -370,6 +386,9 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_person.js 3000` | A sensible person instead of a bot: win rates for each strong character, and whether bots pick on anyone. Run it for every new character |
 | `node tools/check_mjolnir_rules.js`, `sim_mjolnir.js 3000 22 1`, `python3 tools/photo_mjolnir.py`, `photo_mjolnir_menus.py`, `online_mjolnir.py` | Mjolnir case by case, his strength, his model and menus, and two devices agreeing online |
 | `python3 tools/film_mjolnir.py "fort,load,block,throw" out.mp4 390 780 3` | Films several rounds as him: `power`, `load`, `fort` (he throws at a fort), `block` (he blocks a hit), `throw` |
+| `node tools/check_taiga_rules.js`, `node tools/sim_raid_characters.js 1500`, `python3 tools/photo_taiga_menus.py`, `online_taiga.py` | The Taiga crew case by case, raid odds per character, their menus, and two devices agreeing online |
+| `CH=23 RV=24 python3 tools/film_taiga.py "power,throw" out.mp4 390 780 3` | Films the crew. `CH` is you, `RV` the rival across, `RAID=dragon` for a raid. Moves: `power`, `throw`, `load`, `fort`, `duel`, `gduel`, `hitme`, `busy` |
+| `python3 tools/photo_crew.py 0,1.1,7.4 0,1.55,0` | Retakes the change log's group picture (then crop it to `src/crew.jpg`) |
 | `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), the pumpkin knocked off (`rlose19`), the Bleeding sign (`bleed`), and Payback, no miracle and a knockout in one round (`many`) |
 | `python3 tools/surprise_bot_odds.py`, `photo_krampus_boulder.py` | How often surprise Legendary and Epic bots show up, and Krampus holding his boulder |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
@@ -416,6 +435,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 ## What's next
 
 **Waiting on the owner**
+- How should Rares be unlocked? They are free for now. Lumi and Murray are names Claude picked; he may change them.
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
 
@@ -428,7 +448,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Stage 3 with two Ghosts at the end** (63% for a learner, 86% for a careful player). Suggested along with the stage 2 change; the owner hasn't said yes.
 - **A raid for Mjolnir's shards**, for example a frost giant. Not designed.
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
-- **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
+- **Yuki as a Rare** (the owner's idea, for later). He's already the best free character in 1v1 (62%). How to unlock him is undecided.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
@@ -442,6 +462,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 41 | Dec 27 | The Taiga crew: the Hunter and Greg (the first Rares, blue, rivals), Lumi the snow lynx and Murray the moose. A group picture in the change log |
 | 40 | Dec 26 | The Shogun's Winter's Edge slice is a full scene. "Fort broken" and the lives lost no longer overlap |
 | 39 | Dec 26 | Mjolnir nerf: his axe rests 2 rounds after each catch and catching it no longer heals. One strike in 1v1. Fixed the note about Santa on his ability page |
 | - | Dec 26 | Mjolnir can be lent to one account. Lent to the owner while his raid isn't built |

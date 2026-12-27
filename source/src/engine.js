@@ -29,24 +29,31 @@ const POWERS=[
 // 20 and 21 are more creatures
 ...Array.from({length:2},()=>({k:'none',n:'',s:'',d:''})),
 // Mjolnir, the Storm Ram. His axe goes out this round and comes back at the end of the next one
-{k:'thunder',n:'Thunder Throw',s:'Thunder',d:'Hurl your axe at a rival for a life. Next round it strikes them again, then you catch it. It rests for 2 rounds before you can throw it again. A fort stops each hit',aim:1}];
+{k:'thunder',n:'Thunder Throw',s:'Thunder',d:'Hurl your axe at a rival for a life. Next round it strikes them again, then you catch it. It rests for 2 rounds before you can throw it again. A fort stops each hit',aim:1},
+// The Taiga crew. The Hunter and Greg are rares and rivals, Lumi and Murray are common
+{k:'blast',n:'Double Barrel',s:'Shoot',d:'Fire a snowball for a life. If your target threw at you, it goes right through their snowball. Works twice',aim:1},
+{k:'rage',n:'Rage',s:'Rage',d:'Roar and shake loose 2 snowballs. For the next 2 rounds every throw hits like a giant snowball, but you can\'t block'},
+{k:'pounce',n:'Pounce',s:'Pounce',d:'Leap on a rival for a life. It takes 2 if they\'re reloading or going for the present. A fort stops it',aim:1},
+{k:'antler',n:'Antler catch',s:'Catch',d:'Every snowball thrown at you this round lands in your antlers, and you keep it. You find one more on the way'}];
+// how many times a power works in a match. Everyone else gets one
+const USES={23:2},uses=c=>USES[c]||1;
 // always on, for legendary characters only. Playable versions, not raid bosses
 const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be buried, you survive with 1 life'},8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'},12:{k:'stand',n:'Last Stand',d:'At 1 life, your throws take 2 lives and Winter\'s Edge makes your rival bleed'},19:{k:'head',n:'Lose Your Head',d:'The first hit that would take 2 lives knocks your pumpkin off instead'},22:{k:'storm',n:'Storm Charge',d:'Block a hit and your next snowball is charged with lightning. It takes 2 lives'}};
 // with only two players nobody can gang up on Krampus, so his kit is toned down there
-const duel=m=>!m.boss&&!m.story&&m.players.length===2,DUEL={22:{note:'He throws the axe once, and it only strikes once',pow:'Hurl your axe at your rival for a life. It comes home next round without striking again. A fort stops it',pas:'Block a hit and your next snowball takes 2 lives'},19:{note:'Lose Your Head doesn\'t work',pow:'Ride down your rival for a life and take all their snowballs. A fort stops it',pas:'Doesn\'t work in 1v1'},5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
+const duel=m=>!m.boss&&!m.story&&m.players.length===2,DUEL={23:{note:'He gets one shot, not two',pow:'Fire a snowball for a life. If your rival threw at you, it goes right through their snowball'},24:{note:'His roar finds 1 snowball, not 2, and the Hunter\'s shot doesn\'t make him rage',pow:'Roar and shake loose a snowball. For the next 2 rounds every throw hits like a giant snowball, but you can\'t block'},22:{note:'He throws the axe once, and it only strikes once',pow:'Hurl your axe at your rival for a life. It comes home next round without striking again. A fort stops it',pas:'Block a hit and your next snowball takes 2 lives'},19:{note:'Lose Your Head doesn\'t work',pow:'Ride down your rival for a life and take all their snowballs. A fort stops it',pas:'Doesn\'t work in 1v1'},5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
 12:{note:'Winter\'s Edge takes 1 life, and the stronger throws cost 2 snowballs',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'At 1 life, throws that land take 2 lives and cost 2 snowballs, and Winter\'s Edge makes your rival bleed'}};
 // the same idea for raids
-const RAIDK={22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
+const RAIDK={23:{note:'Each shot does 1 damage. He gets both',pow:'Fire a snowball at the boss for 1 damage. Works twice'},24:{note:'His throws do 2 damage while he rages, and he can still block',pow:'Roar and shake loose 2 snowballs. For the next 2 rounds your throws do 2 damage'},25:{note:'Pounce does 1 damage',pow:'Leap on the boss for 1 damage'},26:{note:'Nothing the boss does can hit him that round, and he finds 2 snowballs',pow:'Nothing hits you this round, and you find 2 snowballs'},22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
-const FREE=[0,1,2,3,4,5,6,7,9,11,13],ORDER=[...FREE.filter(c=>c!==4),12,19,4,22,8],BOTC=FREE.filter(c=>c!==4);
+const FREE=[0,1,2,3,4,5,6,7,9,11,13,25,26,23,24],ORDER=[...FREE.filter(c=>c!==4),12,19,4,22,8],BOTC=FREE.filter(c=>c!==4);
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
-const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:1,frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
+const newPlayer=(id,name,char,bot,team)=>({id,name,char,team:team||0,dug:false,bot:!!bot,hp:RULES.lives,ammo:1,fort:RULES.fort,item:null,pow:uses(char),frozen:false,alive:true,hits:0,kos:0,blocks:0,taken:0,out:0,grudge:{}});
 // a raid is always a team of five: real players first, bots in the empty spots. Boss health on Easy, Normal and Nightmare, tuned by simulation
 const PARTY=5;
 const BHP=[43,44,37],DHP=[44,42,40];
 const RAID={krampus:{n:'Krampus',hp:BHP},dragon:{n:'Frostfang',hp:DHP}};
 function newMatch(ps,teams,boss,dif=1,raid='krampus'){if(!RAID[raid])raid='krampus';const m={raid:boss?raid:'',teams:!!(teams||boss),boss:!!boss,dif,tie:false,round:0,gift:false,giftWait:1,storm:false,over:false,winners:[],intent:null,run:0,angry:false,players:ps.map(p=>newPlayer(p.id,p.name,p.char,p.bot,boss?0:p.team))};
- if(boss){const hp=RAID[raid].hp[dif];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}return m}
+ if(boss){const hp=RAID[raid].hp[dif];m.players.push({...newPlayer('boss',RAID[raid].n,raid==='dragon'?10:8,true,1),boss:true,hp,max:hp,pow:0,ammo:0})}if(duel(m))m.players.forEach(p=>p.pow=Math.min(1,p.pow));return m}
 const isFoe=(m,p,q)=>p!==q&&(!m.teams||p.team!==q.team),canDig=(m,p,q)=>m.teams&&!m.storm&&q!==p&&q.team===p.team&&!q.alive&&!q.dug;
 const bossOf=m=>m.boss?m.players.find(p=>p.boss):null,openB=m=>m.intent&&['rest','stun','crash'].includes(m.intent.k);
 function plan(m,ev,rnd){const b=bossOf(m),up=m.players.filter(p=>p.alive&&!p.boss),n=up.length;
@@ -85,7 +92,9 @@ function startRound(m,rnd=Math.random){
 const price=(m,p)=>duel(m)&&(p.char===5||p.char===6)?1:0;
 // Mjolnir's axe needs a break after he catches it. With none, somebody throwing it whenever they could won 76 to 88% of 4-player matches
 const AXE_REST=2;
-const powerOk=(m,p)=>p.pow>0&&(m.story||m.round>=RULES.power-(p.char===8?1:0))&&!(p.char===1&&p.hp>=RULES.lives);
+// Rage lasts the two rounds after the roar (or after the Hunter shoots him)
+const RAGE_N=2,ROAR=m=>duel(m)?1:2,raging=(m,p)=>!!p&&!p.boss&&!p.foe&&m.round>p.rgS&&m.round<=p.rgS+RAGE_N;
+const powerOk=(m,p)=>p.pow>0&&!raging(m,p)&&(m.story||m.round>=RULES.power-(p.char===8?1:0))&&!(p.char===1&&p.hp>=RULES.lives);
 function legal(m,p,a){
  if(!p||!p.alive||p.frozen||p.boss||!a)return false;const foe=m.players.find(q=>q.id===a.to);
  switch(a.t){
@@ -94,7 +103,7 @@ function legal(m,p,a){
   case'power':return powerOk(m,p)&&p.ammo>=price(m,p)&&(!POWERS[p.char].aim||!!foe&&foe.alive&&isFoe(m,p,foe));
   case'pass':return m.teams&&!!foe&&foe.alive&&foe!==p&&foe.team===p.team&&p.ammo>=1&&foe.ammo<RULES.maxAmmo;
   case'dig':return !!foe&&canDig(m,p,foe);
-  case'block':return !m.storm&&p.fort>0;
+  case'block':return !m.storm&&p.fort>0&&(m.boss||m.story||!raging(m,p));
   case'mirror':return !m.storm&&p.item==='mirror';
   case'blizzard':return p.item==='blizzard';
   case'grab':return m.gift;
@@ -108,7 +117,7 @@ function resolve(m,acts,rnd=Math.random){
  for(const p of live)if(usesEyes(m,p,acts[p.id])){const a=acts[p.id].eyes?acts[p.id]:peekMove(m,p.id,given,rnd);acts={...acts,[p.id]:a.t==='power'?{t:'load'}:{t:a.t,to:a.to}};p.pow--;seen.push(p.id);ev.push({e:'power',by:p.id,c:p.char,k:'eyes',...(given[p.id].eyes||given[p.id].pre?{pre:1}:{})})}
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.foe?p.frozen?{t:'frozen'}:{...p.act}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(v.wall){v.wall=0;if(!--n)return 0}if(n>1&&hasHead(v)&&!duel(m)){v.headless=true;ev.push({e:'head',id:v.id});return 0}if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}if(v.foe&&A[v.id].t==='rest')n*=2;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
- const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9||q.char===4||m.story&&q.char===11)||a.t==='fade'||a.t==='circle'?'dodge':a.t};
+ const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9||q.char===4||m.story&&q.char===11||q.char===26&&(m.boss||m.story))||a.t==='fade'||a.t==='circle'?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
  for(const p of lists){p.pow--;const e={e:'power',by:p.id,c:p.char,k:'wrath',out:[]};ev.push(e);
@@ -126,7 +135,7 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='mirror'||t==='blizzard')p.item=null;
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
- const ward=q=>{const z=st(q);return z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit'},guarded=(q,r)=>{if(r==='fort'||r==='mirror'&&!q.boss){q.blocks++;guard.add(q.id)}},axes=[],chill=[],cuts=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
+ const ward=q=>{const z=st(q);return z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit'},guarded=(q,r)=>{if(r==='fort'||r==='mirror'&&!q.boss){q.blocks++;guard.add(q.id)}},axes=[],shot=[],mad=[],full=(q,n)=>{q.ammo=Math.min(RULES.maxAmmo,q.ammo+n)},chill=[],cuts=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
  for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;p.ammo-=price(m,p);const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined,...(price(m,p)?{cost:price(m,p)}:{})};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='eyes')p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);
@@ -139,6 +148,13 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='ride'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss||e.r==='fort'){q.blocks++;guard.add(q.id)}if(e.r==='hit'){const deep=q.boss||q.foe,had=deep?2:q.ammo;e.n=hurt(q,1,p);e.took=had;if(!deep)q.ammo=0;p.ammo=Math.min(RULES.maxAmmo,p.ammo+had)}}
   // Thunder Throw: one hit now, and one more when the axe comes home at the end of the next round. Each can be stopped
   if(w==='thunder'){e.r=ward(q);if(e.r==='hit')e.n=hurt(q,1,p);else guarded(q,e.r);axes.push([q,p.id])}
+  // Double Barrel: lands like a snowball, but a snowball coming the other way from the same rival is blown apart. A raging Greg's is too heavy for that, and the shot hurts him more
+  if(w==='blast'){const b=A[q.id],mad2=q.char===24&&raging(m,q);e.r=q.char===26&&b.t==='power'&&!m.story?'catch':ward(q);if(!mad2&&!q.boss&&(b.t==='throw'||b.t==='giant')&&b.to===p.id){e.pierce=b.t==='giant'?2:1;shot.push([q,p])}
+   if(e.r==='hit'){e.n=hurt(q,mad2?2:1,p);if(mad2)e.mad=1;if(q.char===24&&!duel(m)&&!raging(m,q)&&!q.shot){q.shot=1;mad.push(q)}}else if(e.r==='catch')full(q,1);else guarded(q,e.r)}
+  if(w==='rage'){const h=p.ammo;full(p,ROAR(m));e.n=p.ammo-h;p.rgS=m.round}
+  // Pounce: worse for somebody with their hands full
+  if(w==='pounce'){const b=A[q.id].t;e.r=ward(q);if(e.r==='hit'){e.soft=!q.boss&&['load','grab','dig','idle'].includes(b)?1:0;e.n=hurt(q,1+e.soft,p)}else guarded(q,e.r)}
+  if(w==='antler'){const h=p.ammo;full(p,m.boss||m.story?2:1);e.n=p.ammo-h}
   if(w==='boulder')shots.push([p,q,true]);
   if(w==='double'){const o=live.filter(x=>isFoe(m,p,x)&&x!==q&&!gone.has(x.id));shots.push([p,q,false],[p,o.length?o[Math.floor(rnd()*o.length)]:q,false])}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
@@ -151,17 +167,19 @@ function resolve(m,acts,rnd=Math.random){
   if(a.t==='pass'){const q=by(a.to);q.ammo=Math.min(RULES.maxAmmo,q.ammo+1);ev.push({e:'pass',by:p.id,to:q.id})}}
  // Storm Charge: the next plain throw spends it, whether it lands or not
  const zap=new Set(live.filter(p=>p.charged&&A[p.id].t==='throw').map(p=>p.id));for(const p of live)if(zap.has(p.id))p.charged=false;
- for(const[p,q0,g]of shots){let q=q0,by2=p,via;
+ for(const[p,q0,g0]of shots){let q=q0,by2=p,via;const rg=A[p.id].t==='throw'&&raging(m,p),g=g0||rg;
+  if(A[p.id].t!=='power'&&shot.some(([a,b])=>a===p&&b===q0)){ev.push({e:'ball',by:p.id,to:q0.id,g,res:'pierced',n:0});continue}
   // a throw at the snow bunny's decoy glances off at one of her other rivals
   if(q0.char===9&&A[q0.id].t==='power'){via=q0.id;q0.grudge[p.id]=(q0.grudge[p.id]||0)+1;const o=live.filter(x=>x!==p&&isFoe(m,q0,x)&&!gone.has(x.id)&&!(x.char===9&&A[x.id].t==='power'));if(!o.length){ev.push({e:'ball',by:p.id,to:via,via,g,res:'decoy',n:0});continue}q=o[Math.floor(rnd()*o.length)];by2=q0}
   const s=st(q);let res='hit',n=g?2:1,fury=0;
   if(s==='dodge'){res='dodge';n=0}
+  else if(q.char===26&&s==='power'){res='catch';n=0;full(q,g?2:1)}
   else if(air&&q.boss&&!g){res='dodge';n=0}
   else if(s==='mirror'||q.boss&&m.intent.k==='guard'){res='mirror';n=hurt(p,n,q)}
   else if(s==='block'){guard.add(q.id);res=g?'smash':'block';n=g?1:0;if(!g)q.blocks++;if(n)n=hurt(q,n,by2)}
   else{if(!g&&zap.has(p.id)&&A[p.id].t==='throw'){n++;fury=2}else if(!g&&fierce(m,p)&&(!duel(m)||p.ammo>0)){if(duel(m))p.ammo--;n++;fury=1}n=hurt(q,fury&&q.boss&&dbl>1?n-.5:n,by2)}
   q.grudge[by2.id]=(q.grudge[by2.id]||0)+(res==='mirror'?0:1);
-  ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{}),...(fury?{fury}:{}),...(!g&&zap.has(p.id)&&A[p.id].t==='throw'?{zp:1}:{})})}
+  ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{}),...(fury?{fury}:{}),...(rg?{rg:1}:{}),...(!g&&zap.has(p.id)&&A[p.id].t==='throw'?{zp:1}:{})})}
  let heal=0;
  // the boss swings after everyone has thrown, unless that finished him
  if(boss&&m.raid==='dragon'&&dmg.boss<boss.hp&&!openB(m)){const I=m.intent,e={e:'boss',k:I.k,out:[]},n=1+(m.round>=RULES.rage?1:0),T=live.filter(q=>!q.boss&&!gone.has(q.id)&&dmg[q.id]<q.hp),safe=q=>['block','mirror','dodge'].includes(st(q)),out=(q,r,n)=>e.out.push([q.id,r,n]);
@@ -192,6 +210,7 @@ function resolve(m,acts,rnd=Math.random){
  // a cut from Winter's Edge takes one more life at the end of the round after it
  for(const q of live)if(q.bleed){const b=by(q.bleed);q.bleed='';if(!gone.has(q.id))ev.push({e:'bleed',id:q.id,by:b.id,n:hurt(q,1,b)})}for(const[q,b]of cuts)q.bleed=b;
  for(const b of live)if(b.axe){const q=by(b.axe),up=!duel(m)&&q&&q.alive&&!gone.has(q.id),r=up?ward(q):'none',e={e:'axe',id:b.axe,by:b.id,r,n:0};b.axe='';if(r==='hit')e.n=hurt(q,1,b);else if(up)guarded(q,r);ev.push(e);if(!duel(m)&&!m.boss)b.rest=m.round+AXE_REST+1}for(const[q,b]of axes)by(b).axe=q.id;
+ for(const q of mad)if(!gone.has(q.id)&&dmg[q.id]<q.hp){q.rgS=m.round;ev.push({e:'enrage',id:q.id})}
  const down=[],one=new Set(live.filter(p=>p.hp===1).map(p=>p.id));
  for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;if(p.hp<=0&&p.char===4&&!p.boss&&!p.saved&&!duel(m)){if(from[p.id].some(([b])=>b.char===8&&!b.boss))ev.push({e:'grudge',id:p.id});else{p.saved=true;p.hp=1;ev.push({e:'miracle',id:p.id})}}
   from[p.id].forEach(([b,n])=>b.hits+=n);
@@ -244,7 +263,7 @@ function raidMove(m,id,rnd,told){
  const p=m.players.find(q=>q.id===id),I=m.intent,k=I.k,up=m.players.filter(q=>q.alive&&!q.boss),bots=up.filter(q=>q.bot),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,B='boss';
  const th=L({t:'throw',to:B}),gi=L({t:'giant',to:B}),bl=L({t:'mirror'})||L({t:'block'}),ld=L({t:'load'}),pw=L({t:'power',to:B}),bz=L({t:'blizzard'}),dead=m.players.find(q=>canDig(m,p,q)),dg=dead?{t:'dig',to:dead.id}:null,gr=bots[0]===p?L({t:'grab'}):null;
  if(!told&&rnd()>RQ[m.raid||'krampus'][m.dif]){const o=[th,th,gi,bl,ld,ld,L({t:'grab'}),pw,bz].filter(Boolean);return o.length?o[Math.floor(rnd()*o.length)]:{t:'load'}}
- const hit=['rush','boulder','steal','double','hammer','wrath','edge','sleigh','frenzy','ride','thunder'].includes(K)?pw:null,save=['slide','decoy','sleigh'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=!told&&m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
+ const hit=['rush','boulder','steal','double','hammer','wrath','edge','sleigh','frenzy','ride','thunder','blast','rage','pounce'].includes(K)?pw:null,save=['slide','decoy','sleigh','antler'].includes(K)?pw:null,me=I.to.includes(id),any=a=>a||ld||bl||th||{t:'load'},hid=!told&&m.dif>0&&['icicle','dive','swipe','boulder','frost'].includes(k);
  if(!told&&K==='eyes'&&pw&&(hid||!m.dif&&!openB(m)))return pw;if(K==='patch'&&p.hp===1&&pw)return pw;
  if(openB(m))return K!=='hammer'&&hit||bz||gi||th||any();
  if(k==='guard')return dg||gr||any(ld);
@@ -268,10 +287,11 @@ function botMove(m,id,rnd=Math.random){
  const bv=dg?open||ik==='armor'&&sure?4:ik==='fly'?2:aimed?1:2:open?4:knows&&I.k==='guard'?.05:knows&&I.k==='feast'?4:grp===2?1.5:aimed?1:2;
  const heat=m.boss?risk*(p.hp===1?4.2:3):armed/Math.max(1,foes.length)*(p.hp===1?1.5:1);
  for(const q of foes){let s=q.boss?bv:1+(p.grudge[q.id]||0)*.35+(3-q.hp)*.45+(q.ammo?.35:0)+(q.item?.6:0);if(!q.boss&&q.fort===0||q.frozen)s+=1;
-  add({t:'throw',to:q.id},s*2.4*thr/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?ik==='fly'?9:3.4:2)/foes.length);
-  if(K==='sleigh')add({t:'power',to:q.id},s*(open?1.6:.8+heat)/foes.length);if(['rush','boulder','double','hammer','edge','frenzy','thunder'].includes(K))add({t:'power',to:q.id},(K==='thunder'&&!m.boss?AXE_W:1)*s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
+  add({t:'throw',to:q.id},s*(raging(m,p)?5:2.4)*thr/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?ik==='fly'?9:3.4:2)/foes.length);
+  if(K==='sleigh')add({t:'power',to:q.id},s*(open?1.6:.8+heat)/foes.length);if(['rush','boulder','double','hammer','edge','frenzy','thunder','blast','pounce'].includes(K))add({t:'power',to:q.id},(K==='thunder'&&!m.boss?AXE_W:K==='blast'?1+q.ammo*.35:1)*s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
   if(K==='ride')add({t:'power',to:q.id},s*(open?1.6:.45+q.ammo*.3)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
+ if(K==='rage')add({t:'power'},1.6+(p.ammo>1?1:0));if(K==='antler')add({t:'power'},heat*1.2);
  if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='eyes')add({t:'power'},.5+heat*1.4);if(K==='wrath')add({t:'power'},4);
  for(const q of mates){add({t:'dig',to:q.id},(aimed?.8:m.boss?3.4:2.4)*low);add({t:'pass',to:q.id},p.ammo>1&&q.ammo===0?.7:0)}
  add({t:'load'},(p.ammo===0?3.2:p.ammo<3?1.5:.3)*(aimed?.5:1)*low*(ik==='fly'?2:1));if(low<1&&!p.ammo)add({t:'block'},2);
@@ -310,7 +330,7 @@ function newStory(p,world,stage){const S=WORLDS[world].stages[stage],m={...newMa
 // what you choose between waves
 const BOONS={heal:{n:'Warm up',d:'Get a life back'},balls:{n:'Stock up',d:'3 more snowballs'},power:{n:'Recharge',d:'Use your power again'}};
 const boonOk=(m,k)=>{const p=m.players.find(p=>!p.foe);return k==='heal'?p.hp<LIVES3:k==='balls'?p.ammo<RULES.maxAmmo:!p.pow};
-function nextWave(m,boon){const p=m.players.find(p=>!p.foe);if(boon&&boonOk(m,boon)){if(boon==='heal')p.hp++;if(boon==='balls')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);if(boon==='power'){p.pow=1;p.rest=0}}
+function nextWave(m,boon){const p=m.players.find(p=>!p.foe);if(boon&&boonOk(m,boon)){if(boon==='heal')p.hp++;if(boon==='balls')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);if(boon==='power'){p.pow=uses(p.char);p.rest=0}}
  p.frozen=false;p.bleed='';if(p.axe){p.axe='';if(!p.pow)p.rest=m.round+AXE_REST+1}p.fort=RULES.fort;m.clear=false;m.wave++;m.players=[p];m.waves[m.wave].forEach((k,i)=>addFoe(m,k,i))}
 function planS(m,ev,rnd){const me=m.players.find(p=>!p.foe).id;
  for(const p of m.players.slice()){if(!p.foe||!p.alive)continue;const f=FOES[p.foe];
@@ -342,7 +362,7 @@ function foeAfter(m,A,ev,{live,dmg,by}){const h=m.players.find(p=>!p.foe);
 function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe),F=m.players.filter(q=>q.foe&&q.alive),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,at=t=>F.filter(q=>q.act&&q.act.t===t),open=F.filter(q=>!q.act||q.act.t!=='fade'&&q.act.t!=='circle').sort((a,b)=>a.hp+(a.wall?1:0)-b.hp-(b.wall?1:0)),big=open[open.length-1];
  if(rnd()>skill){const o=[{t:'load'},{t:'block'},...F.map(q=>({t:'throw',to:q.id})),{t:'grab'},...F.map(q=>({t:'power',to:q.id}))].filter(L);return o[Math.floor(rnd()*o.length)]||{t:'load'}}
  const rt=at('roots')[0],gu=at('gulp')[0],tough=q=>q.hp+(q.wall?1:0),inc=at('throw').length+at('fork').length+at('shake').length+2*at('giant').length+(p.ammo?0:at('swoop').length),steal=at('swoop')[0],w=at('wind')[0],r=at('rest')[0],bl=L({t:'mirror'})||L({t:'block'});
- const T=(q,k='throw')=>q&&L({t:k,to:q.id}),pw=POWERS[p.char].aim?T(big,'power'):L({t:'power'}),def=['slide','decoy','sleigh','eyes'].includes(K),bz=L({t:'blizzard'});
+ const T=(q,k='throw')=>q&&L({t:k,to:q.id}),pw=POWERS[p.char].aim?T(big,'power'):L({t:'power'}),def=['slide','decoy','sleigh','eyes','antler'].includes(K),bz=L({t:'blizzard'});
  if(K==='patch'&&p.hp<=2&&pw)return pw;if(p.hp<=inc&&(def&&pw||bl))return def&&pw||bl;
  if(rt)return T(rt,'giant')||T(rt)||!def&&K!=='patch'&&K!=='wrath'&&T(rt,'power')||def&&pw||{t:'load'};if(gu)return bl||def&&pw||p.ammo>2&&T(gu,'giant')||T(gu)||L({t:'grab'})||{t:'load'};
  if(r)return T(r,'giant')||!def&&K!=='patch'&&K!=='wrath'&&T(r,'power')||T(r)||{t:'load'};
@@ -351,4 +371,4 @@ function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe
  if(!def&&K!=='patch'&&pw&&(K==='wrath'?open.length>1:big&&(tough(big)>1||open.length>1)))return pw;
  if(steal&&T(steal))return T(steal);if(inc&&p.ammo<1&&bl)return bl;if(inc&&bl&&!(open[0]&&tough(open[0])===1&&p.hp>1&&p.ammo)&&rnd()<.6)return bl;
  return big&&tough(big)>1&&!(FOES[big.foe].big&&p.ammo<5)&&T(big,'giant')||(inc?null:L({t:'grab'}))||(big&&FOES[big.foe].big&&open.length===1&&p.ammo<3?L({t:'load'}):null)||T(open[0])||L({t:'load'})||bl||{t:'load'}}
-if(typeof module!=='undefined')module.exports={hasHead,crew,FOES,WORLDS,BOONS,boonOk,newStory,nextWave,storyMove,fierce,price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={uses,USES,raging,RAGE_N,hasHead,crew,FOES,WORLDS,BOONS,boonOk,newStory,nextWave,storyMove,fierce,price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
