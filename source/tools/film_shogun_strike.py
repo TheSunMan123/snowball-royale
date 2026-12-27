@@ -15,5 +15,5 @@ with P() as p:
         X("(()=>{window.LOG=[];window.cur=0;const o=W.play;W.play=(r,a,c)=>{const on=c.on;return o(r,a,{on(k,d){if(!['done','reveal'].includes(k))LOG.push(cur+' '+(k==='sfx'?'~'+d:k)+' '+(d&&d.s||d&&d.n||''));on(k,d)}})};M.round=4;const id=M.players.map(p=>p.id);M.players.forEach(p=>{if(!p.boss){p.ammo=2;p.pow=1}});%s;V=clone(M);Object.keys(acts).forEach(k=>delete acts[k]);id.forEach(i=>acts[i]=i==='boss'?{t:'boss'}:{t:'load'});acts[id[0]]={t:'power',to:%s};%s;resolveNow()})()"%("M.intent=V.intent={k:'%s',to:[]};W.intent(M.intent,0)"%('fly' if n=='dragon' else 'rest') if boss else '',tgt,'' if boss else "acts[id[2]]=%s"%oth))
         g.evaluate('__man(true)')
         for _ in range(44): g.evaluate('__adv(1)'); g.wait_for_timeout(25)
-        for i in range(46): g.evaluate("i=>{cur=i;for(let j=0;j<4;j++)__adv(1)}",i); g.wait_for_timeout(20); g.screenshot(path=f'sf_{n}_{i:02d}.png')
+        for i in range(66): g.evaluate("i=>{cur=i;for(let j=0;j<4;j++)__adv(1)}",i); g.wait_for_timeout(20); g.screenshot(path=f'sf_{n}_{i:02d}.png')
         print(n,' | '.join(g.evaluate("LOG"))); g.close()

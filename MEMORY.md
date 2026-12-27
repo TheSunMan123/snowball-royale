@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 39 ("Mjolnir nerf").
+**Last updated:** Dec 26, 2026, after change log entry 40 ("A sharper Winter's Edge").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -167,7 +167,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **It works the same everywhere, bosses included,** because the owner wants it simple. Two exceptions: in 1v1 the stronger throw costs 2 snowballs (without that he won 67%), and on a stunned boss the extra life isn't doubled, so it takes 3 and not 4.
 - The owner also suggested gaining a snowball instead of extra damage. Tested: 57% in 1v1 and 39/30/20/14 in bigger matches, about the same on Nightmare. He then asked for whichever was best in both raids and matches, so the 2-life throws stayed and only raids were trimmed.
 - **Unlocked with six shards from Frostfang's raid**, same odds and rules as Krampus's.
-- The strike is `edge` in `world.js`: blade raised, glint, low stance, dash, then he stops in the open in front of the target with his back turned and the blade out, sheathes, and hops home. Name tags fade while he's away (`edging`). His sword is `a.kat`.
+- The strike is `edge` in `world.js`. The owner asked for it to be more dramatic (Dec 26), so the slice is its own dark close shot now: his rival alone, a streak clean through them, he's suddenly in front with his back turned, one thin line of light hangs still (`lineG`), he sheathes, and at the click the cut opens and the lives come off. Then the arena comes back and he hops home. The camera sits on the line between the two seats, so it's always inside the arena and no tree gets in the way. Bosses and wide screens have their own distances (`near`). His sword is `a.kat`. While it plays only his rival's name tag shows (`edging`, `edcut`).
 - `SP` in `ui.js` holds everything the menus need for shard characters, so a new one is mostly one more entry there.
 
 **Headless Horseman** (epic, the owner's idea; slot 19, `RI`)
@@ -377,6 +377,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/sim_hoot_raids.js ../src 4000` | Raid wins with Hoot on the team, next to the average team |
 | `python3 tools/shogun_shards_online.py`, `shared_look.py`, `shared_look_one_phone.py` | Shogun ownership, shards and menus, and Night eyes in raids with bots, online and on one phone |
 | `python3 tools/film_shogun_strike.py open,fort,dragon,krampus`, `film_shogun_moves.py` | His strike and other moves, frame by frame |
+| `python3 tools/film_shogun_match.py "power" out.mp4 390 780 3` | A smooth film of his strike in a match. `fort` for a rival behind a fort, and `TT=1` in front picks another rival |
 | `node tools/sim_shards.js`, `sim_yuki_raids.js`, `sim_raid_damage.js` | Raids needed to unlock Krampus, Yuki against other characters, and damage by kind of player |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
 | `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
@@ -441,6 +442,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 40 | Dec 26 | The Shogun's Winter's Edge slice is a full scene. "Fort broken" and the lives lost no longer overlap |
 | 39 | Dec 26 | Mjolnir nerf: his axe rests 2 rounds after each catch and catching it no longer heals. One strike in 1v1. Fixed the note about Santa on his ability page |
 | - | Dec 26 | Mjolnir can be lent to one account. Lent to the owner while his raid isn't built |
 | 38 | Dec 26 | Mjolnir, the Storm Ram, a new Legendary with Thunder Throw and Storm Charge. Locked for now, but he can show up as a surprise bot. Adventure stage 2 is harder |
