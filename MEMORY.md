@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 38 ("New Legendary: Mjolnir, the Storm Ram").
+**Last updated:** Dec 26, 2026, after change log entry 39 ("Mjolnir nerf").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -181,7 +181,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 **Mjolnir, the Storm Ram** (legendary, the owner's idea: a horned Norse warrior with a lightning axe that comes back; slot 22, `MI`)
 - **The name is Mjolnir.** It was "Ragnarok" and then "Fimbul" while he was being planned; the owner settled on Mjolnir.
 - **He must stay our own design.** The owner's reference pictures were Fortnite's Ragnarok and Marvel's Stormbreaker, so nothing may be copied from them. Ours is a living ram: thundercloud fleece, curled horns with bronze bands, dark iron scales, a torn teal cloak, amber eyes, dark blue lightning, and a split-blade great axe. Don't turn him into a man with a bare skull for a head, a glowing blue beard, or an axe with a hammer on the back.
-- **Thunder Throw** (`thunder`): he hurls the axe for 1 life. At the end of the next round it falls out of the sky and hits the same rival for 1 more (`b.axe`, event `axe`). Catching it heals him 1 life and gives the power back, so he can throw again. A fort, mirror, dodge or horn guard stops each hit, and the axe comes home either way. In 1v1 he throws it once and catching it doesn't heal. In raids he throws it once.
+- **Thunder Throw** (`thunder`): he hurls the axe for 1 life. At the end of the next round it falls out of the sky and hits the same rival for 1 more (`b.axe`, event `axe`). He catches it, it rests for 2 rounds (`AXE_REST`, `p.rest`), then he can throw it again. A fort, mirror, dodge or horn guard stops each hit, and the axe comes home either way. In 1v1 he throws it once and it strikes once. In raids he throws it once. **At first there was no rest and catching it healed him.** The owner found he could spam it and "basically never die": somebody throwing it every chance won 76 to 88% of 4-player matches. The bots hid this, because they threw it less than once a match.
 - **Storm Charge (passive, `storm`):** blocking a hit charges his next normal throw to take 2 lives (`p.charged`, `fury: 2`). It's used up whether it lands or not (`zp` on the ball event). The owner asked about adding a stun; the advice was no, because 2 lives and a lost turn is too much and freezing is Yuki's thing.
 - **Look, the owner's requests:** a solid handle, dark blue lightning, and only his skull flashing when lightning hits (`xray`, not the rest of the skeleton). **The blade faces forward** when he stands and when he throws, and never twists: `step` in `world.js` keeps the axe upright whatever his arm does. Only the cutscene turns it flat to the camera (`a.kz`), and that happens while the picture cuts. A charged snowball glows and crackles on the way.
 - **Locked, because his shards don't drop yet** (`SP[22]`, `soon: 1`, 7 shards). The owner chose to keep him locked for players, and asked to borrow him on his own account (Sunny) for now. That's a loan (`mjolnir_loan`, `lent` in `ui.js`), not an unlock: it shows "on loan" and gives no shards. **When his raid is built, end the loan** with `select game.lend_mjolnir('Sunny',false);`, after checking with the owner. He shows up as a surprise Legendary bot. A raid for his shards, maybe a frost giant, is an idea for later.
@@ -334,7 +334,8 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - **Sammy:** 54% in 1v1, 39% (3 players), 29% (4), 19% (6), 14% (8), level with Bjorn and Ginger. Raids, Normal and Nightmare: Krampus 64/25, Frostfang 60/24.
 - **Wandering Shogun:** 60% in 1v1 (Nick 40, Krampus 33, Yuki 48, Bjorn 53), 46% (3 players), 33% (4), 22% (6), 16% (8). Raids with good players, Normal and Nightmare: Krampus 73/35, Frostfang 67/31 (75/40 and 68/36 before the stunned-boss change and the extra boss health). Making the bleed or a freeze always on won 73 to 75% of 1v1s.
 - **Headless Horseman:** 61% in 1v1 (Nick 41, Krampus 39, Yuki 50, Shogun 53, the rest 55 to 69), 46% (3 players), 34% (4), 23% (6), 18% (8). Raids, Normal and Nightmare: Krampus 73/32, Frostfang 71/33. Level with the Shogun, measured the same day at 61, 46/33/22/16, 72/34 and 66/32.
-- **Mjolnir:** 69% in 1v1 (Nick 52, Krampus 45, Shogun and Horseman 61, the rest 62 to 77), 49% (3 players), 40% (4), 31% (6), 23% (8). Raids, Normal and Nightmare: Krampus 75/34, Frostfang 74/37. Measured the same day: Nick 68, 67/53/37/30, Krampus 75, 62/52/42/34.
+- **Mjolnir** (after the nerf), played by a person who throws the axe whenever he can: 70% in 1v1, 64% (3 players), 48% (4), 33% (6), 24% (8). The same kind of player as Nick: 71, 58, 46, 31, 25, and as Krampus: 74, 58, 46, 36, 30. As a bot: 65, 49, 37, 24, 17. Raids, Normal and Nightmare: Krampus 70/31, Frostfang 66/32. Teams 2v2, 3v3, 4v4: 80, 78, 75, a bit under Nick and Krampus.
+- **Targeting is even:** in 4 and 8 player matches each player gets the same share of attacks (0.95 to 1.03 of a fair share, for free and Legendary characters). Sharp bots hold their own: a sensible person playing Pip wins 21% of 4-player matches against them, where 25% is fair.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
 ## Testing tools
@@ -366,6 +367,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
 | `node tools/check_deep_woods_rules.js`, `python3 tools/film_deep_woods.py '[["hollow"]]' 'block,throw:0' out.mp4 390 780 0` | The Stump and Old Hollow case by case, and films of them. Also `photo_deep_woods_map.py`, `photo_stage10_end.py`, `photo_story_weight.py` |
 | `node tools/check_horseman_rules.js`, `sim_horseman.js 8000 19,12 1`, `python3 tools/photo_horseman.py`, `online_horseman.py` | The Horseman case by case, his strength next to the Shogun's, his menus at three sizes, and two devices agreeing online |
+| `node tools/sim_person.js 3000` | A sensible person instead of a bot: win rates for each strong character, and whether bots pick on anyone. Run it for every new character |
 | `node tools/check_mjolnir_rules.js`, `sim_mjolnir.js 3000 22 1`, `python3 tools/photo_mjolnir.py`, `photo_mjolnir_menus.py`, `online_mjolnir.py` | Mjolnir case by case, his strength, his model and menus, and two devices agreeing online |
 | `python3 tools/film_mjolnir.py "fort,load,block,throw" out.mp4 390 780 3` | Films several rounds as him: `power`, `load`, `fort` (he throws at a fort), `block` (he blocks a hit), `throw` |
 | `python3 tools/film.py ride out.mp4` | His ride (`ride`), at you (`rfar`), on the dragon (`rided`), the pumpkin knocked off (`rlose19`), the Bleeding sign (`bleed`), and Payback, no miracle and a knockout in one round (`many`) |
@@ -406,6 +408,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 - **Scenery has to be cheap.** The first deep woods drew a million triangles. `bake` in `deep.js` draws every copy of a shape in one go, and `lowC`/`midC` are low detail capsules. Aim for the numbers Strawjack's stage has (about 700,000, `tools/photo_story_weight.py`).
 - **Bosses and players are the same kind of object in `world.js`, so a new field name can clash.** The Horseman's pumpkin was first called `a.pk`, which bosses already use for winding up. It froze the animation in every raid. It's `a.pum` now. The rename then hit a boss line by mistake and hid Krampus's boulder in entry 35, so check every place a find and replace touches. Search for a name before using it, and run `full_raid.py` for both bosses after any change to `step`.
+- **Bots don't show how strong a power is if they rarely use it.** Also run `node tools/sim_person.js`, where a person uses the power every chance they get. That's how Mjolnir's first version slipped through.
 - `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
 - Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
 
@@ -438,6 +441,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 39 | Dec 26 | Mjolnir nerf: his axe rests 2 rounds after each catch and catching it no longer heals. One strike in 1v1. Fixed the note about Santa on his ability page |
 | - | Dec 26 | Mjolnir can be lent to one account. Lent to the owner while his raid isn't built |
 | 38 | Dec 26 | Mjolnir, the Storm Ram, a new Legendary with Thunder Throw and Storm Charge. Locked for now, but he can show up as a surprise bot. Adventure stage 2 is harder |
 | 37 | Dec 26 | Adventure stages 6 to 10 with the Stump and Old Hollow. Pop-ups one at a time. A big Bleeding sign for the Shogun |

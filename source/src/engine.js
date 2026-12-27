@@ -29,14 +29,14 @@ const POWERS=[
 // 20 and 21 are more creatures
 ...Array.from({length:2},()=>({k:'none',n:'',s:'',d:''})),
 // Mjolnir, the Storm Ram. His axe goes out this round and comes back at the end of the next one
-{k:'thunder',n:'Thunder Throw',s:'Thunder',d:'Hurl your axe at a rival for a life. Next round it strikes them again. Catch it to get a life back and throw it again. A fort stops each hit',aim:1}];
+{k:'thunder',n:'Thunder Throw',s:'Thunder',d:'Hurl your axe at a rival for a life. Next round it strikes them again, then you catch it. It rests for 2 rounds before you can throw it again. A fort stops each hit',aim:1}];
 // always on, for legendary characters only. Playable versions, not raid bosses
 const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be buried, you survive with 1 life'},8:{k:'payback',n:'Payback',d:'Every life you lose gives you a snowball'},12:{k:'stand',n:'Last Stand',d:'At 1 life, your throws take 2 lives and Winter\'s Edge makes your rival bleed'},19:{k:'head',n:'Lose Your Head',d:'The first hit that would take 2 lives knocks your pumpkin off instead'},22:{k:'storm',n:'Storm Charge',d:'Block a hit and your next snowball is charged with lightning. It takes 2 lives'}};
 // with only two players nobody can gang up on Krampus, so his kit is toned down there
-const duel=m=>!m.boss&&!m.story&&m.players.length===2,DUEL={22:{note:'He throws the axe once, and catching it doesn\'t give a life back',pow:'Hurl your axe at your rival for a life. Next round it strikes again. A fort stops each hit',pas:'Block a hit and your next snowball takes 2 lives'},19:{note:'Lose Your Head doesn\'t work',pow:'Ride down your rival for a life and take all their snowballs. A fort stops it',pas:'Doesn\'t work in 1v1'},5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
+const duel=m=>!m.boss&&!m.story&&m.players.length===2,DUEL={22:{note:'He throws the axe once, and it only strikes once',pow:'Hurl your axe at your rival for a life. It comes home next round without striking again. A fort stops it',pas:'Block a hit and your next snowball takes 2 lives'},19:{note:'Lose Your Head doesn\'t work',pow:'Ride down your rival for a life and take all their snowballs. A fort stops it',pas:'Doesn\'t work in 1v1'},5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
 12:{note:'Winter\'s Edge takes 1 life, and the stronger throws cost 2 snowballs',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'At 1 life, throws that land take 2 lives and cost 2 snowballs, and Winter\'s Edge makes your rival bleed'}};
 // the same idea for raids
-const RAIDK={22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more, and you get a life back'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
+const RAIDK={22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9,11,13],ORDER=[...FREE.filter(c=>c!==4),12,19,4,22,8],BOTC=FREE.filter(c=>c!==4);
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
@@ -75,7 +75,7 @@ const DCLUE={icicle:0,beam:0,tail:1,armor:2,rest:2,fly:3,dive:3,crash:3,stun:3};
 // what players are told: 0 the move and its targets, 1 the move only, 2 just a clue that fits several moves
 const CLUE={swipe:0,boulder:0,slam:1,frost:1,rest:2,guard:2,feast:2,stun:3};
 function startRound(m,rnd=Math.random){
- m.round++;const ev=[];
+ m.round++;const ev=[];for(const p of m.players)if(p.rest&&m.round>=p.rest){p.rest=0;p.pow=1}
  if(m.round===RULES.storm&&!m.boss&&!m.story){m.storm=true;ev.push({e:'storm'})}
  if(m.storm)m.players.forEach(p=>{if(p.alive)p.ammo=Math.min(RULES.maxAmmo,p.ammo+1)});
  if(m.boss)plan(m,ev,rnd);if(m.story)planS(m,ev,rnd);
@@ -83,6 +83,8 @@ function startRound(m,rnd=Math.random){
  return ev}
 // free giants and doubles were as strong as a Legendary in 1v1, so there Bjorn and Ginger pay a snowball for them
 const price=(m,p)=>duel(m)&&(p.char===5||p.char===6)?1:0;
+// Mjolnir's axe needs a break after he catches it. With none, somebody throwing it whenever they could won 76 to 88% of 4-player matches
+const AXE_REST=2;
 const powerOk=(m,p)=>p.pow>0&&(m.story||m.round>=RULES.power-(p.char===8?1:0))&&!(p.char===1&&p.hp>=RULES.lives);
 function legal(m,p,a){
  if(!p||!p.alive||p.frozen||p.boss||!a)return false;const foe=m.players.find(q=>q.id===a.to);
@@ -189,7 +191,7 @@ function resolve(m,acts,rnd=Math.random){
   else{m.gift=false;m.giftWait=2;ev.push({e:'item',id:p.id,k:openGift(p,rnd)})}}
  // a cut from Winter's Edge takes one more life at the end of the round after it
  for(const q of live)if(q.bleed){const b=by(q.bleed);q.bleed='';if(!gone.has(q.id))ev.push({e:'bleed',id:q.id,by:b.id,n:hurt(q,1,b)})}for(const[q,b]of cuts)q.bleed=b;
- for(const b of live)if(b.axe){const q=by(b.axe),up=q&&q.alive&&!gone.has(q.id),r=up?ward(q):'none',e={e:'axe',id:b.axe,by:b.id,r,n:0};b.axe='';if(r==='hit')e.n=hurt(q,1,b);else if(up)guarded(q,r);ev.push(e);if(!duel(m)&&!gone.has(b.id)&&dmg[b.id]<b.hp){if(b.hp<RULES.lives){b.hp++;e.heal=1}if(!m.boss)b.pow=1}}for(const[q,b]of axes)by(b).axe=q.id;
+ for(const b of live)if(b.axe){const q=by(b.axe),up=!duel(m)&&q&&q.alive&&!gone.has(q.id),r=up?ward(q):'none',e={e:'axe',id:b.axe,by:b.id,r,n:0};b.axe='';if(r==='hit')e.n=hurt(q,1,b);else if(up)guarded(q,r);ev.push(e);if(!duel(m)&&!m.boss)b.rest=m.round+AXE_REST+1}for(const[q,b]of axes)by(b).axe=q.id;
  const down=[],one=new Set(live.filter(p=>p.hp===1).map(p=>p.id));
  for(const p of live){if(!dmg[p.id])continue;const lost=Math.min(p.hp,dmg[p.id]);p.hp-=lost;p.taken+=lost;if(p.hp<=0&&p.char===4&&!p.boss&&!p.saved&&!duel(m)){if(from[p.id].some(([b])=>b.char===8&&!b.boss))ev.push({e:'grudge',id:p.id});else{p.saved=true;p.hp=1;ev.push({e:'miracle',id:p.id})}}
   from[p.id].forEach(([b,n])=>b.hits+=n);
@@ -253,6 +255,8 @@ function raidMove(m,id,rnd,told){
  if(k==='beam'){const n=bots.filter(q=>q.fort>0).indexOf(p);return n>=0&&n<I.need&&bl?bl:dg||th||any()}
  if(!hid&&me||hid&&p.hp<=(k==='dive'||k==='boulder'?2:1))return bl||save||th||any();
  return dg||p.ammo<3&&rnd()<.5&&ld||gi||th||gr||any()}
+// how keen bots are to throw the axe. It comes back, so there's no reason to save it
+const AXE_W=3;
 function botMove(m,id,rnd=Math.random){
  if(m.boss)return raidMove(m,id,rnd);
  const p=m.players.find(q=>q.id===id),foes=m.players.filter(q=>q.alive&&isFoe(m,p,q)),mates=m.teams?m.players.filter(q=>q!==p&&q.team===p.team):[],armed=foes.filter(q=>q.ammo>0).length;
@@ -265,7 +269,7 @@ function botMove(m,id,rnd=Math.random){
  const heat=m.boss?risk*(p.hp===1?4.2:3):armed/Math.max(1,foes.length)*(p.hp===1?1.5:1);
  for(const q of foes){let s=q.boss?bv:1+(p.grudge[q.id]||0)*.35+(3-q.hp)*.45+(q.ammo?.35:0)+(q.item?.6:0);if(!q.boss&&q.fort===0||q.frozen)s+=1;
   add({t:'throw',to:q.id},s*2.4*thr/foes.length);add({t:'giant',to:q.id},s*(q.hp<=2||q.boss?ik==='fly'?9:3.4:2)/foes.length);
-  if(K==='sleigh')add({t:'power',to:q.id},s*(open?1.6:.8+heat)/foes.length);if(['rush','boulder','double','hammer','edge','frenzy','thunder'].includes(K))add({t:'power',to:q.id},s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
+  if(K==='sleigh')add({t:'power',to:q.id},s*(open?1.6:.8+heat)/foes.length);if(['rush','boulder','double','hammer','edge','frenzy','thunder'].includes(K))add({t:'power',to:q.id},(K==='thunder'&&!m.boss?AXE_W:1)*s*(open?K==='hammer'?.1:1.6:K==='double'?.8*thr:ik==='fly'?2:.8)/foes.length);
   if(K==='ride')add({t:'power',to:q.id},s*(open?1.6:.45+q.ammo*.3)/foes.length);
   if(K==='steal')add({t:'power',to:q.id},(q.boss?3:q.ammo)*(p.ammo<3?.45:.1)/foes.length)}
  if(K==='slide'||K==='decoy')add({t:'power'},heat*(p.hp<3?.9:.35));if(K==='patch')add({t:'power'},p.hp===1?2.6:.8);if(K==='eyes')add({t:'power'},.5+heat*1.4);if(K==='wrath')add({t:'power'},4);
@@ -306,8 +310,8 @@ function newStory(p,world,stage){const S=WORLDS[world].stages[stage],m={...newMa
 // what you choose between waves
 const BOONS={heal:{n:'Warm up',d:'Get a life back'},balls:{n:'Stock up',d:'3 more snowballs'},power:{n:'Recharge',d:'Use your power again'}};
 const boonOk=(m,k)=>{const p=m.players.find(p=>!p.foe);return k==='heal'?p.hp<LIVES3:k==='balls'?p.ammo<RULES.maxAmmo:!p.pow};
-function nextWave(m,boon){const p=m.players.find(p=>!p.foe);if(boon&&boonOk(m,boon)){if(boon==='heal')p.hp++;if(boon==='balls')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);if(boon==='power')p.pow=1}
- p.frozen=false;p.bleed='';if(p.axe){p.axe='';p.pow=1}p.fort=RULES.fort;m.clear=false;m.wave++;m.players=[p];m.waves[m.wave].forEach((k,i)=>addFoe(m,k,i))}
+function nextWave(m,boon){const p=m.players.find(p=>!p.foe);if(boon&&boonOk(m,boon)){if(boon==='heal')p.hp++;if(boon==='balls')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);if(boon==='power'){p.pow=1;p.rest=0}}
+ p.frozen=false;p.bleed='';if(p.axe){p.axe='';if(!p.pow)p.rest=m.round+AXE_REST+1}p.fort=RULES.fort;m.clear=false;m.wave++;m.players=[p];m.waves[m.wave].forEach((k,i)=>addFoe(m,k,i))}
 function planS(m,ev,rnd){const me=m.players.find(p=>!p.foe).id;
  for(const p of m.players.slice()){if(!p.foe||!p.alive)continue;const f=FOES[p.foe];
   if(f.mad&&!p.mad&&p.hp<=p.max/2){p.mad=true;p.c=0;ev.push({e:'angry',id:p.id})}

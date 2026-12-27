@@ -1,10 +1,10 @@
 // Mjolnir the Storm Ram, case by case
 const E=require('../src/engine.js');let bad=0;const T=(n,k)=>{if(!k)bad++;console.log(k?'PASS':'FAIL',n)};
 const mk=(cs)=>{const m=E.newMatch(cs.map((c,i)=>({id:'p'+i,name:'x',char:c})));m.round=4;m.giftWait=99;m.players.forEach(p=>{p.ammo=3});return m},go=(m,a)=>{E.startRound(m,()=>.99);m.gift=false;return E.resolve(m,a,()=>.5)},ld={t:'load'},bl={t:'block'},pw={t:'power',to:'p1'},all=(m,o)=>Object.fromEntries(m.players.map(p=>[p.id,o[p.id]||ld]));
-let m=mk([22,1,2]),P=m.players,r=go(m,all(m,{p0:pw}));T('the throw takes a life',P[1].hp===2&&P[0].pow===0&&P[0].axe==='p1');P[0].hp=2;r=go(m,all(m,{}));T('it strikes again next round',P[1].hp===1&&!P[0].axe);T('catching it gives a life and the axe',P[0].hp===3&&P[0].pow===1&&r.events.some(e=>e.e==='axe'&&e.heal));
+let m=mk([22,1,2]),P=m.players,r=go(m,all(m,{p0:pw}));T('the throw takes a life',P[1].hp===2&&P[0].pow===0&&P[0].axe==='p1');P[0].hp=2;r=go(m,all(m,{}));T('it strikes again next round',P[1].hp===1&&!P[0].axe);T('catching it doesn\'t heal',P[0].hp===2&&P[0].pow===0);{const seen=[];for(let i=0;i<3;i++){E.startRound(m,()=>.99);m.gift=false;seen.push(P[0].pow);E.resolve(m,all(m,{}),()=>.5)}T('it rests two rounds, then it\'s ready '+seen,seen.join()==='0,0,1')}
 m=mk([22,1,2]);P=m.players;go(m,all(m,{p0:pw,p1:bl}));go(m,all(m,{p1:bl}));T('a fort stops both',P[1].hp===3);
-m=mk([22,1,2]);P=m.players;go(m,all(m,{p0:pw}));P[1].hp=1;P[1].alive=true;go(m,all(m,{p2:{t:'throw',to:'p1'}}));T('the axe comes home if its target is gone',P[0].pow===1&&!P[0].axe);
-m=mk([22,1]);P=m.players;P[0].hp=2;go(m,all(m,{p0:pw}));go(m,all(m,{}));T('1v1: two hits, no life, no second throw',P[1].hp===1&&P[0].hp===2&&P[0].pow===0);
+m=mk([22,1,2]);P=m.players;go(m,all(m,{p0:pw}));P[1].hp=1;P[1].alive=true;go(m,all(m,{p2:{t:'throw',to:'p1'}}));T('the axe comes home if its target is gone',P[0].pow===0&&P[0].rest===m.round+3&&!P[0].axe);
+m=mk([22,1]);P=m.players;P[0].hp=2;go(m,all(m,{p0:pw}));go(m,all(m,{}));for(let i=0;i<4;i++)go(m,all(m,{}));T('1v1: one hit, no life, no second throw',P[1].hp===2&&P[0].hp===2&&P[0].pow===0);
 m=mk([22,1,2]);P=m.players;go(m,all(m,{p0:bl,p1:{t:'throw',to:'p0'}}));T('blocking a hit charges him',P[0].charged===true);go(m,all(m,{p0:{t:'throw',to:'p1'}}));T('the charged throw takes 2',P[1].hp===1&&!P[0].charged);
 m=mk([22,1,2]);P=m.players;go(m,all(m,{p0:bl}));T('blocking nothing doesn\'t',!P[0].charged);
 m=mk([22,1,2]);P=m.players;P[0].charged=true;go(m,all(m,{p0:{t:'throw',to:'p1'},p1:bl}));T('a blocked charge is spent',!P[0].charged&&P[1].hp===3);go(m,all(m,{p0:{t:'throw',to:'p1'}}));T('and the next one is normal',P[1].hp===2);
