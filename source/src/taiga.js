@@ -88,6 +88,11 @@ function shoulder(a,k){const K=a.kat,rc=a.rec||0;if(K.parent!==a.t)a.t.add(K);
  K.position.lerp(at(0,0,0),k);K.quaternion.slerp(kq.setFromEuler(ke.set(-pit-.3*rc,-TWI*k,0,'YXZ')),k);
  a.h.rotation.y=lerp(a.h.rotation.y,.04,k);a.h.rotation.x=lerp(a.h.rotation.x,.07-pit*.6-.12*rc,k);a.h.rotation.z=lerp(a.h.rotation.z,-.2,k);
  for(const[g,q,x,y,z]of[[a.R,1,.05,-.15,-.06],[a.L,-1,-.02,-.16,.44]]){kp.copy(at(x,y,z)).sub(g.position);const n=kp.length();kd.set(q*.08,-.56,.03);const n0=kd.length();g.quaternion.slerp(kq.setFromUnitVectors(kD.copy(kd).normalize(),kp.normalize()),k);g.scale.y=lerp(1,Math.min(1.5,n/n0),k)}}
+// a strip of cloth goes round and round him until the bleeding stops
+async function bandage(a,cb,e){const g=new T.Group(),m=new T.MeshStandardMaterial({color:'#fff3e2',roughness:.9,transparent:true}),L=[];for(let i=0;i<3;i++){const o=new T.Mesh(new T.TorusGeometry(.62,.075,10,36,.01),m);o.rotation.x=1.57;o.position.y=.52+i*.15;o.scale.z=.8;g.add(o);L.push(o)}g.scale.setScalar(a.s);g.position.copy(a.home);g.rotation.z=.16;sc.add(g);
+ const arm=async()=>{for(let i=0;i<3;i++){cb.on('sfx','whoosh');await to(a.p,{aR:-1.5,aL:-.5,lean:.14},.11);await to(a.p,{aR:-.5,aL:-1.5,lean:.2},.11)}to(a.p,{aR:0,aL:0,lean:0},.22)};arm();
+ await tw(.66,t=>L.forEach((o,i)=>{const k=cl(t*3-i);if(k>.01){o.geometry.dispose();o.geometry=new T.TorusGeometry(.62,.075,10,36,6.283*k)}o.visible=k>.01}),ez.lin);if(e)cb.on('bandage',e);burst(head(a).setY(.9*a.s),16,2,.1,['#fff','#7dffb0','#fff3e2'],1,1.5);shock(new T.Vector3(a.home.x,.9*a.s,a.home.z),1.4,'#7dffb0');
+ await wait(.7);await tw(.35,t=>m.opacity=1-t);sc.remove(g);L.forEach(o=>o.geometry.dispose());m.dispose()}
 // what the crew does every frame
 function taigaStep(a,dt,ar){
  if(a.ci===HU&&a.kat)shoulder(a,a.aimK||0);

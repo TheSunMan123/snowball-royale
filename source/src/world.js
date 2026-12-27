@@ -584,11 +584,11 @@ async function play(res,after,cb){
  // 4. quiet moves: packing, passing, walking to the present or to a buried friend
  const grabs=[];let q=0;for(const a of avs){const x=A[a.id];if(!x)continue;
   if(x.t==='frozen'){q=1;a.p.sway=.35;wait(.35).then(()=>{a.p.sway=0;a.ice.visible=false;burst(head(a),26,4,.14,['#bdeeff','#fff']);cb.on('sfx','ice')})}
-  if(x.t==='load'||x.t==='pass')hold(a,'plant');if(x.t==='grab'||x.t==='dig')hold(a,'sling');
+  if(x.t==='bandage')bandage(a,cb,E.find(e=>e.e==='bandage'&&e.id===a.id));if(x.t==='load'||x.t==='pass')hold(a,'plant');if(x.t==='grab'||x.t==='dig')hold(a,'sling');
   if(a.foe&&x.t!=='throw'&&x.t!=='giant')a.fp=x.t==='wind'||x.t==='rest'||x.t==='fork'||x.t==='swoop'||x.t==='call'||x.t==='circle'||x.t==='shake'||x.t==='roots'||x.t==='gulp'?x.t:null;if(x.t==='wind')q=1;
   if(x.t==='load'){to(a.p,{lean:.75,aR:-.5,aL:-.5},.25).then(()=>{burst(new T.Vector3(a.home.x,.15,a.home.z),8,1.6,.09);return wait(.15)}).then(()=>to(a.p,{lean:0,aR:0,aL:0},.3)).then(()=>setAmmo(a,Math.min(6,a.ammo+1)))}
   if(x.t==='dig'){const v=by(x.to),s=a.home.clone(),e=v.home.clone().lerp(s,1.35/Math.max(1.4,s.distanceTo(v.home)));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,v.home)-a.yaw,1)},.15);tw(.55,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io).then(async()=>{for(let i=0;i<4;i++){cb.on('sfx','crunch');to(a.p,{lean:.7,aR:-1.6,aL:-.4},.1).then(()=>to(a.p,{lean:.35,aR:-.4,aL:-1.6},.1));burst(new T.Vector3(v.home.x,.4,v.home.z),7,2.4,.1);await wait(.22)}to(a.p,{lean:0,aR:0,aL:0},.2)})}
-  if(['load','grab','dig'].includes(x.t))q=1;if(x.t==='grab')grabs.push(a);if(x.t==='pass')to(a.p,{turn:face(a,by(x.to)),aR:-1},.25)}
+  if(['load','grab','dig','bandage'].includes(x.t))q=1;if(x.t==='grab')grabs.push(a);if(x.t==='pass')to(a.p,{turn:face(a,by(x.to)),aR:-1},.25)}
  if(Object.values(A).some(x=>x.t==='load'))cb.on('sfx','crunch');
  grabs.forEach(a=>{const s=a.home.clone(),e=s.clone().multiplyScalar((grabs.length>1?1.02:.95)/Math.max(1,s.length()));a.run=e;to(a.p,{turn:lerpA(0,yawTo(s,new T.Vector3())-a.yaw,1)},.15);tw(.6,t=>{a.g.position.lerpVectors(s,e,t);a.p.hop=Math.abs(Math.sin(t*12))*.2},ez.io)});
  if(q)await wait(.66);

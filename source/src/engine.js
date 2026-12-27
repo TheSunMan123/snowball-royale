@@ -43,7 +43,7 @@ const PASSIVE={4:{k:'miracle',n:'Christmas Miracle',d:'The first time you\'d be 
 const duel=m=>!m.boss&&!m.story&&m.players.length===2,DUEL={23:{note:'He gets one shot, not two, and it never makes a rival bleed',pow:'Fire a snowball for a life. If your rival threw at you, it goes right through their snowball'},24:{note:'His roar finds 1 snowball, not 2. He rages for 2 rounds, not 3',pow:'Roar and shake loose a snowball. For the next 2 rounds every throw hits like a giant snowball, but you can\'t block'},22:{note:'He throws the axe once, and it only strikes once',pow:'Hurl your axe at your rival for a life. It comes home next round without striking again. A fort stops it',pas:'Block a hit and your next snowball takes 2 lives'},19:{note:'Lose Your Head doesn\'t work',pow:'Ride down your rival for a life and take all their snowballs. A fort stops it',pas:'Doesn\'t work in 1v1'},5:{note:'Boulder costs 1 snowball',pow:'Throw a giant snowball for 1 snowball'},6:{note:'Sugar rush costs 1 snowball',pow:'Throw two snowballs at once for the price of one'},4:{note:'Coal takes 1 life, and there\'s no Miracle',pow:'Fly out of reach and drop coal on your rival for a life. A fort stops it',pas:'Doesn\'t work in 1v1'},8:{note:'No heal, and Payback works once',pow:'Hits your rival for a life. Blocking stops it. No heal in 1v1',pas:'The first time you lose a life, you get a snowball. Works once in 1v1'},
 12:{note:'Winter\'s Edge takes 1 life, and the stronger throws cost 2 snowballs',pow:'Slash your rival for a life. A fort stops it, but breaks',pas:'At 1 life, throws that land take 2 lives and cost 2 snowballs, and Winter\'s Edge makes your rival bleed'}};
 // the same idea for raids
-const RAIDK={23:{note:'Each shot does 1 damage, and half of them make the boss bleed for 1 more. He gets both',pow:'Fire a snowball at the boss for 1 damage. Half the time he bleeds for 1 more. Works twice'},24:{note:'His throws do 2 damage while he rages, and he can still block',pow:'Roar and shake loose 2 snowballs. For the next 3 rounds your throws do 2 damage'},25:{note:'Pounce does 1 damage',pow:'Leap on the boss for 1 damage'},26:{note:'Nothing the boss does can hit him that round, and he finds 2 snowballs',pow:'Nothing hits you this round, and you find 2 snowballs'},22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
+const RAIDK={12:{note:'Winter\'s Edge does 2 damage, or 3 while he\'s at 1 life. Bosses don\'t bleed',pow:'Slash the boss for 2 damage, or 3 if you\'re at 1 life',pas:'At 1 life, your throws do 2 damage and Winter\'s Edge does 3'},23:{note:'Each shot does 1 damage. He gets both, but bosses don\'t bleed',pow:'Fire a snowball at the boss for 1 damage. Works twice, with a round of rest in between'},24:{note:'His throws do 2 damage while he rages, and he can still block',pow:'Roar and shake loose 2 snowballs. For the next 3 rounds your throws do 2 damage'},25:{note:'Pounce does 1 damage',pow:'Leap on the boss for 1 damage'},26:{note:'Nothing the boss does can hit him that round, and he finds 2 snowballs',pow:'Nothing hits you this round, and you find 2 snowballs'},22:{note:'He throws the axe once. It does 1 damage, then 1 more next round',pow:'Hurl your axe at the boss for 1 damage. Next round it strikes for 1 more'},19:{note:'Midnight Ride does 1 damage and finds you 2 snowballs, since a boss has none to take',pow:'Ride down the boss for 1 damage and pick up 2 snowballs'},4:{note:'Coal does 1 damage, and the teammate with the fewest snowballs gets one',pow:'Fly out of reach, drop coal on the boss, and a snowball for whoever needs it most',pas:'The first time you\'d be buried, you survive with 1 life. Works once'},11:{tip:'Your team sees the boss\'s move',note:'The whole team sees his move and who he\'s after, then everyone can change their pick. In team battles your teammates see every pick too'}};
 // characters anyone can play, and the order they appear in. Krampus keeps slot 8 and always comes last
 const FREE=[0,1,2,3,4,5,6,7,9,11,13,25,26,23,24],ORDER=[...FREE.filter(c=>c!==4),12,19,4,22,8],BOTC=FREE.filter(c=>c!==4);
 const TEAMS=['Red','Blue','Gold','Green'],DIFF=['Easy','Normal','Nightmare'];
@@ -108,6 +108,8 @@ function legal(m,p,a){
   case'mirror':return !m.storm&&p.item==='mirror';
   case'blizzard':return p.item==='blizzard';
   case'grab':return m.gift;
+  // spend the turn and the bleeding stops. Only there while you bleed
+  case'bandage':return !!p.bleed;
   case'load':return p.ammo<RULES.maxAmmo}
  return false}
 function openGift(p,rnd){let r=rnd()*100,k;for(k in ITEMS){r-=ITEMS[k].w;if(r<0)break}if(k==='cocoa'&&p.hp>=RULES.lives)k='pile';if(k==='cocoa')p.hp++;else if(k==='pile')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);else p.item=k;return k}
@@ -153,7 +155,7 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='thunder'){e.r=ward(q);if(e.r==='hit')e.n=hurt(q,1,p);else guarded(q,e.r);axes.push([q,p.id])}
   // Double Barrel: lands like a snowball, but a snowball coming the other way from the same rival is blown apart. A raging Greg's is too heavy for that
   if(w==='blast'){p.cool=m.round+1;const b=A[q.id],mad2=q.char===24&&raging(m,q);e.r=q.char===26&&b.t==='power'&&!m.story?'catch':ward(q);if(!mad2&&!q.boss&&(b.t==='throw'||b.t==='giant')&&b.to===p.id){e.pierce=b.t==='giant'?2:1;shot.push([q,p])}
-   if(e.r==='hit'){hitBack=0;e.n=hurt(q,1,p);if(hitBack)e.gd=1;if(!duel(m)&&rnd()<GUN_CUT){e.bleed=1;cuts.push([q,p.id])}}else if(e.r==='catch')full(q,1);else guarded(q,e.r)}
+   if(e.r==='hit'){hitBack=0;e.n=hurt(q,1,p);if(hitBack)e.gd=1;if(!duel(m)&&!q.boss&&rnd()<GUN_CUT){e.bleed=1;cuts.push([q,p.id])}}else if(e.r==='catch')full(q,1);else guarded(q,e.r)}
   if(w==='rage'){const h=p.ammo;full(p,ROAR(m));e.n=p.ammo-h;p.rgS=m.round}
   // Pounce: worse for somebody with their hands full
   if(w==='pounce'){const b=A[q.id].t;e.r=ward(q);if(e.r==='hit'){e.soft=!q.boss&&['load','grab','dig','idle'].includes(b)?1:0;e.n=hurt(q,1+e.soft,p)}else guarded(q,e.r)}
@@ -163,7 +165,8 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
   // the hammer: a life and a lost turn. A fort takes the blow instead and is smashed, a mirror just stops it
   // Winter's Edge: two lives. A fort takes one and breaks, a mirror or Krampus' horns just turn the blade
-  if(w==='edge'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){q.fort=0;guard.add(q.id);e.n=EDGE(m)>1?hurt(q,1,p):0}if(e.r==='hit'){e.n=hurt(q,EDGE(m),p);if(p.hp===1){e.bleed=1;cuts.push([q,p.id])}}}
+  if(w==='edge'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){q.fort=0;guard.add(q.id);e.n=EDGE(m)>1?hurt(q,1,p):0}// raid bosses don't bleed, so there the extra life lands with the slash. It isn't doubled on a stunned boss
+   if(e.r==='hit'){const last=p.hp===1;e.n=hurt(q,EDGE(m)+(last&&q.boss?1/dbl:0),p);if(last&&!q.boss){e.bleed=1;cuts.push([q,p.id])}}}
   if(w==='hammer'){const z=st(q);e.r=z==='dodge'?'dodge':z==='block'?'fort':z==='mirror'?'mirror':'hit';if(e.r==='fort'){q.fort=0;q.blocks++}if(e.r==='mirror')q.blocks++;if(e.r==='hit'){e.n=hurt(q,1,p);chill.push(q)}}}
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
@@ -211,6 +214,7 @@ function resolve(m,acts,rnd=Math.random){
   if(dmg[p.id])ev.push({e:'drop',id:p.id});
   else{m.gift=false;m.giftWait=2;ev.push({e:'item',id:p.id,k:openGift(p,rnd)})}}
  // a cut from Winter's Edge takes one more life at the end of the round after it
+ for(const q of live)if(q.bleed&&A[q.id].t==='bandage'){q.bleed='';ev.push({e:'bandage',id:q.id})}
  for(const q of live)if(q.bleed){const b=by(q.bleed);q.bleed='';if(!gone.has(q.id))ev.push({e:'bleed',id:q.id,by:b.id,n:hurt(q,1,b)})}for(const[q,b]of cuts)q.bleed=b;
  for(const b of live)if(b.axe){const q=by(b.axe),up=!duel(m)&&q&&q.alive&&!gone.has(q.id),r=up?ward(q):'none',e={e:'axe',id:b.axe,by:b.id,r,n:0};b.axe='';if(r==='hit')e.n=hurt(q,1,b);else if(up)guarded(q,r);ev.push(e);if(!duel(m)&&!m.boss)b.rest=m.round+AXE_REST+1}for(const[q,b]of axes)by(b).axe=q.id;
  const down=[],one=new Set(live.filter(p=>p.hp===1).map(p=>p.id));
@@ -283,6 +287,7 @@ const AXE_W=3;
 function botMove(m,id,rnd=Math.random){
  if(m.boss)return raidMove(m,id,rnd);
  const p=m.players.find(q=>q.id===id),foes=m.players.filter(q=>q.alive&&isFoe(m,p,q)),mates=m.teams?m.players.filter(q=>q!==p&&q.team===p.team):[],armed=foes.filter(q=>q.ammo>0).length;
+ if(p.bleed&&p.hp===1&&legal(m,p,{t:'bandage'}))return{t:'bandage'};
  const w=[],add=(a,n)=>{if(n>0&&legal(m,p,a))w.push([a,n])},K=POWERS[p.char]&&POWERS[p.char].k;
  // bots know no more than a person would: on Nightmare they read his body language about two times in three
  const I=m.intent,nA=m.players.filter(q=>q.alive&&!q.boss).length,knows=m.boss&&(m.dif<2||I.k==='stun'||rnd()<.65),grp=m.boss?CLUE[I.k]:0;
