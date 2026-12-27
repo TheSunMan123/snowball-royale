@@ -613,7 +613,7 @@ async function play(res,after,cb){
    if(b.res==='dodge'){burst(e,14,2.5,.1);cb.on('dodge',b)}
    else if(b.res==='block'){burst(e,18,3,.11);shock(e,1);to(v,{fort:.8},.06).then(()=>to(v,{fort:1},.2));cb.on('block',b)}
    else if(b.res==='mirror'){if(v===boss)to(v.p,{lean:.7},.07,ez.out).then(()=>to(v.p,{lean:.3},.25));shock(e,2.2,v===boss?'#ffb08a':'#7fdcff');burst(e,16,3,.09,['#bff0ff','#fff']);cb.on('mirror',b);await fly(e,head(a),b.g,.42,b.zp);hitFx(a,b.g,()=>cb.on('hit',{id:a.id,n:b.n,by:v.id}))}
-   else{if(b.res==='smash'){burst(e,40,5,.2);to(v,{fort:-.4},.1);cb.on('smash',b)}if(b.fury===2){const m=head(v),s1=s.clone();cb.on('sfx','thunder2');flash(.7);bolt(()=>s1,()=>m,{w:.11,j:.11,n:6,br:5});for(let i=0;i<7;i++)wait(.05+i*.07).then(()=>crackle(v,.7))}hitFx(v,b.g||!!b.fury,()=>{if(b.fury)cb.on('fury',b);cb.on('hit',{id:v.id,n:b.n,by:a.id})},b.fury===2?'#3d66ff':b.fury?'#b46bff':undefined);if(slowed)scale=1}
+   else{if(b.res==='smash'){burst(e,40,5,.2);to(v,{fort:-.4},.1);cb.on('smash',b)}if(b.fury===2){const m=head(v),s1=s.clone();cb.on('sfx','thunder2');flash(.7);bolt(()=>s1,()=>m,{w:.11,j:.11,n:6,br:5});for(let i=0;i<7;i++)wait(.05+i*.07).then(()=>crackle(v,.7))}hitFx(v,b.g||!!b.fury,()=>{if(b.fury)cb.on('fury',b);if(b.gd)cb.on('getback',b.by);cb.on('hit',{id:v.id,n:b.n,by:a.id,gd:b.gd})},b.fury===2?'#3d66ff':b.fury?'#b46bff':undefined);if(slowed)scale=1}
   }));scale=1}
  if(balls.length||blz.length){done([...balls,...blz].map(b=>b.by).concat(dec.map(a=>a.id)));await wait(.3)}
  // 6. the boss answers, then the fallen fall, then presents open and friends come back
@@ -630,7 +630,7 @@ async function play(res,after,cb){
  // Christmas Miracle: light pours down and he stands back up
  for(const e of all('miracle')){await calm();await miracle(by(e.id),cb)}
  // Last Stand: down to one life, he plants his feet and the fight changes
- for(const e of all('enrage')){if(after.over)break;await calm();await enrage(e,cb)}
+ for(const e of all('feud')){if(after.over)break;await calm();await grudge(e,cb)}
  for(const e of all('charge')){if(after.over)break;await calm();await chargeUp(e,cb)}
  for(const e of all('stand')){if(after.over)break;await calm();const a=by(e.id),g=new T.Vector3(a.home.x,.1,a.home.z);a.low=true;await wait(.55);to(a.p,{lean:.3,sq:.16,aR:-1.1,aL:.4},.16,ez.out);await wait(.2);cb.on('stand',e);for(let i=0;i<3;i++)wait(i*.09).then(()=>shock(g,2+i*1.2,i%2?'#fff':'#b46bff',true));burst(head(a),40,4,.13,['#b46bff','#7a2dff','#fff'],1.3,2);const gl=glow('#9a4dff',.1,[a.home.x,1.1*a.s,a.home.z+.4],.9);tmp.add(gl);tw(.7,t=>{gl.scale.setScalar(.4+3.6*t);gl.material.opacity=.9*(1-t);if(t===1){tmp.remove(gl);gl.material.dispose()}});kick(.18);to(a.p,{lean:-.1,sq:-.1,aR:-2.6,aL:-.4},.18,ez.back);await wait(.5);to(a.p,{lean:0,sq:0,aR:0,aL:0},.3);await wait(.15)}
  for(const e of all('loot')){const a=by(e.id),v=by(e.from);for(let i=0;i<e.n;i++){fly(head(v),head(a),false,.45).then(()=>setAmmo(a,Math.min(6,a.ammo+1)));await wait(.12)}await wait(.4);cb.on('loot',e)}for(const e of all('spawn'))if(!after.over)await caller(e,cb);
