@@ -1114,7 +1114,7 @@ local function layLobby()
 	-- under the character: rarity, name, power and passive
 	local bottom = if wide then H - 12 else H - ph - 66
 	local ch = if short then 50 else 60
-	local pair = math.min(cw - 24, 500)
+	local pair = math.min(cw - (if wide then 124 else 24), 500)
 	for i, x in chips do
 		x.b.Size = UDim2.fromOffset(if single then math.min(pair, 260) else pair / 2 - 5, ch)
 		x.b.AnchorPoint = Vector2.new(0.5, 1)

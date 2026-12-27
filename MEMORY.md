@@ -541,6 +541,7 @@ One web unit is 3 studs. Studio turns imported models half way round (`FLIP`).
 - `./game.sh` checks the code and builds the game. `./tour.sh tests/plan1.lua` builds a file that plays scripted rounds, to look at any power (plans 1 to 8; each line is a character and what everybody does). `OUT=folder` says where the copy goes.
 - In Studio: F5 plays, Test > Device Simulator is a phone, F7 is a server where you can add two players. Close old windows first: several at once run his laptop out of memory.
 - Checked Dec 27 in Studio: every power, items, storm, 8 players, full matches start to finish, a phone screen on its side, somebody joining halfway, and two players in one match. **Not checked:** a real phone, two real people over the internet, saving between visits (it needs a published game), the invite button.
+- After testing, close every Studio window you opened and hand the screen back.
 - Worth remembering: easing can reach exactly 1 a frame early, so `tw` only passes 1 on the real last frame. The screen size can be 1x1 when the game loads, so everything is laid out again when it changes.
 
 ## History
