@@ -13,7 +13,7 @@ with P() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
     g=b.new_page(viewport={'width':w,'height':h}); g.on('pageerror',lambda e:print('ERR',(e.stack or str(e))[:500])); X=lambda c:g.evaluate("c=>__x(c)",c)
     g.add_init_script(VC+"localStorage.setItem('sbroyale',JSON.stringify({char:"+__import__('os').environ.get('CH','23')+",rivals:%d,name:'Sunny',seen:true,log:99}));"%riv); g.goto('file://'+__import__('os').path.abspath('dbg.html')); g.wait_for_timeout(1500)
-    RV=__import__('os').environ.get('RV'); X("lurker=()=>{%s}"%(f"seats[2].char={RV}" if RV else "")); RD=__import__('os').environ.get('RAID'); g.click('.raidb.'+RD if RD else '#bsolo'); g.click('#go'); g.click('#go'); g.wait_for_function("__sb.phase==='pick'",timeout=120000); g.wait_for_timeout(1500); g.evaluate("__man(true)")
+    RV=__import__('os').environ.get('RV'); X("(()=>{const r=Math.random;if(%d)Math.random=()=>r()*.49;})();0"%int(__import__("os").environ.get("BLEED","0"))); X("lurker=()=>{%s}"%(f"seats[2].char={RV}" if RV else "")); RD=__import__('os').environ.get('RAID'); g.click('.raidb.'+RD if RD else '#bsolo'); g.click('#go'); g.click('#go'); g.wait_for_function("__sb.phase==='pick'",timeout=120000); g.wait_for_timeout(1500); g.evaluate("__man(true)")
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r','30','-i','-','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-crf','20',out],stdin=subprocess.PIPE); n=0
     def step():
         global n; g.evaluate("(async()=>{window.__skip=true;await __step(16.67);window.__skip=false;await __step(16.67)})()"); ff.stdin.write(g.screenshot(type='jpeg',quality=85)); n+=1

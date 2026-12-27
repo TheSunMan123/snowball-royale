@@ -76,26 +76,38 @@ const dusk=(hex,s1=.6,h1=.4)=>{const s0=sun.intensity,h0=hemi.intensity,g0=skyU.
 const onlyShow=L=>avs.forEach(x=>{x.g.visible=!L||L.includes(x);x.w.visible=!L||x.fort>.2&&L.length>1;x.ring.visible=x.am.visible=!L}),stageOff=on=>{if(gf)gf.visible=!on;if(beam)beam.visible=!on};
 const look2=(p,l,k,snap,off=0)=>{cineK=k;goal.p.copy(p);goal.l.copy(l);goal.off=off;if(snap){view.p.copy(p);view.l.copy(l);view.off=off}};
 const backToArena=()=>{shot('arena');view.p.copy(goal.p);view.l.copy(goal.l);view.off=goal.off;cineK=0};
+// the Hunter's gun. At rest it hangs from his right hand. Raised (k=1) the stock sits against his shoulder: he turns side on, both hands hold it, and his cheek goes down to the sight
+const kq=new T.Quaternion(),kp=new T.Vector3(),ke=new T.Euler(),kv=new T.Vector3(),kd=new T.Vector3(),kD=new T.Vector3(),TWI=.62,GUNP=[.3,1.3,.36];
+function shoulder(a,k){const K=a.kat,rc=a.rec||0;if(K.parent!==a.t)a.t.add(K);
+ a.t.rotation.y=TWI*k;a.R.scale.y=a.L.scale.y=1;a.R.updateMatrix();
+ K.position.set(.08,-.56,.06).applyMatrix4(a.R.matrix);K.quaternion.copy(a.R.quaternion).multiply(kq.setFromEuler(ke.set(-1.25-a.R.rotation.x,0,0)));
+ a.h.position.x=.1*k;a.h.position.z=-.04*k-.07*rc;a.h.position.y=1.5-.05*k;if(k<.002)return;
+ // where the gun goes, in body space, undoing the twist of his body
+ const c=Math.cos(TWI*k),s=Math.sin(TWI*k),un=v=>{const x=v.x*c-v.z*s,z=v.x*s+v.z*c;v.x=x;v.z=z;return v},pit=(a.aimP||0)+a.p.lean,cp=Math.cos(pit),sp=Math.sin(pit);
+ const at=(x,y,z)=>un(kv.set(GUNP[0]+x,GUNP[1]+y*cp+z*sp,GUNP[2]-.2*rc+z*cp-y*sp));
+ K.position.lerp(at(0,0,0),k);K.quaternion.slerp(kq.setFromEuler(ke.set(-pit-.3*rc,-TWI*k,0,'YXZ')),k);
+ a.h.rotation.y=lerp(a.h.rotation.y,.04,k);a.h.rotation.x=lerp(a.h.rotation.x,.07-pit*.6-.12*rc,k);a.h.rotation.z=lerp(a.h.rotation.z,-.2,k);
+ for(const[g,q,x,y,z]of[[a.R,1,.05,-.15,-.06],[a.L,-1,-.02,-.16,.44]]){kp.copy(at(x,y,z)).sub(g.position);const n=kp.length();kd.set(q*.08,-.56,.03);const n0=kd.length();g.quaternion.slerp(kq.setFromUnitVectors(kD.copy(kd).normalize(),kp.normalize()),k);g.scale.y=lerp(1,Math.min(1.5,n/n0),k)}}
 // what the crew does every frame
 function taigaStep(a,dt,ar){
- if(a.ci===HU&&a.kat)a.kat.rotation.set(lerp(-1.25,0,a.aimK||0)-ar,lerp(0,-.02,a.aimK||0),0);
+ if(a.ci===HU&&a.kat)shoulder(a,a.aimK||0);
  if(a.ci!==GR)return;const k=a.rk=lerp(a.rk||0,a.rage&&!a.dead?1:0,Math.min(1,dt*5)),o=a.maw=lerp(a.maw||0,a.roar||0,Math.min(1,dt*16));
  a.jaw.rotation.x=.3+o*.72+k*.14+Math.sin(now*(k>.5?9:2.4)+a.ph)*.03;a.haze.material.opacity=k*(.4+Math.sin(now*11)*.09);
  if(!a.redE){a.redE=new T.Group();for(const q of[-1,1])a.redE.add(glow('#ff2a12',.42,[q*.178,.052,.42],1));a.h.add(a.redE)}a.t.scale.setScalar(1+.07*k);a.h.scale.setScalar(1.08*(1+.07*k));a.redE.visible=k>.02||o>.05;a.redE.children.forEach(s=>s.material.opacity=Math.max(k,o));
  if(k>.5&&Math.random()<dt*16){vA.set(a.g.position.x+rr(-.8,.8)*a.s,.12,a.g.position.z+rr(-.6,.6)*a.s);burst(vA,1,.5,.15,['#ff2a12','#ff7a1a'],5,-.9)}if(k>.5&&now-(a.rgp||0)>.75){a.rgp=now;shock(new T.Vector3(a.g.position.x,.1,a.g.position.z),1.9*a.s,'#ff3b1f',true)}
  if(k>.5&&Math.random()<dt*7){vA.copy(head(a));vA.x+=Math.sin(a.g.rotation.y)*.6*a.s;vA.z+=Math.cos(a.g.rotation.y)*.6*a.s;vA.y-=.1;burst(vA,2,.7,.08,['#fff','#dfe6f5'],.6,-1.4)}}
 const muzzle=(a,q=1)=>a.kat.localToWorld(new T.Vector3(q*.075,0,1.24));
-function gunFire(a,q,cb){const m=muzzle(a,q),d=muzzle(a,q).sub(a.kat.localToWorld(new T.Vector3(q*.075,0,.4))).normalize();cb.on('sfx','blast');star(m.clone(),.8*a.s,'#8fc4ff');shock(m,1.5*a.s,'#cfe6ff');for(let i=0;i<4;i++)burst(m.clone().addScaledVector(d,.25*i),9,2.6,.13-.015*i,['#fff','#dcecff','#8fb8ff'],.5,1.5);kick(.32);to(a.p,{lean:-.34,sq:.1},.05,ez.out).then(()=>to(a.p,{lean:0,sq:0},.4,ez.back));return m}
+function gunFire(a,q,cb){const m=muzzle(a,q),d=muzzle(a,q).sub(a.kat.localToWorld(new T.Vector3(q*.075,0,.4))).normalize();cb.on('sfx','blast');star(m.clone(),.8*a.s,'#8fc4ff');shock(m,1.5*a.s,'#cfe6ff');for(let i=0;i<4;i++)burst(m.clone().addScaledVector(d,.25*i),9,2.6,.13-.015*i,['#fff','#dcecff','#8fb8ff'],.5,1.5);kick(.32);to(a,{rec:1},.045,ez.out).then(()=>to(a,{rec:0},.34,ez.io));to(a.p,{lean:-.16,sq:.07},.05,ez.out).then(()=>to(a.p,{lean:.05,sq:0},.34,ez.io));return m}
 // Double Barrel. Rares get a quick cutscene and move on (the owner's wish): the first shot of a match shows the gun coming level, the second skips that
 async function blast(e,cb){const a=by(e.by),v=by(e.to),s=a.s,first=!a.fired,big=v===boss,wide=Wd>Hd,P0=a.home.clone(),d=v.home.clone().sub(P0).setY(0).normalize(),R=new T.Vector3(-d.z,0,d.x),q=a.fired%2?1:-1,up=big&&v.dr?v.drop||0:0,far=wide?1.75:1.8,L=dusk('#152250',.75,.46);a.fired=(a.fired||0)+1;
- const turn=lerpA(0,yawTo(P0,v.home)-a.yaw,1),B=head(v);if(big)B.y=1.7*v.s+up;const end=B.clone();if(e.r==='fort')end.addScaledVector(d,-1.05).setY(.95);if(e.r==='mirror')end.addScaledVector(d,-1.05);if(e.r==='dodge')end.addScaledVector(d,3).setY(B.y+.2);if(e.r==='catch')end.setY(2.45*v.s);
+ const turn=lerpA(0,yawTo(P0,v.home)-a.yaw,1),B=head(v);if(big)B.y=1.7*v.s+up;const end=B.clone();if(e.r==='fort')end.addScaledVector(d,-1.05).setY(.95);if(e.r==='mirror')end.addScaledVector(d,-1.05);if(e.r==='dodge')end.addScaledVector(d,3).setY(B.y+.2);if(e.r==='catch')end.setY(2.45*v.s);a.aimP=cl(Math.atan2(end.y-1.35*s,Math.max(1,end.distanceTo(P0)-s)),-.3,.4);
  if(first){cb.on('blast',{s:'open',e});stageOff(true);onlyShow([a]);tw(.25,L);a.p.turn=turn;
   // 1. he snaps the barrels shut and brings them level
-  const spot=(u,w,y)=>P0.clone().addScaledVector(d,u*s).addScaledVector(R,w*s).setY(y*s);look2(spot(2.7*far,-1.5*far,1.15),spot(.1,.1,wide?1.02:1.32),3,true,wide?0:Hd*.03);look2(spot(2.15*far,-1.15*far,1.2),spot(.35,.05,wide?1:1.38),1.3,false,wide?0:Hd*.03);
-  await wait(.16);cb.on('sfx','cock');to(a,{aimK:1},.24,ez.io);to(a.p,{aR:-1.5,aL:-1.45,lean:.1},.24,ez.back);await wait(.34);cb.on('sfx','tick');await wait(.34);
+  const spot=(u,w,y)=>P0.clone().addScaledVector(d,u*s).addScaledVector(R,w*s).setY(y*s);look2(spot(2.6*far,-1.75*far,2.15),spot(wide?.1:.35,.1,wide?1.02:1.32),3,true,wide?0:Hd*.03);look2(spot(2.05*far,-1.5*far,2.1),spot(wide?.35:.62,.05,wide?1:1.36),1.3,false,wide?0:Hd*.03);
+  await wait(.16);cb.on('sfx','cock');to(a,{aimK:1},.3,ez.io);to(a.p,{lean:.05},.3,ez.io);await wait(.36);cb.on('sfx','tick');await wait(.34);
   // 2. straight back to the fight, gun already level
   onlyShow(null);stageOff(false);avs.forEach(x=>x.w.visible=true);backToArena();cb.on('blast',{s:'back',e});tw(.3,t=>L(1-t));await wait(.12)}
- else{to(a.p,{turn,aR:-1.5,aL:-1.45,lean:.1},.22,ez.back);to(a,{aimK:1},.22,ez.io);cb.on('sfx','cock');await wait(.34)}
+ else{to(a.p,{turn,lean:.05},.24,ez.io);to(a,{aimK:1},.24,ez.io);cb.on('sfx','cock');await wait(.34)}
  let hisBall=null,vs=null;const giant=e.pierce===2;if(e.pierce){to(v.p,{turn:lerpA(0,yawTo(v.home,P0)-v.yaw,1),aR:giant?-2.95:-3.6,aL:-2.2,lean:-.28,sq:.12},.2,ez.back);await wait(.26);to(v.p,{aR:-.3,aL:.4,lean:.4,sq:-.14},.09,ez.out).then(()=>to(v.p,{aR:0,aL:0,lean:0,sq:0,turn:0},.5,ez.back));setAmmo(v,Math.max(0,v.ammo-(giant?3:1)));hisBall=new T.Group();const b=S(ballM,[0,0,0],giant?.55:.24);b.add(ink(b.geometry));hisBall.add(b);vs=head(v);hisBall.position.copy(vs);tmp.add(hisBall);cb.on('sfx','whoosh')}
  const M0=gunFire(a,q,cb),ball=new T.Group(),bm=S(ballZ,[0,0,0],[.17,.17,.34]);bm.add(ink(bm.geometry));ball.add(bm,glow('#5f8dff',1.1,[0,0,0],.7));tmp.add(ball);cb.on('blast',{s:'fire',e});
  const dist=M0.distanceTo(end),meet=.46,D2=end.clone().sub(M0).normalize();ball.lookAt(end);ball.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),D2);let broke=false,lp=0;const dur=.26+dist*.024;
@@ -105,11 +117,11 @@ async function blast(e,cb){const a=by(e.by),v=by(e.to),s=a.s,first=!a.fired,big=
    if(t>=meet){broke=true;const p=ball.position.clone();tmp.remove(hisBall);cb.on('sfx','shatter');burst(p,giant?80:52,giant?7:5.4,giant?.2:.15,['#fff','#dcecff','#a9c6f5'],.8,4);for(let i=0;i<3;i++)wait(i*.03).then(()=>shock(p,1.6+i*1.1,i%2?'#8fb8ff':'#fff'));star(p,giant?1.1:.8,'#8fc4ff');kick(.2);if(!reduce){scale=.2;tw(.075,()=>{},ez.lin).then(()=>scale=1)}cb.on('blast',{s:'pierce',e})}}},ez.lin);scale=1;tmp.remove(ball);ball.children[1].material.dispose();
  // 3. it lands
  const col=['#fff','#cfe0ff','#7ea6ff'];
- if(e.r==='hit'){to(v,{fort:-.4},.1);burst(end,e.mad?74:46,e.mad?7.5:6,.16,col);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}),'#5f8dff',.95);if(e.mad)kick(.5)}
+ if(e.r==='hit'){to(v,{fort:-.4},.1);burst(end,e.mad?74:46,e.mad?7.5:6,.16,col);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}),'#5f8dff',.95);if(e.mad)kick(.5);if(e.bleed){const m=head(v);wait(.3).then(()=>{burst(m,26,2.6,.12,['#ff2f55','#b46bff','#ffc2d2'],.8,7);cb.on('edge',{s:'bleed',id:v.id})})}}
  else if(e.r==='fort'){burst(end,22,3.6,.13);shock(end,1.2);to(v,{fort:.72},.06).then(()=>to(v,{fort:1},.2));cb.on('block',{to:v.id})}
  else if(e.r==='mirror'){shock(end,2.2,'#7fdcff');burst(end,26,4,.12,['#bff0ff','#fff']);cb.on('sfx','clang');cb.on('block',{to:v.id})}
  else if(e.r==='catch')caught(v,end,1,cb,a.id);else cb.on('dodge',{to:v.id});
- await wait(.3);to(a,{aimK:0},.3,ez.io);to(a.p,{aR:0,aL:0,lean:0,turn:0},.32,ez.back);cb.on('blast',{s:'close',e});await wait(.15)}
+ await wait(e.r==='hit'&&e.bleed?1.5:.3);to(a,{aimK:0},.3,ez.io);to(a.p,{lean:0,turn:0},.32,ez.back);cb.on('blast',{s:'close',e});await wait(.15)}
 // Rage: he gathers himself, rears up and lets it out
 async function rage(e,cb){const a=by(e.by),s=a.s,P0=a.home.clone(),wide=Wd>Hd,far=wide?1.15:1.85,D0=new T.Vector3(P0.x>0?-.3:.3,0,.95).normalize(),R=new T.Vector3(D0.z,0,-D0.x),L=dusk('#2c0c18',.62,.36),spot=(u,w,y)=>P0.clone().addScaledVector(D0,u*s).addScaledVector(R,w*s).setY(y*s),off=wide?0:Hd*.04,red=['#ff3b1f','#ff8a3a','#fff'],white=['#fff','#dfe6f5'];
  cb.on('rage',{s:'open',e});stageOff(true);onlyShow([a]);tw(.3,L);a.p.turn=lerpA(0,Math.atan2(D0.x,D0.z)-a.yaw,1);look2(spot(3.5*far,-.9*far,.75),spot(0,0,1.25),3,true,off);look2(spot(2.5*far,-.45*far,.95),spot(0,.02,1.5),2.4,false,off);
