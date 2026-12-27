@@ -58,12 +58,13 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`, `009_lend_mjolnir.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`, `009_lend_mjolnir.sql`, `010_horseman_shards.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
 | `src/storm.js` | Mjolnir: model, axe, lightning (`bolt`, `spark`, `crackle`), Thunder Throw, the axe coming home. Goes in after `deep.js` |
 | `src/taiga.js` | The Taiga crew: Hunter, Greg, Lumi and Murray, their models and power animations. Goes in after `storm.js` |
+| `src/heart.js` | The heart of the woods: the Hound, the Frost Wisp and the Horseman's moves as a boss. Goes in after `taiga.js` |
 | `src/crew.jpg` | The group picture in the change log. `build.py` swaps it in for `@@crew.jpg` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
@@ -222,7 +223,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 The owner's idea: a story mode through different worlds, each ending with a boss. Solo for now, co-op later.
 
-- **World 1, the Hollow Woods:** a haunted forest with snow. **15 stages** (he first said 30; he agreed to 15 so each one can bring something new): 1 to 5 the edge of the woods, 6 to 10 deep woods, 11 to 15 the heart. **Stages 1 to 10 are built.** The owner likes how Adventure turned out. The rest show as "Coming soon".
+- **World 1, the Hollow Woods:** a haunted forest with snow. **15 stages** (he first said 30; he agreed to 15 so each one can bring something new): 1 to 5 the edge of the woods, 6 to 10 deep woods, 11 to 15 the heart. **All 15 are built.** The owner likes how Adventure turned out.
 - **Story:** the village's Christmas lights are gone. Wick, a little lantern and the last light left, leads you after them. Lines are in `TALK` and `AFTER` in `story.js`, at most four short ones per stage, tap to skip. They only play until the stage is beaten.
 - **A stage** is waves of creatures (`WORLDS`, `FOES` in the engine), one player against up to three. It runs on the normal round code: `newStory`, `planS`, `foeMoves`, `foeAfter`, `nextWave`. There's no clock, no sudden death, and powers work from round 1.
 - **Every creature shows its next move** over its head, so a round is a small puzzle. Each has one trick:
@@ -235,6 +236,9 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 | Pumpkin | 3 | rest, wind up, giant | One hit while he winds up and he drops it |
 | Stump | 1 | pack, throw, build | Behind a wall (`p.wall`). The first hit only breaks it (a giant goes through), and he builds it again |
 | Old Hollow (stage 10) | 8 | snow, roots, deep breath, spit, rest | Block the snow. Roots ignore forts, but any hit that round stops them. His breath swallows up to 3 snowballs, which he spits back as a giant; block it and he chokes, which means double damage for two rounds. Half health changes the order |
+| Hound (11 on) | 1 | prowl, prowl, bite | The bite takes 2 if you're reloading, digging or grabbing. He prowls twice, or two Hounds would never leave you time to reload |
+| Frost Wisp (12 on) | 2 | pack, freeze, throw | You lose a turn unless you block or hit her that round |
+| Headless Horseman (stage 15) | 6 | charge, wait, burning pumpkin, call a Hound | His pumpkin takes 2 hits before he can be hurt (`p.pk`), and drops 2 snowballs when it comes off. Then he's bare for two rounds, spends a third lighting a new one, and his next order is meaner (`seqs`). The charge takes a life and every snowball. A fort stops the pumpkin but melts |
 | Strawjack (stage 5) | 7 | swing, rest, call, wind up, giant, rest | Double damage when worn out, 2 damage stops his giant, furious at half health |
 
 - **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
@@ -242,11 +246,9 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 - **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
 - **Balance:** win rates for a careful player are 94, 94, 91, 71, 64, 78, 76, 63, 57 and 53% for stages 1 to 10 (someone still learning: 29% on stage 10); 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%. Stage 2 was too easy (99%), so both its waves are now a Crow and a Twig: 81% for someone still learning, 94% for a careful player.
 
-**Planned next, agreed with the owner:**
-- **Stages 11 to 14:** the heart of the woods. Nothing designed yet; a new creature or two and mixed waves. `BIG` in `story.js` holds everything the screens need for a mini boss.
-- **Stage 15, the Headless Horseman:** he steals the lights to keep his pumpkin head burning. You knock the pumpkin off before you can hurt him, and each new one makes him meaner. Hard enough that a good player wins about 1 in 3.
-- **The playable version is built** (see [Characters](#characters)), 6 shards, but nothing drops them yet.
-- **His shards:** 5% per win on stages 1 to 14, but at most 2 until the boss is beaten. The boss always drops 1. The database must decide the drops, so stage wins need to be saved as matches first.
+- **Stages 11 to 15, win rates** for learner / careful / expert: 70/85/98, 40/61/84, 55/82/97, 20/45/75, and 9/29/68 for the Horseman (about 1 in 3 was the aim). The Hollow Road is 35/56/76.
+- **The Hollow Road** (the owner's idea): a side stage on the map that opens when the Horseman is beaten. Three random waves from the whole woods (`WORLDS[0].road`, `roadWaves`), never a boss, as often as you like. Stage number `'road'`.
+- **Horseman shards**, 6 to unlock: the first win over him always gives one, repeat wins 30%, the road 20%, with the usual luck rule at 1.5 (at most 8 road wins for one, about 21 on average for all of them). These wins are saved as matches of kind `rider` and `road`, kept out of the player's normal stats. The database decides (`sb_save`); `RODDS` in `story.js` only shows it.
 
 ## Raids
 
@@ -298,7 +300,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - **The end of a raid shows a reward card** (`rewardCard` in `ui.js`), because the owner found the old line of small white text hard to read. One card per outcome: checking, found, no luck (with a luck bar), too little damage, lost, already owned, guest, one phone. In raids the award boxes hide on phones to make room. Pictures of all of them: `tools/reward_cards.py`.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun. `select game.lend_mjolnir('Name',true);` lends Mjolnir, and `false` takes him back.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun. `select game.lend_mjolnir('Name',true);` lends Mjolnir, and `false` takes him back. `select game.give_horseman('Name',6);` sets how many Horseman shards somebody has.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
@@ -410,6 +412,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/film_shogun_strike.py open,fort,dragon,krampus`, `film_shogun_moves.py` | His strike and other moves, frame by frame |
 | `python3 tools/film_shogun_match.py "power" out.mp4 390 780 3` | A smooth film of his strike in a match. `fort` for a rival behind a fort, and `TT=1` in front picks another rival |
 | `node tools/sim_shards.js`, `sim_yuki_raids.js`, `sim_raid_damage.js` | Raids needed to unlock Krampus, Yuki against other characters, and damage by kind of player |
+| `node tools/check_heart_rules.js`, `python3 tools/horseman_shards.py` | The Hound, Frost Wisp, Horseman boss and road rules, and his shards from first win to unlock against the local database |
+| `python3 tools/film_foes.py`, `photo_stage.py` | Films any creatures frame by frame (`ST=14` picks the stage), and photographs a stage at four screen sizes |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
 | `python3 tools/accounts_in_game.py` | Sign up, log in, save, no connection, guest and invite links, in the game |
 | `python3 tools/shards_in_game.py`, `online_krampus_ownership.py` | Shard drops, the unlock, bad luck protection, and that nobody can fake having Krampus online |
@@ -425,6 +429,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 ## Traps to avoid
 
+- **A shard's reveal must not compare shard counts.** Two saves can answer in either order, so the count may already include the new shard. Trust `rolled` and `drop` from `sb_save`.
+- **Event names are shared.** Every `e:` name in the engine is one namespace, in `play` and `reveal` too. `charge` (Mjolnir) and `crack` (Frostfang) were taken, so the Horseman uses `ride` and `pcrack`.
 - The woods have fog. It follows the camera (`woodsStep`), because a fixed fog hid everything on small screens where the camera sits further back.
 
 - **`n` in the boss plans is the number of players still alive.** Use `m.players.length` for the team size. Getting this wrong made both bosses go easy on the last survivor.
@@ -452,10 +458,9 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
 
 **Asked for, do next**
-- The rest of Adventure (see [Adventure](#adventure)): stages 11 to 14, then the Horseman's boss stage and his shards.
+- **World 2, the Fallen Kingdom:** 15 stages, a little harder than the woods, ending with the **Corrupt King** (Legendary, locked). Kit agreed: **Impale** (leaps and stabs with a black trident and red lightning, 1 life, and the rival **kneels**: they can't attack him next round) and **Broken Crown** (the first time he drops to 1 life, Impale comes back once).
 
 **Ideas to come back to (nothing built)**
-- **A separate stage for farming the Horseman's shards** (the owner's idea, Dec 26, for later): its own spot on the Adventure map with randomly generated enemies. Beat it for a chance at a shard, and play it as often as you like. This may replace the plan of 5% per win on stages 1 to 14; ask him. Still open: the drop chance, whether it opens before or after the boss is beaten, and how hard it is. The database must decide the drops, as with raids.
 - **Hard mode for Adventure** (agreed, for later): opens after beating the woods, so the normal stages stay friendly for new players.
 - **Stage 3 with two Ghosts at the end** (63% for a learner, 86% for a careful player). Suggested along with the stage 2 change; the owner hasn't said yes.
 - **A raid for Mjolnir's shards**, for example a frost giant. Not designed.
@@ -474,6 +479,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 46 | Dec 27 | The Hollow Woods finished: stages 11 to 15, the Hound, the Frost Wisp, the Horseman as a boss, his shards and the Hollow Road |
 | 45 | Dec 27 | Greg nerf: a fort fully blocks his raging throws |
 | 44 | Dec 27 | Bandage, a move that stops bleeding. Raid bosses don't bleed, and Last Stand's slash does 3 to them instead |
 | 43 | Dec 27 | Grudge replaces the Hunter and Greg's old rivalry. The Hunter rests a round between shots |

@@ -34,7 +34,9 @@ const POWERS=[
 {k:'blast',n:'Double Barrel',s:'Shoot',d:'Fire a snowball for a life. If your target threw at you, it goes right through their snowball. Half the time the hit makes them bleed. Works twice, with a round of rest in between',aim:1},
 {k:'rage',n:'Rage',s:'Rage',d:'Roar and shake loose 2 snowballs. For the next 3 rounds every throw takes 2 lives, but a fort stops it and you can\'t block'},
 {k:'pounce',n:'Pounce',s:'Pounce',d:'Leap on a rival for a life. It takes 2 if they\'re reloading or going for the present. A fort stops it',aim:1},
-{k:'antler',n:'Antler catch',s:'Catch',d:'Every snowball thrown at you this round lands in your antlers, and you keep it. You find one more on the way'}];
+{k:'antler',n:'Antler catch',s:'Catch',d:'Every snowball thrown at you this round lands in your antlers, and you keep it. You find one more on the way'},
+// 27 and 28 live in the heart of the Hollow Woods
+...Array.from({length:2},()=>({k:'none',n:'',s:'',d:''}))];
 // how many times a power works in a match. Everyone else gets one
 const USES={23:2},uses=c=>USES[c]||1;
 // always on, for legendary characters only. Playable versions, not raid bosses
@@ -121,7 +123,7 @@ function resolve(m,acts,rnd=Math.random){
  for(const p of live){A[p.id]=p.boss?{t:'boss',k:m.intent.k}:p.foe?p.frozen?{t:'frozen'}:{...p.act}:p.frozen?{t:'frozen'}:legal(m,p,acts[p.id])?{t:acts[p.id].t,to:acts[p.id].to}:p.ammo<RULES.maxAmmo?{t:'load'}:{t:'idle'};p.frozen=false;dmg[p.id]=0;from[p.id]=[]}
  // The Hunter and Greg hold a grudge, once a match each: whoever the other one has hurt takes 2 lives with his next hit on him (the Hunter only with his gun). fd: 1 holding it, 2 used. Never more than 2, never through a fort
  const rivals=(a,b)=>!!a&&!!b&&!a.boss&&!b.boss&&(a.char===23&&b.char===24||a.char===24&&b.char===23);let hitBack=0;
- const air=boss&&m.intent.k==='fly',hurt=(v,n,b)=>{if(b&&b.fd===1&&n===1&&rivals(v,b)&&A[v.id]&&A[v.id].t!=='block'&&(b.char===24||A[b.id]&&A[b.id].t==='power')){b.fd=2;n=2;hitBack=1}if(v.wall){v.wall=0;if(!--n)return 0}if(n>1&&hasHead(v)&&!duel(m)){v.headless=true;ev.push({e:'head',id:v.id});return 0}if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}if(v.foe&&A[v.id].t==='rest')n*=2;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
+ const air=boss&&m.intent.k==='fly',struck=new Set(),hurt=(v,n,b)=>{if(v.pk>0&&n>0){v.pk=Math.max(0,v.pk-Math.ceil(n));struck.add(v.id);ev.push({e:'crack',id:v.id,left:v.pk});if(!v.pk)v.bare=3;return 0}if(b&&b.fd===1&&n===1&&rivals(v,b)&&A[v.id]&&A[v.id].t!=='block'&&(b.char===24||A[b.id]&&A[b.id].t==='power')){b.fd=2;n=2;hitBack=1}if(v.wall){v.wall=0;if(!--n)return 0}if(n>1&&!v.foe&&hasHead(v)&&!duel(m)){v.headless=true;ev.push({e:'head',id:v.id});return 0}if(v.boss){if(m.intent.k==='armor'){m.shell+=n;if(b&&b!==v)b.hits+=n;return n}if(air)m.down=true;n*=dbl}if(v.foe&&A[v.id].t==='rest'&&!A[v.id].calm)n*=2;dmg[v.id]+=n;if(b&&b!==v)from[v.id].push([b,n]);return n};
  const st=q=>{const a=A[q.id];return a.t==='power'&&(q.char===0||q.char===9||q.char===4||m.story&&q.char===11||q.char===26&&(m.boss||m.story))||a.t==='fade'||a.t==='circle'?'dodge':a.t};
  // the legendary move lands before anything else. Whoever it buries loses their move, and a move aimed at them is kept for later
  const gone=new Set(),lists=live.filter(p=>A[p.id].t==='power'&&POWERS[p.char].k==='wrath');
@@ -182,7 +184,7 @@ function resolve(m,acts,rnd=Math.random){
   else if(q.char===26&&s==='power'){res='catch';n=0;full(q,g?2:1)}
   else if(air&&q.boss&&!g){res='dodge';n=0}
   else if(s==='mirror'||q.boss&&m.intent.k==='guard'){res='mirror';n=hurt(p,n,q)}
-  else if(s==='block'){guard.add(q.id);const thru=g&&!rg;res=thru?'smash':'block';n=thru?1:0;if(!thru)q.blocks++; /* a raging throw is no match for a fort, a real giant is */if(n)n=hurt(q,n,by2)}
+  else if(s==='block'){guard.add(q.id);const lob=p.foe&&A[p.id].lob,thru=g&&!rg&&!lob;res=thru?'smash':'block';n=thru?1:0;if(!thru)q.blocks++;if(lob)q.fort=0; /* a raging throw is no match for a fort, a real giant is */if(n)n=hurt(q,n,by2)}
   else{if(!g&&zap.has(p.id)&&A[p.id].t==='throw'){n++;fury=2}else if(!g&&fierce(m,p)&&(!duel(m)||p.ammo>0)){if(duel(m))p.ammo--;n++;fury=1}n=hurt(q,fury&&q.boss&&dbl>1?n-.5:n,by2)}
   q.grudge[by2.id]=(q.grudge[by2.id]||0)+(res==='mirror'?0:1);
   ev.push({e:'ball',by:p.id,to:q.id,g,res,n,...(via?{via}:{}),...(fury?{fury}:{}),...(rg?{rg:1}:{}),...(hitBack?{gd:1}:{}),...(!g&&zap.has(p.id)&&A[p.id].t==='throw'?{zp:1}:{})})}
@@ -207,7 +209,7 @@ function resolve(m,acts,rnd=Math.random){
    else if(I.k==='frost'){chill.push(q);e.out.push([id,'frost',0])}
    else e.out.push([id,'hit',hurt(q,n,boss)])}
   ev.push(e)}
- if(m.story)foeMoves(m,A,ev,{live,dmg,gone,hurt,st,by});
+ if(m.story)foeMoves(m,A,ev,{live,dmg,gone,hurt,st,by,chill,struck});
  const grab=live.filter(p=>A[p.id].t==='grab');
  if(grab.length>1)ev.push({e:'bump',ids:grab.map(p=>p.id)});
  if(grab.length===1){const p=grab[0];
@@ -321,6 +323,12 @@ const FOES={
  pump:{c:17,n:'Pumpkin',hp:3,seq:['nap','wind','giant'],brk:1,d:'Winds up, then throws a giant snowball for 2 lives',tip:'Hit him while he winds up and he drops it'},
  straw:{c:18,n:'Strawjack',hp:7,seq:['fork','rest','call','wind','giant','rest'],mad:['fork','call','rest','fork','wind','giant','rest'],brk:2,big:true,d:'Swings his pitchfork, calls crows and throws giants',tip:'Save your giants for when he\'s worn out'},
  stump:{c:20,n:'Stump',hp:1,wall:1,seq:['load','throw','build'],d:'Hides behind a wall. The first hit only breaks it',tip:'Break the wall, then hit him before he builds it again'},
+ // prowl: circles you, bite: 2 lives if you're reloading or going for the present, frost: freezes you unless you block it or hit her first
+ // the Horseman: his burning pumpkin (p.pk) takes every hit until it breaks. Then he stumbles around headless, and that's when he can be hurt. Each new pumpkin makes him meaner
+ // charge: rides you down for a life and takes all your snowballs, lob: a burning pumpkin for 2 lives. A fort stops it, but melts, grope: headless, light: puts on a new pumpkin
+ hound:{c:27,n:'Hound',hp:1,seq:['prowl','prowl','bite'],d:'Prowls around you, then bites. It takes 2 lives if you\'re reloading or going for the present',tip:'Never reload while it bites'},
+ wisp:{c:28,n:'Frost Wisp',hp:2,seq:['load','frost','throw'],d:'Breathes frost and freezes you, so you lose your next turn',tip:'Hit her while she breathes in, or block it'},
+ rider:{c:19,n:'Headless Horseman',hp:6,pk:2,call:'hound',seqs:[['charge','rest0','lob','rest0'],['charge','lob','rest0','call'],['charge','lob','charge','rest0']],seq:['charge'],big:true,d:'His burning pumpkin takes every hit until you knock it off. Then he can be hurt, until he finds a new one',tip:'Knock the pumpkin off, then hit him with everything you have'},
  hollow:{c:21,n:'Old Hollow',hp:8,seq:['shake','roots','gulp','spit','rest'],mad:['roots','shake','gulp','spit','rest'],big:true,d:'Shakes down snow, sends up roots and swallows your snowballs',tip:'Block when he breathes in, and he chokes'}};
 const LIVES3=RULES.lives;
 const WORLDS=[{k:'woods',n:'The Hollow Woods',s:15,stages:[
@@ -333,30 +341,47 @@ const WORLDS=[{k:'woods',n:'The Hollow Woods',s:15,stages:[
  {n:'Cold company',w:[['crow','stump'],['ghost','twig']]},
  {n:'Something rotten',w:[['twig','pump'],['stump','crow']]},
  {n:'Eyes everywhere',w:[['crow','crow'],['twig','stump'],['ghost','pump']]},
- {n:'Old Hollow',w:[['twig'],['hollow']],mini:'hollow'}]}];
-function addFoe(m,k,i=0){const f=FOES[k],p={...newPlayer('f'+(++m.fid),f.n,f.c,true,1),foe:k,hp:f.hp,max:f.hp,ammo:0,fort:0,pow:0,c:f.big?0:i%2,act:null,loot:0,...(f.wall?{wall:1}:{})};if(f.brk&&!f.big)p.c=0;m.players.push(p);return p}
-function newStory(p,world,stage){const S=WORLDS[world].stages[stage],m={...newMatch([p],true),story:{w:world,s:stage},wave:0,waves:S.w,fid:0,clear:false,giftWait:2};m.players[0].team=0;S.w[0].forEach((k,i)=>addFoe(m,k,i));return m}
+ {n:'Old Hollow',w:[['twig'],['hollow']],mini:'hollow'},
+ {n:'The heart of the woods',w:[['hound','twig'],['hound','ghost']]},
+ {n:'Cold breath',w:[['wisp','twig'],['wisp','crow']]},
+ {n:'The pack',w:[['hound','crow'],['hound','hound'],['stump','wisp']]},
+ {n:'Hoofprints',w:[['ghost','hound'],['wisp','twig'],['pump','hound']]},
+ {n:'The Headless Horseman',w:[['hound'],['rider']],mini:'rider',boss:1}],
+ road:{n:'The Hollow Road',pool:{twig:1,crow:2,stump:2,ghost:2.5,hound:2,wisp:2.5,pump:3},budget:[2.5,4.5,5.5]}}];
+// the road is different every time: three waves, picked at random but never too much at once
+function roadWaves(R,rnd=Math.random){const K=Object.keys(R.pool);return R.budget.map(b=>{const w=[];let left=b;while(w.length<3){const o=K.filter(k=>R.pool[k]<=left&&w.filter(x=>x===k).length<2);if(!o.length)break;const k=o[Math.floor(rnd()*o.length)];w.push(k);left-=R.pool[k];if(left<1||w.length===2&&left<2)break}return w})}
+const stageOf=(w,s)=>s==='road'?WORLDS[w].road:WORLDS[w].stages[s];
+function addFoe(m,k,i=0){const f=FOES[k],p={...newPlayer('f'+(++m.fid),f.n,f.c,true,1),foe:k,hp:f.hp,max:f.hp,ammo:0,fort:0,pow:0,c:f.big?0:i%2,...(f.pk?{pk:f.pk,tier:0}:{}),act:null,loot:0,...(f.wall?{wall:1}:{})};if(f.brk&&!f.big)p.c=0;m.players.push(p);return p}
+function newStory(p,world,stage,rnd=Math.random){const S0=stageOf(world,stage),S=stage==='road'?{...S0,w:roadWaves(S0,rnd)}:S0,m={...newMatch([p],true),story:{w:world,s:stage},wave:0,waves:S.w,fid:0,clear:false,giftWait:2};m.players[0].team=0;S.w[0].forEach((k,i)=>addFoe(m,k,i));return m}
 // what you choose between waves
 const BOONS={heal:{n:'Warm up',d:'Get a life back'},balls:{n:'Stock up',d:'3 more snowballs'},power:{n:'Recharge',d:'Use your power again'}};
 const boonOk=(m,k)=>{const p=m.players.find(p=>!p.foe);return k==='heal'?p.hp<LIVES3:k==='balls'?p.ammo<RULES.maxAmmo:!p.pow};
 function nextWave(m,boon){const p=m.players.find(p=>!p.foe);if(boon&&boonOk(m,boon)){if(boon==='heal')p.hp++;if(boon==='balls')p.ammo=Math.min(RULES.maxAmmo,p.ammo+3);if(boon==='power'){p.pow=uses(p.char);p.rest=p.cool=0}}
  p.frozen=false;p.bleed='';if(p.axe){p.axe='';if(!p.pow)p.rest=m.round+AXE_REST+1}p.fort=RULES.fort;m.clear=false;m.wave++;m.players=[p];m.waves[m.wave].forEach((k,i)=>addFoe(m,k,i))}
+const AT=['throw','giant','swoop','fork','shake','roots','gulp','bite','frost','charge'];
 function planS(m,ev,rnd){const me=m.players.find(p=>!p.foe).id;
  for(const p of m.players.slice()){if(!p.foe||!p.alive)continue;const f=FOES[p.foe];
   if(f.mad&&!p.mad&&p.hp<=p.max/2){p.mad=true;p.c=0;ev.push({e:'angry',id:p.id})}
+  // headless for two rounds, then a third while he lights a new one
+  if(p.bare){if(p.frozen)p.act={t:'frozen'};else if(p.bare>1){p.bare--;p.act={t:'grope'}}else{p.bare=0;p.tier=Math.min(2,p.tier+1);p.c=0;p.act={t:'light'}}continue}
   if(p.frozen){if(p.act&&p.act.t==='wind')p.c=p.foe==='pump'?0:p.c+1;p.act={t:'frozen'};continue}
-  const q=p.mad?f.mad:f.seq;let t=q[p.c%q.length];p.c++;
+  const q=f.seqs?f.seqs[p.tier]:p.mad?f.mad:f.seq;let t=q[p.c%q.length];p.c++;
   // he only calls when the sky is empty enough. Otherwise he goes straight on to the next move
-  if(t==='call'&&m.players.filter(x=>x.foe==='crow'&&x.alive).length>=(p.mad?2:1)){t=q[p.c%q.length];p.c++}
+  if(t==='call'&&m.players.filter(x=>x.foe===(f.call||'crow')&&x.alive).length>=(p.mad?2:1)){t=q[p.c%q.length];p.c++}
   // a wall that still stands doesn't need building, and with nothing in his belly Old Hollow just chokes
   if(t==='build'&&p.wall){t=q[p.c%q.length];p.c++}
   if(t==='spit'){const n=p.belly||0;p.belly=0;p.act=n?{t:'giant',to:me,spit:n}:{t:'rest',choke:1};continue}
-  p.act=['throw','giant','swoop','fork','shake','roots','gulp'].includes(t)?{t,to:me}:{t}}}
+  if(t==='rest0'){p.act={t:'rest',calm:1};continue}
+  if(t==='lob'){p.act={t:'giant',to:me,lob:1};continue}
+  p.act=AT.includes(t)?{t,to:me}:{t}}}
 // swings and dives come after every snowball has landed, so a creature you just knocked out doesn't get its hit in
-function foeMoves(m,A,ev,{live,dmg,gone,hurt,st,by}){
- for(const p of live){const a=A[p.id];if(!p.foe||!['fork','swoop','shake','roots','gulp'].includes(a.t)||gone.has(p.id)||dmg[p.id]>=p.hp)continue;const q=by(a.to),s=st(q),e={e:a.t,by:p.id,to:q.id,res:'hit',n:0};
+function foeMoves(m,A,ev,{live,dmg,gone,hurt,st,by,chill,struck}){
+ for(const p of live){const a=A[p.id];if(!p.foe||!AT.slice(2).includes(a.t)||gone.has(p.id)||dmg[p.id]>=p.hp)continue;const q=by(a.to),s=st(q),e={e:a.t==='charge'?'ride':a.t,by:p.id,to:q.id,res:'hit',n:0};
   // roots don't care about a fort, but any hit makes him pull them back
   if(a.t==='roots'){if(s==='dodge')e.res='dodge';else if(dmg[p.id])e.res='let';else e.n=hurt(q,1,p);ev.push(e);continue}
+  if(a.t==='bite'){if(s==='dodge')e.res='dodge';else if(s==='mirror'||s==='block'){q.blocks++;e.res='block'}else{e.deep=['load','grab','idle','dig'].includes(s)?1:0;e.n=hurt(q,e.deep?2:1,p)}ev.push(e);continue}
+  if(a.t==='frost'){if(s==='dodge')e.res='dodge';else if(dmg[p.id])e.res='let';else if(s==='mirror'||s==='block'){q.blocks++;e.res='block'}else{chill.push(q);e.res='froze'}ev.push(e);continue}
+  if(a.t==='charge'){if(struck.has(p.id)&&!p.pk){e.res='off';ev.push(e);continue}if(s==='dodge')e.res='dodge';else if(s==='mirror'||s==='block'){q.blocks++;e.res='block'}else{e.took=q.ammo;q.ammo=0;e.n=hurt(q,1,p)}ev.push(e);continue}
   if(a.t==='gulp'){if(s==='dodge')e.res='dodge';else if(s==='mirror'||s==='block'){q.blocks++;e.res='block'}else{e.took=Math.min(3,q.ammo);q.ammo-=e.took;p.belly=e.took;e.res=e.took?'steal':'empty'}ev.push(e);continue}
   if(s==='dodge')e.res='dodge';else if(s==='mirror'){q.blocks++;e.res='mirror';if(a.t==='fork')e.n=hurt(p,1,q)}else if(s==='block'){q.blocks++;e.res='block'}
   else if(a.t==='swoop'&&q.ammo>0){q.ammo--;p.loot++;e.res='steal'}else e.n=hurt(q,1,p);
@@ -364,15 +389,20 @@ function foeMoves(m,A,ev,{live,dmg,gone,hurt,st,by}){
 function foeAfter(m,A,ev,{live,dmg,by}){const h=m.players.find(p=>!p.foe);
  for(const p of live){if(!p.foe)continue;const f=FOES[p.foe],a=A[p.id];
   if(p.alive&&a.t==='wind'&&dmg[p.id]>=f.brk){p.c=f.big?p.c+1:0;ev.push({e:'fizz',id:p.id})}
+  if(p.alive&&p.bare===3&&h.alive){const n=Math.min(2,RULES.maxAmmo-h.ammo);if(n){h.ammo+=n;ev.push({e:'loot',id:h.id,from:p.id,n})}}
+  if(p.alive&&a.t==='light'){p.pk=f.pk;ev.push({e:'relight',id:p.id,tier:p.tier})}
   if(p.alive&&a.t==='build'){p.wall=1;ev.push({e:'wall',id:p.id})}
-  if(p.alive&&a.t==='call'){m.players=m.players.filter(x=>!x.foe||x.alive);const c=addFoe(m,'crow',0);ev.push({e:'spawn',by:p.id,id:c.id,p:{...c}})}
+  if(p.alive&&a.t==='call'){m.players=m.players.filter(x=>!x.foe||x.alive);const c=addFoe(m,f.call||'crow',0);ev.push({e:'spawn',by:p.id,id:c.id,p:{...c}})}
   if(!p.alive&&p.loot&&h.alive){const n=Math.min(p.loot,RULES.maxAmmo-h.ammo);p.loot=0;if(n){h.ammo+=n;ev.push({e:'loot',id:h.id,from:p.id,n})}}}}
 // a stand-in player for balance tests. skill is how often they think instead of guessing
 function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe),F=m.players.filter(q=>q.foe&&q.alive),L=a=>legal(m,p,a)?a:null,K=POWERS[p.char].k,at=t=>F.filter(q=>q.act&&q.act.t===t),open=F.filter(q=>!q.act||q.act.t!=='fade'&&q.act.t!=='circle').sort((a,b)=>a.hp+(a.wall?1:0)-b.hp-(b.wall?1:0)),big=open[open.length-1];
  if(rnd()>skill){const o=[{t:'load'},{t:'block'},...F.map(q=>({t:'throw',to:q.id})),{t:'grab'},...F.map(q=>({t:'power',to:q.id}))].filter(L);return o[Math.floor(rnd()*o.length)]||{t:'load'}}
- const rt=at('roots')[0],gu=at('gulp')[0],tough=q=>q.hp+(q.wall?1:0),inc=at('throw').length+at('fork').length+at('shake').length+2*at('giant').length+(p.ammo?0:at('swoop').length),steal=at('swoop')[0],w=at('wind')[0],r=at('rest')[0],bl=L({t:'mirror'})||L({t:'block'});
+ const fr=at('frost')[0],bt=at('bite').length,hd=F.find(q=>FOES[q.foe].pk&&!q.pk),rt=at('roots')[0],gu=at('gulp')[0],tough=q=>q.hp+(q.wall?1:0),inc=at('bite').length+at('charge').length+at('throw').length+at('fork').length+at('shake').length+2*at('giant').length+(p.ammo?0:at('swoop').length),steal=at('swoop')[0],w=at('wind')[0],r=at('rest')[0],bl=L({t:'mirror'})||L({t:'block'});
  const T=(q,k='throw')=>q&&L({t:k,to:q.id}),pw=POWERS[p.char].aim?T(big,'power'):L({t:'power'}),def=['slide','decoy','sleigh','eyes','antler'].includes(K),bz=L({t:'blizzard'});
  if(K==='patch'&&p.hp<=2&&pw)return pw;if(p.hp<=inc&&(def&&pw||bl))return def&&pw||bl;
+ if(hd&&!(inc>=p.hp&&bl))return T(hd,'giant')||!def&&K!=='patch'&&K!=='wrath'&&T(hd,'power')||T(hd)||(bt&&bl)||{t:'load'};
+ if(fr&&(F.length>1||p.hp<3))return T(fr)||bl||{t:'load'};if(bt){const b=at('bite')[0];return T(b)||bl||(pw&&!def?pw:null)||def&&pw||L({t:'grab'})||{t:'load'}}
+ const pu=F.find(q=>q.pk>0);if(pu&&!def&&open.length===1&&!inc)return p.ammo>=4?T(pu):L({t:'grab'})||L({t:'load'})||T(pu);if(pu&&def&&open.length===1&&!inc)return p.ammo>=4?T(pu):L({t:'grab'})||{t:'load'};if(pu&&inc&&open.length===1)return bl||def&&pw||{t:'load'};
  if(rt)return T(rt,'giant')||T(rt)||!def&&K!=='patch'&&K!=='wrath'&&T(rt,'power')||def&&pw||{t:'load'};if(gu)return bl||def&&pw||p.ammo>2&&T(gu,'giant')||T(gu)||L({t:'grab'})||{t:'load'};
  if(r)return T(r,'giant')||!def&&K!=='patch'&&K!=='wrath'&&T(r,'power')||T(r)||{t:'load'};
  if(w&&(FOES[w.foe].brk<2?T(w):T(w,'giant')))return FOES[w.foe].brk<2?T(w):T(w,'giant');
@@ -380,4 +410,4 @@ function storyMove(m,skill=.85,rnd=Math.random){const p=m.players.find(p=>!p.foe
  if(!def&&K!=='patch'&&pw&&(K==='wrath'?open.length>1:big&&(tough(big)>1||open.length>1)))return pw;
  if(steal&&T(steal))return T(steal);if(inc&&p.ammo<1&&bl)return bl;if(inc&&bl&&!(open[0]&&tough(open[0])===1&&p.hp>1&&p.ammo)&&rnd()<.6)return bl;
  return big&&tough(big)>1&&!(FOES[big.foe].big&&p.ammo<5)&&T(big,'giant')||(inc?null:L({t:'grab'}))||(big&&FOES[big.foe].big&&open.length===1&&p.ammo<3?L({t:'load'}):null)||T(open[0])||L({t:'load'})||bl||{t:'load'}}
-if(typeof module!=='undefined')module.exports={uses,USES,raging,RAGE_N,hasHead,crew,FOES,WORLDS,BOONS,boonOk,newStory,nextWave,storyMove,fierce,price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
+if(typeof module!=='undefined')module.exports={roadWaves,stageOf,uses,USES,raging,RAGE_N,hasHead,crew,FOES,WORLDS,BOONS,boonOk,newStory,nextWave,storyMove,fierce,price,BOTC,COAL,scout,PARTY,RQ,raidMove,peekMove,usesEyes,CLUE,DCLUE,BHP,DHP,RAID,RULES,ITEMS,POWERS,PASSIVE,DUEL,RAIDK,duel,FREE,ORDER,TEAMS,newMatch,startRound,resolve,botMove,legal};
