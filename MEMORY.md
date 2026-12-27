@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 27, 2026, after change log entry 48 ("Kneel!").
+**Last updated:** Dec 27, 2026, after change log entry 49 ("Human Shield").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -127,7 +127,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
-| 37 | **The Corrupt King** (that's his full name in the game), legendary, locked for now, lent to the owner's account | **Impale** (lunges with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
+| 37 | **The Corrupt King** (that's his full name in the game), legendary, locked for now, lent to the owner's account | **Impale** (lunges with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) with **Human Shield** (see below) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life; in raids each lost life also finds him a snowball) | Person: 69, 65, 46, 27, 20% at 2, 3, 4, 6, 8 players. Raids 63/22 and 63/30. His own design, from the owner's reference picture (approved Dec 27) |
 | 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
 | 23 | **The Hunter**, Rare, free for now | Double Barrel | See below |
 | 24 | **Greg the Grizzly**, Rare, free for now | Rage | See below |
@@ -187,6 +187,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Locked for everyone: his shards don't drop yet.** `SP[19]` has `soon: 1`, and his unlock sheet says they come with the last Adventure stages. He does appear as a surprise Epic bot (1 in 5, shared with the Shogun), with hoofbeats and his own announcer line.
 - **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
 - The cutscene is `ride` in `rider.js`. Dark fog swallows the village (`murk`), cold mist glows behind him and lightning flashes twice (not with reduced motion). The fog, sky and lights are put back before the charge. It turns toward open snow, so no tree or cabin blocks the camera. The horse is built and drawn once before the match (`saddleUp`), like Nick's sleigh, so it doesn't stutter.
+
+**Uncommons** (green, `UNC` in `SP`, class `unc`/`uncS`) sit between Common and Rare: Bjorn, Ginger and Sammy, free, Dec 27. The owner asked about Yuki too; he's no stronger than a Common in groups (18% with 4 players), so he'd need a small group buff first. Person, 2/3/4/6/8 players: Bjorn 76/28/22/12/10, Ginger 67/41/24/14/10, Sammy 58/44/26/15/11. Rares are only at 24 to 25% with 4 players, so they may need a small buff to stay ahead.
 
 **Rares** (blue) sit between the free characters and the Epics. The owner's rules: Rares come in pairs of rivals, and each one gets a single quick cutscene (about a second) for his power, then straight back to the fight. No rivalry scene, just the text "Rivals, The Hunter vs Greg" at the start. They are free for now; how to unlock Rares is undecided.
 
@@ -470,16 +472,14 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - `build.py` can put several files at one marker (`IN`). They share one scope, so don't reuse a name between `woods.js` and `rider.js`.
 - **The King's Impale** (`crown.js`): `impale` plays the full scene (`impaleFilm`, about 9 seconds) on his first Impale of a match (`a.leapt`), then only the quick lunge. The owner chose a low lunge forward (not up and down), trident held flat, and "KNEEL!" yelled as they're slammed down. The yell only comes on a hit that lands on a player: not when it's blocked, and not on raid bosses. `lance()` keeps the shaft in his fist and level. The scene hides the whole village (`vilO`), films from the trident's side, and tells the screen through `kingcut` (open, kneel, dash, close). The boss King in Adventure uses the plain lunge.
 - **Kneeling is a simple crouch** with the head down (`a.bow`, applied at the end of `step` in `world.js`, turned on and off by `kneel` in `crown.js`). The owner tried a full bow for the characters and turned it down: only the badge by the lives (`IC.knee`) shows the deep bow, from a picture he sent.
+- **Human Shield** (the owner asked for something unique; Dec 27): from the moment Impale lands, that rival takes the next hit meant for the King (`p.subj`, `spare` in the engine, event `shield`, `shieldFx`). One hit, until it's used or they're buried. Their own hits still land on him, and if they're in a fort it just stops there. A passed-on hit brings nothing else (no freeze, bleed or stolen snowballs). Not in 1v1, raids or Adventure. It must start in the same round as the Impale: starting a round later gave no gain at all (40% with 4 players). Tested and turned down: healing on a hit 75% with 4 players, Impale back on a knockout 53%, can't be hit while lunging 55%; a stronger kneel, stealing snowballs, storing 2 and making them throw for him did nothing.
+- **Auras:** every Legendary and Epic has the same simple moving aura on the menu in their own colour (`auras` in `world.js`). A new one needs a line there.
 - **His shout** is `s/kneel.mp3`, made by `yell.py` (needs praat-parselmouth): deep, with a real pitch curve, breath and a stone hall. The owner found an octave-down copy and a tapped echo robotic, so don't add those back.
 - Cutscenes near the edge of the arena can end up with a tree between the camera and the character. Pick the direction with open snow, as `ride` does.
 
 ## What's next
 
 **Waiting on the owner**
-- **A buff for the Corrupt King** (tested Dec 27, not built, waiting for his pick). He's weak in big matches. Win % for a person with 2/3/4/6/8 players: now 70/61/39/23/15. **Human Shield** (the last rival he impaled takes the next hit meant for him, not in 1v1, only while they're alive): 70/65/45/28/20, close to Mjolnir. Knockout gives Impale back: 70/70/53/33/24. Can't be hit while lunging: 69/74/55/36/27. Heals 1 on a hit: 69/86/75/63/56, far too strong. No real change: kneeling stops all attacks, kneeling can't block, stealing snowballs, storing 2, forcing them to throw for him. In raids, a snowball for each life lost: 59/19 to 65/24 (Krampus), 57/23 to 65/29 (Frostfang).
-- **A green Uncommon rarity for Ginger, Bjorn and Yuki?** (his question, not built). Person, 2/3/4/6/8 players: Bjorn 76/28/22/12/10, Ginger 67/41/24/14/10, Yuki 70/25/18/12/8, Sammy 58/44/26/15/11; the other Commons are 16 to 20 with 4 players, Rares 24 to 25.
-- **How do people unlock the Corrupt King?** He's locked with "His shards are still to come". Ideas: a throne room raid, or a side stage like the Hollow Road.
-- **The King's kit was changed after he approved it, tell him:** with 1 life per Impale and one recharge he won only 22% of 4-player matches, like a Common. Impale now takes 2 lives (1 in 1v1), and Broken Crown gives it back after every life he loses (once in 1v1): 37%.
 - Shards and chests (the owner's plan, Dec 27): most characters will be locked, and you open chests to get shards and unlock characters. Not designed yet. Rares are free until then. Lumi and Murray are names Claude picked; he may change them.
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
@@ -489,7 +489,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Stage 3 with two Ghosts at the end** (63% for a learner, 86% for a careful player). Suggested along with the stage 2 change; the owner hasn't said yes.
 - **A raid for Mjolnir's shards**, for example a frost giant. Not designed.
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
-- **Yuki as a Rare** (the owner's idea, for later). He's already the best free character in 1v1 (62%). How to unlock him is undecided.
+- **Yuki as an Uncommon or Rare** (the owner's idea, for later). He's already the best free character in 1v1 (62%). How to unlock him is undecided.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
@@ -503,6 +503,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 49 | Dec 27 | Human Shield for the Corrupt King, a snowball for each lost life in raids, green Uncommons (Bjorn, Ginger, Sammy), Mjolnir's blue aura |
 | 48 | Dec 27 | The Corrupt King's Impale cutscene: a low lunge with the trident, then "KNEEL!" |
 | 47 | Dec 27 | World 2, the Fallen Kingdom: 15 stages, 9 creatures and bosses, and the Corrupt King as a locked Legendary |
 | 46 | Dec 27 | The Hollow Woods finished: stages 11 to 15, the Hound, the Frost Wisp, the Horseman as a boss, his shards and the Hollow Road |
