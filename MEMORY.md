@@ -117,7 +117,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 4 | **Saint Nick**, legendary, free for now | Sleigh Ride + **Christmas Miracle** | See below |
 | 5 | Bjorn, polar bear | Boulder | A free giant snowball. In 1v1 it costs 1 snowball (`price`) |
 | 6 | Ginger, gingerbread | Sugar rush | Two free snowballs. In 1v1 they cost 1 snowball together |
-| 7 | Yuki, yeti | Ice hammer | 1 life, and the rival is frozen for a turn. Blocking stops both, but the fort is destroyed. A mirror just stops it. In raids: 1 damage and the boss is frozen |
+| 7 | Yuki, yeti | Ice hammer | 1 life, and it stops the rival's move that same round (`iced`, `cx` on the event): throw, giant, reload, power, present. They keep the ball or the power and move again next round. Blocking stops it, but the fort is destroyed. A mirror just stops it, a dodge avoids it, two hammers both land, Naughty list can't be stopped. In raids and Adventure: 1 damage and the target is frozen for the next round |
 | 8 | **Krampus**, legendary | Naughty list + **Payback** | See below |
 | 9 | Mochi, snow bunny | Decoy | Nothing hits her, and throws at her bounce to another of her rivals |
 | 10 | Frostfang | none | The dragon boss's model. Not playable yet |
@@ -388,6 +388,7 @@ One boss health point moves Nightmare by about 4%, so use `RQ` (bot skill) for f
 - **The Taiga crew**, win % with 2/3/4/6/8 players, bot then person: Hunter 63/44/33/21/15 and 67/45/24/14/10. Greg 52/37/27/17/12 and 65/43/24/13/8 (after the Greg nerf). Lumi 59/34/26/16/11 and 70/24/18/13/9. Murray 50/32/25/17/12 and 50/30/22/13/9. For comparison the Shogun is 60/46/33/22/16 and Pip 47/29/23/16/11. Hunter against Greg: see Grudge above. Raids on Normal and Nightmare, Krampus then Frostfang: Hunter 60/22 and 62/30, Greg 58/21 and 62/28, Lumi and Murray 57 to 63 and 20 to 24.
 - **Horseman**, bot then person: 60/45/36/25/19 and 73/41/29/19/15. Raids 71/30 and 71/34. **Shogun** after the Bandage: 57/44/33/21/16 and 64/44/31/19/15, raids 72/32 and 67/33.
 - **By rarity** (the owner cares about this most, because most characters will be locked behind shards): average win % for a person with 2/3/4/6/8 players. Common 56/30/20/12/10, Rare 66/45/24/13/9, Epic 69/42/31/20/15, Legendary 70/58/44/31/23. Each step should be a clear one in group matches; 1v1 stays about even from Rare up. Tried for the Hunter and turned down: a snowball back on a hit (29% with 4 players), and that plus the bleed (30%, an Epic). 2 damage a shot in raids: 75/34 and 73/42, above every Epic. For Greg, a 2 round Rage or a roar with 1 snowball trimmed groups but not his 1v1. Bjorn (75%), Yuki (71%) and Lumi (70%) are as strong as Legendaries in 1v1; a small nerf was offered and the owner hasn't answered.
+- **Yuki's freeze** (Dec 27), person with 2/3/4/6/8 players: missing the next round (before) 71/24/17/11/8, stopping the move in the same round (now) 70/24/17/11/9, both together 78/23/17/11/8, which is too strong in 1v1. Rules: `tools/check_yuki_freeze.js`.
 - **Targeting is even:** in 4 and 8 player matches each player gets the same share of attacks (0.95 to 1.03 of a fair share, for free and Legendary characters). Sharp bots hold their own: a sensible person playing Pip wins 21% of 4-player matches against them, where 25% is fair.
 - **Test with realistic people, not just bots.** `sim_raids.js` has several kinds of player: `casual` (random), `learner`, `good`, `expert`. Mistakes that came from ignoring this are under [Traps](#traps-to-avoid).
 
@@ -496,6 +497,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Stage 3 with two Ghosts at the end** (63% for a learner, 86% for a careful player). Suggested along with the stage 2 change; the owner hasn't said yes.
 - **A raid for Mjolnir's shards**, for example a frost giant. Not designed.
 - **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
+- **Better announcer voice** (the owner finds Kokoro robotic and flat; keep it for now, he said so Dec 27). Two options: Fish Audio (he already uses it for free in his Jarvis project; takes tags like [excited]; check its terms if the game ever earns money; he runs a script on his own PC so the key never enters a chat or this repo), or Chatterbox (open source, as far as we know free for any use, runs on his home PC). Both games' lines would be redone.
 - **Yuki as an Uncommon or Rare** (the owner's idea, for later). He's already the best free character in 1v1 (62%). How to unlock him is undecided.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
@@ -505,8 +507,12 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - **Roblox (started Dec 27, first version plays):** everything is in `roblox/`. `python3 roblox/build.py` makes `out/Snowball Royale.rbxlx`, which opens in Roblox Studio. The owner's copy is in his Documents, "Snowball Royale Roblox". He's signed in to Studio as Sunbuzo.
   - `Rules.luau` is the web game's rules in Luau: throw, giant, block, reload, sudden death and four powers. `tests/parity.py` replays 4,000 matches through both and they must match every round (needs `tools/luau_runner`, `cargo build --release`).
   - `Server.server.luau` runs the match (lobby 12 s, bots fill to 4, up to 8 players, 15 s to pick, moves stay secret). `Client.client.luau` is the camera, buttons and animations. `World.luau` builds the arena. `Avatar.luau` builds characters from `Shapes.luau`, the exact shapes of ours (`tools/export_shapes.py` exports more).
-  - **Characters so far:** Pip, Frosty, Rudy, Bjorn. **Not there yet:** the other characters, presents, teams, raids, Adventure, accounts, our own sounds and announcer, and a test with two real players.
-  - **Next:** Blender models (runs in Claude's workspace, `pip install bpy`), which get uploaded to his Roblox account. **Ask him before uploading or publishing anything on Roblox.**
+  - **Web first, then Roblox** (the owner's rule, Dec 27): new ideas are built and settled in the web version, then moved to Roblox in big batches once they're final.
+  - **Models:** `models/models.py` builds everything in Blender (`pip install bpy`, Python 3.13): six pieces per character (body, head, arms, eyes, feet) and the clearing. Colours and soft shadows are one small picture, `paint.png`. Vertex colours did not survive the export, so don't go back to them. It writes `chars.glb` and `world.glb`. Imported with Studio's Import button they get ids, which are kept in `models/roblox_ids.json` with each model's size and middle. **Studio turns models half way round on import**; `World.middle` turns them back. To read new ids: import, save the place as .rbxlx, and look for each MeshPart's MeshContent and TextureContent. Keep each mesh under 20,000 triangles.
+  - **Sounds:** `sound/sounds.py` makes 31 effects, packs them into one file, packs 19 announcer lines into another, and trims the two music loops. `Sounds.luau` says where each one sits, `Audio.luau` plays them (three takes of whoosh, splat and crunch; music steps back for the announcer; one line at a time, picked by `headline` like the web game). Uploaded ids are in `sound/roblox_ids.json`. A changed file needs a new upload and a new id. He has 2,000 audio uploads a month, free.
+  - **Characters so far:** Pip, Frosty, Rudy, Bjorn. **Not there yet:** the other characters, presents, teams, raids, Adventure, accounts, and a test with two real players or on a phone.
+  - He said yes to uploading these models and sounds to his account. **Still ask before new uploads that need him to certify anything, and always before publishing the game.** Studio ignores clicks from the background, so testing takes over his screen: tell him first, and close the windows you opened, since several at once run his laptop out of memory.
+  - A bug worth remembering: easing can return exactly 1 a frame early, so `tw` in the client only passes 1 on the real last frame.
 
 ## History
 
@@ -514,6 +520,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 51 | Dec 27 | Yuki's Ice hammer stops the rival's move in the same round instead of their next one |
 | 50 | Dec 27 | Trophy: a knockout gives the Hunter (gun) or Greg (raging) a snowball |
 | 49 | Dec 27 | Human Shield for the Corrupt King, a snowball for each lost life in raids, green Uncommons (Bjorn, Ginger, Sammy), Mjolnir's blue aura |
 | 48 | Dec 27 | The Corrupt King's Impale cutscene: a low lunge with the trident, then "KNEEL!" |

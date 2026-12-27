@@ -573,7 +573,7 @@ async function play(res,after,cb){
    await tw(.3,t=>{A2.lerpVectors(gp,mid,t);B2.lerpVectors(mid,g1,t);A2.lerp(B2,t);aim(A2,-.5+2.12*t*t,.92*(1-t)**1.5)},ez.in);
    const im=T1.clone().setY(.12),c=T1.clone().setY(hy);cb.on('sfx','hammer');kick(.75);stop(110);punch=1;
    for(let i=0;i<4;i++)wait(i*.05).then(()=>shock(im,3+i*2.1,i%2?'#fff':'#7fe2ff',true));burst(c,54,6.5,.2,['#bdf1ff','#fff','#6fd8ff']);burst(im,46,6,.2);if(!big)frost(im);
-   if(e.r==='hit'){to(v,{fort:-.4},.1);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}));if(!e.sh)wait(.2).then(()=>freezeFx(v))}
+   if(e.r==='hit'){to(v,{fort:-.4},.1);hitFx(v,true,()=>cb.on('hit',{id:v.id,n:e.n,by:a.id}));if(e.cx)wait(.2).then(()=>{freezeFx(v);if(!big)wait(.7).then(()=>done([v.id]))})}
    if(e.r==='fort'){to(v,{fort:-.5},.1);burst(c,50,6,.24);cb.on('broke',{to:v.id})}
    if(e.r==='mirror'){v.sh.visible&&tw(.12,t=>v.sh.scale.setScalar(Math.max(.01,1-t))).then(()=>v.sh.visible=false);burst(c,40,5,.14,['#bff0ff','#fff']);cb.on('block',{to:v.id})}
    if(e.r==='dodge')cb.on('dodge',{to:v.id});

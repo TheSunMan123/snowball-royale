@@ -8,6 +8,7 @@ local StarterGui = game:GetService("StarterGui")
 local Rules = require(RS:WaitForChild("Shared"):WaitForChild("Rules"))
 local World = require(RS.Shared.World)
 local Avatar = require(RS.Shared.Avatar)
+local Audio = require(RS.Shared.Audio)
 
 local U = World.U
 local me = Players.LocalPlayer
@@ -51,15 +52,7 @@ local function text(parent, props)
 	end
 	return make("TextLabel", d, parent)
 end
-local SOUNDS = { whoosh = { "rbxasset://sounds/swoosh.wav", 1.1 }, hit = { "rbxasset://sounds/snap.mp3", 0.8 }, tap = { "rbxasset://sounds/clickfast.wav", 1 }, pick = { "rbxasset://sounds/electronicpingshort.wav", 1 }, ko = { "rbxasset://sounds/bass.wav", 0.7 }, win = { "rbxasset://sounds/victory.wav", 1 } }
-local function sfx(name, speed)
-	local s = SOUNDS[name]
-	local o = make("Sound", { SoundId = s[1], PlaybackSpeed = s[2] * (speed or 1), Volume = 0.6 }, stage)
-	o:Play()
-	task.delay(3, function()
-		o:Destroy()
-	end)
-end
+local sfx, voice = Audio.fx, Audio.say
 
 local gui = make("ScreenGui", { Name = "Snowball", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, me:WaitForChild("PlayerGui"))
 
@@ -87,7 +80,14 @@ local function arenaShot(snap)
 		shot(Vector3.new(0, 11.5, 12.8), Vector3.new(0, 0.4, 0.5), 52, snap)
 	end
 end
+local function shortScreen()
+	return cam.ViewportSize.Y < 520 and wideScreen()
+end
 local function heroShot(snap)
+	if shortScreen() then
+		shot(Vector3.new(1.75, 1.6, 5.6), Vector3.new(1.75, 1.2, 0), 36, snap)
+		return
+	end
 	if wideScreen() then
 		shot(Vector3.new(1.1, 1.7, 5.6), Vector3.new(1.1, 1.15, 0), 42, snap)
 	else
@@ -102,11 +102,13 @@ local function tw(secs, fn, style, dir)
 	local job
 	job = function()
 		local t = math.clamp((os.clock() - t0) / secs, 0, 1)
-		fn(Tween:GetValue(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out))
 		if t >= 1 then
 			done = true
 			running[job] = nil
 		end
+		-- easing can round up to exactly 1 a frame early, and 1 means "last frame, tidy up"
+		local v = Tween:GetValue(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+		fn(if t >= 1 then 1 elseif v == 1 then 0.9999 else v)
 	end
 	running[job] = true
 	return function()
@@ -364,9 +366,7 @@ local function setup()
 		if not p.alive then
 			a.dead = true
 			a.pose.sink = -1.45
-			for _, b in a.mound do
-				b.Transparency = 0
-			end
+			a.mound.Transparency = 0
 		end
 		local g = make("BillboardGui", { Adornee = a.hit, Size = UDim2.new(4.6, 34, 1.5, 12), StudsOffsetWorldSpace = Vector3.new(0, 1.75 * U, 0), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 400, Enabled = p.id ~= myId }, gui)
 		local f = round(make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.08 }, g), 10)
@@ -399,7 +399,7 @@ local function hurt(id, n)
 	shownHp[id] = math.max(0, shownHp[id] - n)
 	tag(id)
 	pop(a, "-" .. n, Color3.fromRGB(255, 90, 100))
-	sfx("hit", if n > 1 then 0.7 else 1)
+	sfx(if n > 1 then "big" else "splat")
 	burst(a:head(), if n > 1 then 46 else 24, 1.5, 26)
 	ringOut(a.home.Position + Vector3.new(0, 0.3, 0), 1 + n * 0.5)
 	shake = math.max(shake, if n > 1 then 1.1 else 0.7)
@@ -410,11 +410,13 @@ local function hurt(id, n)
 end
 local function throwBall(e)
 	local a, b = avatars[e.by], avatars[e.to]
+	if e.g then
+		sfx("heave")
+	end
 	to(a, { turn = face(a, b), aR = -2.9, lean = -0.22 }, 0.18)()
 	to(a, { aR = -0.5, lean = 0.3 }, 0.1)
-	sfx("whoosh", if e.g then 0.75 else 1)
-	local d = (if e.g then 1.1 else 0.42) * U
-	local ball = make("Part", { Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanQuery = false, Material = Enum.Material.Snow, Color = WHITE, Size = Vector3.new(d, d, d) }, stage)
+	sfx("whoosh", if e.g then 0.72 else 1)
+	local ball = World.model("snowball", CFrame.new(), if e.g then 1.1 else 0.42, stage)
 	local p0 = a:head() + Vector3.new(0, 0.4 * U, 0)
 	local p1 = if e.res == "block" then b.home * Vector3.new(0, 0.7 * U, 1.05 * U) else b:head()
 	if e.res == "dodge" then
@@ -422,7 +424,7 @@ local function throwBall(e)
 	end
 	local h = (if e.g then 1.5 else 0.9) * U
 	tw(if e.g then 0.5 else 0.38, function(t)
-		ball.Position = p0:Lerp(p1, t) + Vector3.new(0, math.sin(t * math.pi) * h, 0)
+		ball.CFrame = CFrame.new(p0:Lerp(p1, t) + Vector3.new(0, math.sin(t * math.pi) * h, 0)) * CFrame.Angles(t * 9, t * 4, 0)
 	end, Enum.EasingStyle.Linear)()
 	ball:Destroy()
 	if e.res == "hit" then
@@ -430,12 +432,14 @@ local function throwBall(e)
 	elseif e.res == "block" then
 		burst(p1, 18, 1, 16)
 		pop(b, "Blocked", Color3.fromRGB(150, 200, 255))
-		sfx("hit", 1.6)
+		sfx("block")
 	elseif e.res == "smash" then
 		burst(b.home * Vector3.new(0, 0.7 * U, U), 40, 1.6, 26)
+		sfx("smash")
 		to(b, { fort = 0 }, 0.12)
 		hurt(e.to, e.n)
 	else
+		sfx("dodge")
 		pop(b, "Dodged", Color3.fromRGB(160, 255, 200))
 	end
 	to(a, { turn = 0, aR = 0, lean = 0 }, 0.3)
@@ -444,10 +448,11 @@ local function power(e)
 	local a = avatars[e.by]
 	local c = Rules.CHARS[a.char]
 	say(c.title, Rules.find(match, e.by).name, GOLD, 1.1)
-	sfx("pick", 0.7)
+	sfx("go", 1.15, 0.7)
 	to(a, { aR = -2.9, aL = -2.9, hop = 0.35 }, 0.2)()
 	to(a, { aR = 0, aL = 0, hop = 0 }, 0.2)()
 	if e.k == "slide" then
+		sfx("slide")
 		to(a, { lean = 1.15, dx = 1 }, 0.25)
 		tw(0.5, function(t)
 			a.pose.spin = t * math.pi * 2
@@ -457,6 +462,7 @@ local function power(e)
 	elseif e.k == "patch" then
 		shownHp[e.by] = math.min(Rules.LIVES, shownHp[e.by] + 1)
 		tag(e.by)
+		sfx("patch")
 		pop(a, "+1", Color3.fromRGB(130, 255, 170))
 		for i = 0, 2 do
 			burst(a.home.Position + Vector3.new(0, i * 1.6 + 0.6, 0), 12, 1.1, 8, Color3.fromRGB(182, 255, 214))
@@ -469,17 +475,22 @@ local function power(e)
 		local v = a.home:PointToObjectSpace(b.home.Position) / U
 		local dist = Vector3.new(v.X, 0, v.Z)
 		local stop = dist * (1 - 1.1 / dist.Magnitude)
-		sfx("whoosh", 0.7)
+		sfx("rush")
 		to(a, { dx = stop.X, dz = stop.Z }, 0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In)()
 		if e.ok then
+			sfx("ram")
 			hurt(e.to, e.n)
 		else
+			sfx("dodge")
 			pop(b, "Dodged", Color3.fromRGB(160, 255, 200))
 		end
 		task.wait(0.18)
 		to(a, { lean = 0 }, 0.15)
 		to(a, { dx = 0, dz = 0 }, 0.4)()
 		to(a, { turn = 0 }, 0.2)
+	elseif e.k == "boulder" then
+		sfx("boulder")
+		task.wait(0.3)
 	end
 end
 local function fall(id)
@@ -488,28 +499,74 @@ local function fall(id)
 	sfx("ko")
 	shake = 1.2
 	burst(a:head(), 50, 1.8, 24)
-	for _, b in a.mound do
-		b.Transparency = 0
-	end
+	a.mound.Transparency = 0
 	a:setAmmo(0)
 	to(a, { sink = -1.45, lean = 0.15 }, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 end
+-- which moment of the round the announcer talks about: at most one, like the web game
+local POWERLINE = { slide = "p0", patch = "p1", rush = "p2", boulder = "p5" }
+local anyHit = false
+local function headline(res, before, after)
+	local ko, pow, hit, block, ball, up = nil, nil, false, false, false, 0
+	for _, e in res.events do
+		ko, pow = if e.e == "ko" then e else ko, if e.e == "power" then e else pow
+		ball = ball or e.e == "ball"
+		hit = hit or (e.n or 0) > 0
+		block = block or e.res == "block"
+	end
+	for _, p in after.players do
+		up += if p.alive then 1 else 0
+	end
+	local first = hit and not anyHit
+	anyHit = anyHit or hit
+	if after.over then
+		return nil, nil
+	elseif ko then
+		return "ko", if up == 2 and before > 2 then "final2" elseif #ko.ids > 1 then "dko" else "ko" .. math.random(0, 2)
+	elseif pow then
+		return "power", POWERLINE[pow.k]
+	elseif first then
+		return "hit", "first"
+	elseif block and not hit and math.random() < 0.6 then
+		return "hit", "block"
+	elseif not hit and not ball and after.round > 2 and math.random() < 0.4 then
+		return "end", "quiet"
+	end
+	return nil, nil
+end
 local function show(res, after)
+	local before = 0
+	for _, a in avatars do
+		before += if a.dead then 0 else 1
+	end
+	local when, line = headline(res, before, after)
+	local forts, packs = false, false
 	for _, t in tags do
 		t.ok.Visible = false
 	end
 	for id, x in res.acts do
 		local a = avatars[id]
 		if x.t == "block" then
+			forts = true
 			to(a, { fort = 1, lean = 0.12 }, 0.25, Enum.EasingStyle.Back)
 		elseif x.t == "load" then
+			packs = true
 			to(a, { lean = 0.75, aR = -1.2, aL = -1.2 }, 0.25)
 			task.delay(0.55, function()
 				to(a, { lean = 0, aR = 0, aL = 0 }, 0.25)
 			end)
 		end
 	end
+	if forts then
+		sfx("fort")
+	end
+	if packs then
+		sfx("crunch")
+	end
 	task.wait(0.45)
+	if when == "power" then
+		voice(line)
+	end
 	local balls = 0
 	for _, e in res.events do
 		if e.e == "power" then
@@ -525,9 +582,15 @@ local function show(res, after)
 	if balls > 0 then
 		task.wait(1.15)
 	end
+	if when == "hit" or when == "end" then
+		voice(line)
+	end
 	for _, e in res.events do
 		if e.e == "ko" then
 			local names = {}
+			if when == "ko" then
+				voice(line)
+			end
 			for _, id in e.ids do
 				fall(id)
 				table.insert(names, Rules.find(after, id).name)
@@ -590,12 +653,24 @@ for i, c in Rules.ORDER do
 		remote:FireServer({ k = "char", char = c })
 	end)
 end
+local function layLobby()
+	local short = shortScreen()
+	card.AnchorPoint, card.Position = Vector2.new(if short then 1 else 0.5, 1), if short then UDim2.new(1, -14, 1, -12) else UDim2.new(0.5, 0, 1, -18)
+	card.Size = if short then UDim2.new(0.54, 0, 0, 212) else UDim2.new(1, -24, 0, 214)
+	title.AnchorPoint, title.Position = Vector2.new(if short then 1 else 0.5, 0), if short then UDim2.new(1, -70, 0, 14) else UDim2.new(0.5, 0, 0, 46)
+	title.Size = if short then UDim2.new(0.46, 0, 0.14, 0) else UDim2.new(0.9, 0, 0.13, 0)
+	if phase == "lobby" then
+		heroShot()
+	end
+end
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(layLobby)
 local function openLobby(left)
 	phase, match, choice = "lobby", nil, nil
+	Audio.music("menu")
 	ends = os.clock() + left
 	lobby.Visible, top.Visible, dock.Visible, hint.Visible = true, false, false, false
 	showHero(myChar)
-	heroShot()
+	layLobby()
 	remote:FireServer({ k = "char", char = myChar })
 end
 
@@ -607,10 +682,14 @@ local function onMessage(msg)
 		match, phase, choice, target = msg.match, "intro", nil, nil
 		lobby.Visible, top.Visible = false, true
 		roundText.Text, clock.Text = "Get ready", ""
+		Audio.music("battle")
+		anyHit = false
 		setup()
 		paint()
 		if msg.k == "start" then
 			say("Snowball Royale", if mine() then "Last one standing wins" else "You're in the next match", WHITE, 2.2)
+			sfx("go")
+			voice("welcome")
 		end
 	elseif msg.k == "sync" then
 		openLobby(msg.left)
@@ -624,12 +703,21 @@ local function onMessage(msg)
 		for _, e in msg.ev do
 			if e.e == "storm" then
 				say("Sudden death", "The forts are melting", Color3.fromRGB(160, 215, 255), 2)
+				sfx("wind")
+				voice("storm")
 			end
 		end
 		paint()
+		sfx("round")
+		if match.round == 1 then
+			voice("r1", 2)
+		end
 	elseif msg.k == "ready" then
 		for _, id in msg.ids do
 			if tags[id] and phase == "pick" then
+				if id ~= myId and not tags[id].ok.Visible then
+					sfx("ready")
+				end
 				tags[id].ok.Visible = true
 			end
 		end
@@ -661,15 +749,30 @@ local function onMessage(msg)
 		end
 		local won = table.find(match.winners, myId) ~= nil
 		say(if match.tie then "It's a tie" elseif won then "Victory" else "Match over", table.concat(names, " and ") .. (if #names > 1 then " win" else " wins"), if won then GOLD else WHITE, 5.5)
-		sfx("win")
+		sfx(if won or not mine() then "win" else "lose")
+		voice(if match.tie then "draw" elseif won then "win" elseif mine() then "lose" else "winner", 2)
 	end
 end
 remote.OnClientEvent:Connect(onMessage)
 
+-- music on or off
+local note = round(make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = INK, BackgroundTransparency = 0.1, Font = FONT, Text = "♪", TextColor3 = WHITE, TextSize = 26 }, gui), 22)
+note.Activated:Connect(function()
+	note.TextTransparency = if Audio.toggle() then 0 else 0.6
+	sfx("tap")
+end)
+
+local ticked = 0
 task.spawn(function()
 	while true do
 		task.wait(0.1)
 		local left = math.max(0, math.ceil(ends - os.clock()))
+		if phase == "pick" and left ~= ticked then
+			ticked = left
+			if left <= 5 and left > 0 and mine() and mine().alive and not choice then
+				sfx("tick")
+			end
+		end
 		if phase == "pick" then
 			clock.Text = tostring(left)
 			clock.TextColor3 = if left <= 5 then RED else INK

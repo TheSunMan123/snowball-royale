@@ -3,6 +3,21 @@ local Lighting = game:GetService("Lighting")
 local W = {}
 local U = 3 -- studs per unit of the web game
 W.U = U
+local Models = require(script.Parent.Models)
+-- Studio turns models half way round when it imports them, so this turns them back
+function W.middle(name, scale)
+	return CFrame.new(Models[name].at * (scale or 1) * U) * CFrame.Angles(0, math.pi, 0)
+end
+local meshes = game:GetService("ReplicatedStorage"):WaitForChild("Meshes")
+-- a copy of one of our Blender models, standing at a spot measured in game units
+function W.model(name, cf, scale, parent)
+	local m, p = Models[name], meshes[name]:Clone()
+	scale = scale or 1
+	p.Size = m.size * scale * U
+	p.CFrame = CFrame.new(cf.Position * U) * cf.Rotation * W.middle(name, scale)
+	p.Parent = parent
+	return p
+end
 local rng = Random.new(7)
 
 function W.build()
@@ -29,58 +44,32 @@ function W.build()
 	part(Vector3.new(160, 2, 160), at(0, -1, 0), "eef4ff", Enum.Material.Snow)
 	-- pond with a rim of snow
 	part(Vector3.new(0.06, 4.3, 4.3), at(0, 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)), "a9dcee", Enum.Material.Ice, "tube")
-	for i = 0, 21 do
-		local a = i / 22 * math.pi * 2
-		local s = rng:NextNumber(0.42, 0.62)
-		part(Vector3.new(s * 1.5, s * 0.75, s * 1.1), at(math.cos(a) * 2.2, 0.04, math.sin(a) * 2.2) * CFrame.Angles(0, -a, 0), "ffffff", nil, "ball")
-	end
-	-- pines: three smooth cones, each with a cap of snow
-	local function cone(d, h, cf, colour)
-		local p = part(Vector3.new(d, h, d), cf, colour)
-		local m = Instance.new("SpecialMesh")
-		m.MeshType, m.MeshId = Enum.MeshType.FileMesh, "rbxassetid://1033714"
-		m.Scale = Vector3.new(d * 0.46, h * 0.85, d * 0.46) * U
-		m.Parent = p
-		return p
-	end
-	local function pine(x, z, s, dark)
-		part(Vector3.new(0.9, 0.34, 0.34) * s, at(x, 0.4 * s, z) * CFrame.Angles(0, 0, math.rad(90)), "6d4a3a", nil, "tube")
-		for k = 0, 2 do
-			local w, y = (1.9 - k * 0.45) * s, (1.25 + k * 0.8) * s
-			cone(w, 1.3 * s, at(x, y, z), dark)
-			cone(w * 0.62, 0.84 * s, at(x, y + 0.26 * s, z), "ffffff")
-		end
-	end
-	local greens = { "2f6b5a", "28604f", "3a7a62" }
-	for i = 1, 34 do
+	W.model("rim", at(0, 0, 0), 0.94, f)
+	-- pines, the far ones without shadows so phones keep up
+	for i = 1, 38 do
 		local a = math.rad(rng:NextNumber(178, 362))
 		local d = rng:NextNumber(9.5, 21)
-		pine(math.cos(a) * d * 1.15, math.sin(a) * d * 0.8 - 1.5, rng:NextNumber(1.3, 2.3), greens[i % 3 + 1])
+		local p = W.model(if i % 2 == 0 then "pineA" else "pineB", at(math.cos(a) * d * 1.15, 0, math.sin(a) * d * 0.8 - 1.5) * CFrame.Angles(0, rng:NextNumber(0, 6.2), 0), rng:NextNumber(0.85, 1.5), f)
+		p.CastShadow = d < 15
 	end
-	-- cabin
-	local C = at(-7.4, 0, -8.6) * CFrame.Angles(0, math.rad(24), 0)
-	part(Vector3.new(4, 2.6, 3.3), C * at(0, 1.3, 0), "6b4434", nil)
-	for k = 0, 5 do
-		part(Vector3.new(4.25, 0.42, 0.42), C * at(0, 0.25 + k * 0.45, 1.68), "7d5240", nil, "tube")
-	end
-	for k = 0, 6 do
-		part(Vector3.new(4.4 - k * 0.62, 0.3, 3.4), C * at(0, 2.75 + k * 0.27, 0), "6d4128", Enum.Material.Wood)
-	end
-	for _, s in { -1, 1 } do
-		part(Vector3.new(3.3, 0.36, 4.5), C * at(s * 1.25, 3.62, 0) * CFrame.Angles(0, 0, -s * 0.69), "ffffff", Enum.Material.Snow)
-	end
-	part(Vector3.new(0.95, 1.95, 0.16), C * at(0, 1.05, 1.9), "8f2834")
-	for _, x in { -1.35, 1.35 } do
-		local w = part(Vector3.new(0.85, 0.85, 0.1), C * at(x, 1.6, 1.93), "ffc25a", Enum.Material.Neon)
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = w.Color, 12, 0.5
-		l.Parent = w
+	-- cabin, with warm light in the windows
+	local C = at(-7.6, 0, -8.8) * CFrame.Angles(0, math.rad(26), 0)
+	W.model("cabin", C, 1, f)
+	local glow = W.model("cabin_glow", C, 1, f)
+	glow.TextureID, glow.Color, glow.Material, glow.CastShadow = "", Color3.fromHex("f08a24"), Enum.Material.Neon, false
+	local warm = part(Vector3.new(0.2, 0.2, 0.2), C * at(0, 1.5, 2.6), "ffffff")
+	warm.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = Color3.fromHex("ffb648"), 16, 0.9
+	l.Parent = warm
+	-- soft drifts here and there
+	for _, d in { { -5.2, -5.6, 1.1 }, { 4.4, -7.4, 1.3 }, { -10.8, -5.4, 1.5 }, { 10.6, -5.2, 1.4 }, { 0.4, -8.6, 1.2 } } do
+		W.model("mound", at(d[1], -0.1, d[2]) * CFrame.Angles(0, d[1], 0), d[3], f)
 	end
 	-- string lights between posts
 	local posts, colours = { { -6.2, -4.6 }, { -2.3, -6.2 }, { 2.3, -6.2 }, { 6.2, -4.6 } }, { "ffd98a", "ff6b78", "7fd0ff", "8dffbb" }
 	for i, p in posts do
-		part(Vector3.new(3.4, 0.17, 0.17), at(p[1], 1.7, p[2]) * CFrame.Angles(0, 0, math.rad(90)), "7b452b", Enum.Material.Wood, "tube")
-		part(Vector3.new(0.34, 0.24, 0.34), at(p[1], 3.45, p[2]), "ffffff", nil, "ball")
+		W.model("post", at(p[1], 0, p[2]), 1, f)
 		local q = posts[i + 1]
 		if q then
 			for k = 1, 8 do
@@ -90,14 +79,18 @@ function W.build()
 		end
 	end
 	-- the big tree with lights
-	pine(7.6, -8.6, 2.7, "2f8a66")
-	for i = 0, 40 do
-		local t = i / 40
+	W.model("pineA", at(7.6, 0, -8.6), 2.1, f)
+	for i = 0, 54 do
+		local t = i / 54
+		local tier = math.floor(t * 4.999)
 		local a = i * 2.4
-		local r = (1 - t) * 2.35
-		part(Vector3.new(0.24, 0.24, 0.24), at(7.6 + math.cos(a) * r, 2.2 + t * 5.6, -8.6 + math.sin(a) * r), colours[i % 4 + 1], Enum.Material.Neon, "ball")
+		local r = (1.25 - tier * 0.21) * 1.03 * 2.1
+		part(Vector3.new(0.22, 0.22, 0.22), at(7.6 + math.cos(a) * r, (0.47 + tier * 0.62) * 2.1, -8.6 + math.sin(a) * r), colours[i % 4 + 1], Enum.Material.Neon, "ball")
 	end
-	part(Vector3.new(0.75, 0.75, 0.75), at(7.6, 9.1, -8.6), "ffd24a", Enum.Material.Neon, "ball")
+	local star = W.model("star", at(7.6, 9.1, -8.6) * CFrame.Angles(0, -0.5, 0), 1.25, f)
+	star.TextureID, star.Color, star.Material = "", Color3.fromHex("ffd24a"), Enum.Material.Neon
+	W.model("gift", at(5.9, 0, -6.6) * CFrame.Angles(0, -0.4, 0), 0.95, f)
+	W.model("gift", at(9.1, 0, -6.3) * CFrame.Angles(0, 0.5, 0), 0.8, f)
 	-- hills on the horizon
 	for i = 0, 8 do
 		part(Vector3.new(22, rng:NextNumber(8, 15), 12), at(-40 + i * 10, -1, -34 - (i % 2) * 5), if i % 2 == 0 then "cfcfe6" else "dcd8ea", nil, "ball")
@@ -126,7 +119,7 @@ function W.build()
 	b.Intensity, b.Size, b.Threshold = 0.5, 22, 1.6
 	b.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Saturation, cc.Contrast = 0.12, 0.06
+	cc.Saturation, cc.Contrast = 0.02, 0.04
 	cc.Parent = Lighting
 	return f
 end

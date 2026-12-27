@@ -11,7 +11,7 @@ const POWERS=[
 {k:'sleigh',n:'Sleigh Ride',s:'Sleigh',d:'Fly out of reach and drop coal on a rival for 2 lives. A fort takes one',aim:1},
 {k:'boulder',n:'Boulder',s:'Boulder',d:'Throw a free giant snowball',aim:1},
 {k:'double',n:'Sugar rush',s:'Double',d:'Throw two free snowballs at once',aim:1},
-{k:'hammer',n:'Ice hammer',s:'Hammer',d:'Slam a rival for a life and freeze them. A fort takes the hit, but breaks',aim:1},
+{k:'hammer',n:'Ice hammer',s:'Hammer',d:'Slam a rival for a life and freeze their move this round. A fort takes the hit, but breaks',aim:1},
 // Krampus, unlocked with a code. His power starts a round early and hits everyone, and he has a passive on top
 {k:'wrath',n:'Naughty list',s:'List',d:'Hits every rival for a life. Blocking stops it. Heals you if it lands'},
 {k:'decoy',n:'Decoy',s:'Decoy',d:'Nothing hits you this round. Throws at you hit another rival instead'},
@@ -139,6 +139,8 @@ function resolve(m,acts,rnd=Math.random){
   if(gone.size)ev.filter(e=>e.k==='wrath').pop().ko=[...gone];
   for(const p of live){const a=A[p.id];if(lists.includes(p)||p.boss)continue;if(gone.has(p.id))A[p.id]={t:'gone',was:a};else if(done||a.to&&gone.has(a.to))A[p.id]={t:'hold',was:a}}}
  for(const i of seen)A[i].eyes=1;
+ // the ice hammer stops whatever its target was doing this round, unless they were hiding or dodging. Nothing is used up. Two hammers swung at each other both land. Raid bosses and Adventure enemies are frozen for the next round instead
+ for(const p of live)if(A[p.id].t==='power'&&POWERS[p.char].k==='hammer'){const q=by(A[p.id].to),a=q&&A[q.id];if(a&&!q.boss&&!q.foe&&!(q.subj&&live.some(x=>x.id===q.subj))&&!['dodge','block','mirror'].includes(st(q))&&['throw','giant','load','power','grab','pass','dig','blizzard'].includes(a.t)&&!(a.t==='power'&&['hammer','wrath'].includes(POWERS[q.char].k)))A[q.id]={t:'iced',was:a}}
  for(const p of live){const t=A[p.id].t;
   if(p.foe){if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant']);if(t==='throw'&&A[p.id].two)shots.push([p,by(A[p.id].to),false]);continue}
   if(t==='block')p.fort--;else p.fort=Math.min(RULES.fort,p.fort+1);
@@ -171,11 +173,11 @@ function resolve(m,acts,rnd=Math.random){
   // Impale: a life, and they kneel. Nobody can attack the one they kneel to for a round
   if(w==='impale'){e.r=ward(q);if(e.r==='hit'){e.n=hurt(q,duel(m)?1:2,p);if(!q.boss)kneel.push([q,p.id]);if(!q.boss&&!q.foe&&!duel(m))p.subj=q.id;if(!q.boss&&!q.foe&&dmg[q.id]<q.hp)e.knee=1}else{if(e.r==='fort')q.fort=0;guarded(q,e.r)}}
   if(w==='rush'){e.ok=st(q)!=='dodge'&&!(q.boss&&m.intent.k==='guard');if(e.ok)e.n=hurt(q,1,p)}
-  // the hammer: a life and a lost turn. A fort takes the blow instead and is smashed, a mirror just stops it
+  // the hammer: a life, and their move is stopped (see 'iced' above). A fort takes the blow instead and is smashed, a mirror just stops it
   // Winter's Edge: two lives. A fort takes one and breaks, a mirror or Krampus' horns just turn the blade
   if(w==='edge'){const z=st(q);e.r=z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit';if(e.r==='mirror'&&!q.boss)q.blocks++;if(e.r==='fort'){q.fort=0;guard.add(q.id);e.n=EDGE(m)>1?hurt(q,1,p):0}// raid bosses don't bleed, so there the extra life lands with the slash. It isn't doubled on a stunned boss
    if(e.r==='hit'){const last=p.hp===1;e.n=hurt(q,EDGE(m)+(last&&q.boss?1/dbl:0),p);if(last&&!q.boss&&!shd){e.bleed=1;cuts.push([q,p.id])}}}
-  if(w==='hammer'){const z=st(q);e.r=z==='dodge'?'dodge':z==='block'?'fort':z==='mirror'?'mirror':'hit';if(e.r==='fort'){q.fort=0;q.blocks++}if(e.r==='mirror')q.blocks++;if(e.r==='hit'){e.n=hurt(q,1,p);if(shd)e.sh=1;else chill.push(q)}}}
+  if(w==='hammer'){const z=st(q);e.r=z==='dodge'?'dodge':z==='block'?'fort':z==='mirror'?'mirror':'hit';if(e.r==='fort'){q.fort=0;q.blocks++}if(e.r==='mirror')q.blocks++;if(e.r==='hit'){e.n=hurt(q,1,p);if(shd)e.sh=1;else if(q.boss||q.foe){chill.push(q);e.cx=1}else if(A[q.id].t==='iced')e.cx=1}}}
  for(const p of live){const a=A[p.id];
   if(a.t==='blizzard'){const e={e:'blizzard',by:p.id,hit:[]};ev.push(e);for(const q of live)if(isFoe(m,p,q)&&!gone.has(q.id)&&!['block','mirror','dodge'].includes(st(q)))e.hit.push([q.id,hurt(q,q.boss?2:1,p)])}
   if(a.t==='pass'){const q=by(a.to);q.ammo=Math.min(RULES.maxAmmo,q.ammo+1);ev.push({e:'pass',by:p.id,to:q.id})}}
