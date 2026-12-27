@@ -627,6 +627,8 @@ async function play(res,after,cb){
  const pay=all('payback');if(pay.length&&!after.over){scale=1;if(cineK<9)shot('arena');await calm();for(const e of pay){const a=by(e.id),g=new T.Vector3(a.home.x,.1,a.home.z);for(let i=0;i<2;i++)wait(i*.1).then(()=>shock(g,2.2+i*1.1,'#ff2438',true));burst(head(a),30,3.4,.12,['#ff2438','#ff7a3a','#fff'],1.1,5);const gl=glow('#ff2438',.1,[a.home.x,1.1*a.s,a.home.z+.4],.9);tmp.add(gl);tw(.6,t=>{gl.scale.setScalar(.4+3.4*t);gl.material.opacity=.9*(1-t);if(t===1){tmp.remove(gl);gl.material.dispose()}});to(a.p,{aR:-2.5,hop:.25},.14,ez.out).then(()=>to(a.p,{aR:0,hop:0},.25));setAmmo(a,Math.min(6,a.ammo+e.n))}cb.on('payback',pay);await wait(.55)}
  for(const e of all('grudge')){await calm();cb.on('grudge',e)}if(all('grudge').length||pay.length)await calm();
  if(ko)await fall(ko);
+ // Trophy: he hops and scoops up a snowball
+ for(const e of all('trophy')){if(after.over)break;await calm();const a=by(e.id),g=new T.Vector3(a.home.x,.1,a.home.z);shock(g,2.2,'#ffd24a',true);burst(head(a),18,2.8,.1,['#ffd24a','#fff']);to(a.p,{hop:.4,aR:-2.6},.16,ez.out).then(()=>to(a.p,{hop:0,aR:0},.24));setAmmo(a,Math.min(6,a.ammo+e.n));cb.on('trophy',e);await wait(.5)}
  // Christmas Miracle: light pours down and he stands back up
  for(const e of all('miracle')){await calm();await miracle(by(e.id),cb)}
  // Last Stand: down to one life, he plants his feet and the fight changes

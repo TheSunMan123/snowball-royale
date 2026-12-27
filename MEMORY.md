@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 27, 2026, after change log entry 49 ("Human Shield").
+**Last updated:** Dec 27, 2026, after change log entry 50 ("Trophy").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -188,7 +188,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Look:** the owner asked for him to be more menacing and sent a painting of a dark rider under a stormy sky. So: near-black ragged cloak and mantle, tarnished gold, a scorched pumpkin with a jagged mouth and a real blaze, and a coal-black horse with red eyes, bared teeth and a wild mane. Keep our own design; don't copy that artwork.
 - The cutscene is `ride` in `rider.js`. Dark fog swallows the village (`murk`), cold mist glows behind him and lightning flashes twice (not with reduced motion). The fog, sky and lights are put back before the charge. It turns toward open snow, so no tree or cabin blocks the camera. The horse is built and drawn once before the match (`saddleUp`), like Nick's sleigh, so it doesn't stutter.
 
-**Uncommons** (green, `UNC` in `SP`, class `unc`/`uncS`) sit between Common and Rare: Bjorn, Ginger and Sammy, free, Dec 27. The owner asked about Yuki too; he's no stronger than a Common in groups (18% with 4 players), so he'd need a small group buff first. Person, 2/3/4/6/8 players: Bjorn 76/28/22/12/10, Ginger 67/41/24/14/10, Sammy 58/44/26/15/11. Rares are only at 24 to 25% with 4 players, so they may need a small buff to stay ahead.
+**Uncommons** (green, `UNC` in `SP`, class `unc`/`uncS`) sit between Common and Rare: Bjorn, Ginger and Sammy, free, Dec 27. The owner asked about Yuki too; he's no stronger than a Common in groups (18% with 4 players), so he'd need a small group buff first. Person, 2/3/4/6/8 players: Bjorn 76/28/22/12/10, Ginger 67/41/24/14/10, Sammy 58/44/26/15/11. 
 
 **Commons** are gray (`COM` in `SP`, class `com`/`comS`), so every character now has an entry in `SP`. Check `!SP[c].free` before asking the account server about a character: only locked ones need it.
 
@@ -201,6 +201,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 **Greg the Grizzly** (`GR`, 24): trap on his wrist, scars, and he is meant to look menacing.
 - **Rage**: finds 2 snowballs (1 in 1v1), then for 3 rounds (`RAGE_N(m)`, 2 in 1v1) each throw hits like a giant for 1 snowball: 2 lives, but a fort stops it completely (since Dec 27; a real giant still takes 1 through). He can't block while raging, except in raids and Adventure.
 - A raging Greg's throws can't be shot through. The gun takes 1 from him like from anyone.
+
+**Trophy, for both of them** (the owner said yes, Dec 27): a rival knocked out by the Hunter's gun, or by a raging Greg, gives him a snowball (event `trophy`, one a round). Not in 1v1, raids or Adventure. Person, 2/3/4/6/8 players: Hunter 67/46/24/13/9 became 67/51/28/14/10, Greg 66/43/24/12/9 became 66/48/31/14/9. Greg's roar stays at 2 snowballs (the owner said so). Tested and turned down for the Hunter, win % with 4 players: 2 snowballs a knockout 32, a ball on every hit 31, 3 shots 37, a new shot on a knockout 39, can't be hit while shooting 32, always bleeds 25. For Greg: roar finds 3 29, Rage 4 rounds 27, a life on a knockout 36, one less from the first hit 37, can't be hit while roaring 31.
 
 **Grudge, the Hunter and Greg's rivalry** (chosen by the owner after testing seven ideas): whoever is hurt by the other holds a grudge, and his next hit on him takes 2 lives instead of 1. The Hunter has to use his gun, so he only gets one if he has a shot left. Once a match each, never more than 2, never through a fort, and a raging or giant hit doesn't spend it. `p.fd` is 1 while he holds it and 2 once it's used; events carry `gd:1`; `feud` is the moment he gets it (`grudge` in `taiga.js`). Works in 1v1.
 - Not to bring back: the first version (the first shot made Greg rage for free, and a raging Greg lost 2 lives to the gun) let a patient Hunter win 74% of 1v1s. A shot that ended his Rage felt wrong to the owner: making him angry and also calming him down.
@@ -483,7 +485,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 **Waiting on the owner**
 - **How do people unlock the Corrupt King?** He's locked with "His shards are still to come". Ideas: a throne room raid (Claude's pick), or a side stage like the Hollow Road.
-- **A small buff for the Rares** (tested Dec 27, not built, waiting for his pick), person with 2/3/4/6/8 players. Hunter now 67/46/24/13/9: **Trophy, a knockout with the gun gives a snowball 67/51/29/14/10** (2 snowballs: 32 with 4), a ball at the start 27, always bleeds 25, a ball on every hit 31, 3 shots 37, a new shot on a knockout 39, can't be hit while shooting 32 and 15 with 8. Greg now 66/43/24/12/9: **Trophy, a knockout while raging gives a snowball 66/48/31/14/9**, roar finds 3 29, Rage 4 rounds 27, a life on a knockout 36, takes one less from the first hit 37, can't be hit while roaring 31. Epics are at 30 to 31 with 4 players and 15 to 16 with 8. 1v1 didn't move for any of them.
 - Shards and chests (the owner's plan, Dec 27): most characters will be locked, and you open chests to get shards and unlock characters. Not designed yet. Rares are free until then. Lumi and Murray are names Claude picked; he may change them.
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
@@ -507,6 +508,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 50 | Dec 27 | Trophy: a knockout gives the Hunter (gun) or Greg (raging) a snowball |
 | 49 | Dec 27 | Human Shield for the Corrupt King, a snowball for each lost life in raids, green Uncommons (Bjorn, Ginger, Sammy), Mjolnir's blue aura |
 | 48 | Dec 27 | The Corrupt King's Impale cutscene: a low lunge with the trident, then "KNEEL!" |
 | 47 | Dec 27 | World 2, the Fallen Kingdom: 15 stages, 9 creatures and bosses, and the Corrupt King as a locked Legendary |

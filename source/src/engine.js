@@ -31,8 +31,8 @@ const POWERS=[
 // Mjolnir, the Storm Ram. His axe goes out this round and comes back at the end of the next one
 {k:'thunder',n:'Thunder Throw',s:'Thunder',d:'Hurl your axe at a rival for a life. Next round it strikes them again, then you catch it. It rests for 2 rounds before you can throw it again. A fort stops each hit',aim:1},
 // The Taiga crew. The Hunter and Greg are rares and rivals, Lumi and Murray are common
-{k:'blast',n:'Double Barrel',s:'Shoot',d:'Fire a snowball for a life. If your target threw at you, it goes right through their snowball. Half the time the hit makes them bleed. Works twice, with a round of rest in between',aim:1},
-{k:'rage',n:'Rage',s:'Rage',d:'Roar and shake loose 2 snowballs. For the next 3 rounds every throw takes 2 lives, but a fort stops it and you can\'t block'},
+{k:'blast',n:'Double Barrel',s:'Shoot',d:'Fire a snowball for a life. If your target threw at you, it goes right through their snowball. Half the time the hit makes them bleed. Works twice, with a round of rest in between. Knock a rival out with it and you find a snowball',aim:1},
+{k:'rage',n:'Rage',s:'Rage',d:'Roar and shake loose 2 snowballs. For the next 3 rounds every throw takes 2 lives, but a fort stops it and you can\'t block. Knock a rival out while you rage and you find a snowball'},
 {k:'pounce',n:'Pounce',s:'Pounce',d:'Leap on a rival for a life. It takes 2 if they\'re reloading or going for the present. A fort stops it',aim:1},
 {k:'antler',n:'Antler catch',s:'Catch',d:'Every snowball thrown at you this round lands in your antlers, and you keep it. You find one more on the way'},
 // 27 and 28 live in the heart of the Hollow Woods, 29 to 36 in the Fallen Kingdom
@@ -146,7 +146,7 @@ function resolve(m,acts,rnd=Math.random){
   if(t==='mirror'||t==='blizzard')p.item=null;
   if(t==='throw'||t==='giant')shots.push([p,by(A[p.id].to),t==='giant'])}
  // powers
- const ward=q=>{const z=st(q);return z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit'},guarded=(q,r)=>{if(r==='fort'||r==='mirror'&&!q.boss){q.blocks++;guard.add(q.id)}},axes=[],shot=[],kneel=[],full=(q,n)=>{q.ammo=Math.min(RULES.maxAmmo,q.ammo+n)},chill=[],cuts=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
+ const ward=q=>{const z=st(q);return z==='dodge'?'dodge':z==='mirror'||q.boss&&m.intent.k==='guard'?'mirror':z==='block'?'fort':'hit'},guarded=(q,r)=>{if(r==='fort'||r==='mirror'&&!q.boss){q.blocks++;guard.add(q.id)}},axes=[],shot=[],bag=[],kneel=[],full=(q,n)=>{q.ammo=Math.min(RULES.maxAmmo,q.ammo+n)},chill=[],cuts=[],guard=new Set(),was=new Map(live.map(p=>[p.id,p.blocks]));
  for(const p of live){const a=A[p.id];if(a.t!=='power'||lists.includes(p))continue;p.pow--;p.ammo-=price(m,p);const w=POWERS[p.char].k,q=a.to&&by(a.to),e={e:'power',by:p.id,c:p.char,k:w,to:POWERS[p.char].aim?a.to:undefined,...(price(m,p)?{cost:price(m,p)}:{})};ev.push(e);
   if(w==='slide')p.ammo=Math.min(RULES.maxAmmo,p.ammo+1);
   if(w==='eyes')p.ammo=Math.min(RULES.maxAmmo,p.ammo+2);
@@ -161,7 +161,7 @@ function resolve(m,acts,rnd=Math.random){
   if(w==='thunder'){e.r=ward(q);if(e.r==='hit')e.n=hurt(q,1,p);else guarded(q,e.r);axes.push([q,p.id])}
   // Double Barrel: lands like a snowball, but a snowball coming the other way from the same rival is blown apart. A raging Greg's is too heavy for that
   if(w==='blast'){p.cool=m.round+1;const b=A[q.id],mad2=q.char===24&&raging(m,q);e.r=q.char===26&&b.t==='power'&&!m.story?'catch':ward(q);if(!mad2&&!q.boss&&(b.t==='throw'||b.t==='giant')&&b.to===p.id){e.pierce=b.t==='giant'?2:1;shot.push([q,p])}
-   if(e.r==='hit'){hitBack=0;e.n=hurt(q,1,p);if(hitBack)e.gd=1;if(!shd&&!duel(m)&&!q.boss&&rnd()<GUN_CUT){e.bleed=1;cuts.push([q,p.id])}}else if(e.r==='catch')full(q,1);else guarded(q,e.r)}
+   if(e.r==='hit'){hitBack=0;e.n=hurt(q,1,p);if(hitBack)e.gd=1;if(!shd)bag.push([p,q]);if(!shd&&!duel(m)&&!q.boss&&rnd()<GUN_CUT){e.bleed=1;cuts.push([q,p.id])}}else if(e.r==='catch')full(q,1);else guarded(q,e.r)}
   if(w==='rage'){const h=p.ammo;full(p,ROAR(m));e.n=p.ammo-h;p.rgS=m.round}
   // Pounce: worse for somebody with their hands full
   if(w==='pounce'){const b=A[q.id].t;e.r=ward(q);if(e.r==='hit'){e.soft=!q.boss&&['load','grab','dig','idle'].includes(b)?1:0;e.n=hurt(q,1+e.soft,p)}else guarded(q,e.r)}
@@ -240,6 +240,8 @@ function resolve(m,acts,rnd=Math.random){
  // in raids there's nobody to hide behind, so there a lost life also gives him a snowball
  if(m.boss)for(const p of live)if(p.alive&&!p.boss&&PASSIVE[p.char]&&PASSIVE[p.char].k==='crown'&&dmg[p.id]>0&&p.ammo<RULES.maxAmmo){p.ammo++;ev.push({e:'payback',id:p.id,n:1,cr:1})}
  for(const p of live)if(p.subj&&(!p.alive||!m.players.some(q=>q.id===p.subj&&q.alive)))p.subj='';
+ // Trophy: the Hunter's gun or a raging Greg buries somebody, and he finds a snowball. One a round, and not in 1v1, raids or Adventure
+ if(!duel(m)&&!m.boss&&!m.story)for(const p of live)if(p.alive&&p.ammo<RULES.maxAmmo&&(p.char===23&&bag.some(([a,q])=>a===p&&!q.alive)||p.char===24&&raging(m,p)&&live.some(q=>!q.alive&&from[q.id].some(([b])=>b===p)))){p.ammo++;ev.push({e:'trophy',id:p.id,n:1})}
  for(const p of live)p.knee='';for(const[q,b]of kneel)if(q.alive)q.knee=b;
  if(m.story)foeAfter(m,A,ev,{live,dmg,by});
  if(heal&&boss.alive)boss.hp=Math.min(boss.max,boss.hp+heal);
