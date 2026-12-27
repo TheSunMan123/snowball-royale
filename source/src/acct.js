@@ -20,6 +20,6 @@ return{enter,resume,record,flush,get user(){return user},get waiting(){return us
  // story progress. The database keeps the best stars for each stage
  async story(s){const u=user;if(!u)return false;const r=await call('sb_story',{p_token:u.token,p_story:s});if(user!==u||!r.me)return false;u.me=r.me;set(u);return true},
  // online proof of owning Krampus: the player gets a ticket, the host checks it with the database
- async ticket(){if(!user)return'';const r=await call('sb_ticket',{p_token:user.token});return r.ticket||''},async owns(t){if(typeof t!=='string'||!t)return{};const r=await call('sb_owns',{p_ticket:t.slice(0,60)});return{8:r.krampus===true,12:r.shogun===true}},
+ async ticket(){if(!user)return'';const r=await call('sb_ticket',{p_token:user.token});return r.ticket||''},async owns(t){if(typeof t!=='string'||!t)return{};const r=await call('sb_owns',{p_ticket:t.slice(0,60)});return{8:r.krampus===true,12:r.shogun===true,22:r.mjolnir===true}},
  out(){const u=user;set(null);if(u)call('sb_logout',{p_token:u.token})},
  async password(o,n){if(!user)return'login';try{const r=await call('sb_password',{p_token:user.token,p_old:await hash(o),p_new:await hash(n)});return r.ok?'':r.error||'net'}catch(e){return'secure'}}}})();

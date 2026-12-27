@@ -58,7 +58,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`, `009_lend_mjolnir.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
@@ -184,7 +184,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Thunder Throw** (`thunder`): he hurls the axe for 1 life. At the end of the next round it falls out of the sky and hits the same rival for 1 more (`b.axe`, event `axe`). Catching it heals him 1 life and gives the power back, so he can throw again. A fort, mirror, dodge or horn guard stops each hit, and the axe comes home either way. In 1v1 he throws it once and catching it doesn't heal. In raids he throws it once.
 - **Storm Charge (passive, `storm`):** blocking a hit charges his next normal throw to take 2 lives (`p.charged`, `fury: 2`). It's used up whether it lands or not (`zp` on the ball event). The owner asked about adding a stun; the advice was no, because 2 lives and a lost turn is too much and freezing is Yuki's thing.
 - **Look, the owner's requests:** a solid handle, dark blue lightning, and only his skull flashing when lightning hits (`xray`, not the rest of the skeleton). **The blade faces forward** when he stands and when he throws, and never twists: `step` in `world.js` keeps the axe upright whatever his arm does. Only the cutscene turns it flat to the camera (`a.kz`), and that happens while the picture cuts. A charged snowball glows and crackles on the way.
-- **Locked for everyone: his shards don't drop yet** (`SP[22]`, `soon: 1`, 7 shards). The owner chose to keep him locked. He shows up as a surprise Legendary bot. A raid for his shards, maybe a frost giant, is an idea for later.
+- **Locked, because his shards don't drop yet** (`SP[22]`, `soon: 1`, 7 shards). The owner chose to keep him locked for players, and asked to borrow him on his own account (Sunny) for now. That's a loan (`mjolnir_loan`, `lent` in `ui.js`), not an unlock: it shows "on loan" and gives no shards. **When his raid is built, end the loan** with `select game.lend_mjolnir('Sunny',false);`, after checking with the owner. He shows up as a surprise Legendary bot. A raid for his shards, maybe a frost giant, is an idea for later.
 - The cutscene plays on his first throw of a match, and later throws are quick.
 
 **Krampus (playable)**
@@ -276,7 +276,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - **The end of a raid shows a reward card** (`rewardCard` in `ui.js`), because the owner found the old line of small white text hard to read. One card per outcome: checking, found, no luck (with a luck bar), too little damage, lost, already owned, guest, one phone. In raids the award boxes hide on phones to make room. Pictures of all of them: `tools/reward_cards.py`.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun. `select game.lend_mjolnir('Name',true);` lends Mjolnir, and `false` takes him back.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
@@ -438,6 +438,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| - | Dec 26 | Mjolnir can be lent to one account. Lent to the owner while his raid isn't built |
 | 38 | Dec 26 | Mjolnir, the Storm Ram, a new Legendary with Thunder Throw and Storm Charge. Locked for now, but he can show up as a surprise bot. Adventure stage 2 is harder |
 | 37 | Dec 26 | Adventure stages 6 to 10 with the Stump and Old Hollow. Pop-ups one at a time. A big Bleeding sign for the Shogun |
 | 36 | Dec 26 | Crow buff: nothing hits it while it circles. Surprise Legendary bots 1 in 7. Midnight Ride shows how many snowballs were stolen. Krampus's boulder is visible again |
