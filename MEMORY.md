@@ -1,14 +1,14 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 32 ("New character: Sammy").
+**Last updated:** Dec 26, 2026, after change log entry 33 ("Adventure").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
 > **This repo is public.** Never write the Krampus code word, passwords or keys here or in a commit message.
 
 ## Contents
-1. [Start here](#start-here) 2. [How the owner likes things done](#how-the-owner-likes-things-done) 3. [How the code is laid out](#how-the-code-is-laid-out) 4. [Game rules](#game-rules) 5. [Characters](#characters) 6. [Raids](#raids) 7. [Bots](#bots) 8. [Online play](#online-play) 9. [Announcer, music and sound](#announcer-music-and-sound) 10. [Look and animation](#look-and-animation) 11. [Balance](#balance) 12. [Testing tools](#testing-tools) 13. [Traps to avoid](#traps-to-avoid) 14. [What's next](#whats-next) 15. [History](#history)
+1. [Start here](#start-here) 2. [How the owner likes things done](#how-the-owner-likes-things-done) 3. [How the code is laid out](#how-the-code-is-laid-out) 4. [Game rules](#game-rules) 5. [Characters](#characters) 6. [Adventure](#adventure) and [Raids](#raids) 7. [Bots](#bots) 8. [Online play](#online-play) 9. [Announcer, music and sound](#announcer-music-and-sound) 10. [Look and animation](#look-and-animation) 11. [Balance](#balance) 12. [Testing tools](#testing-tools) 13. [Traps to avoid](#traps-to-avoid) 14. [What's next](#whats-next) 15. [History](#history)
 
 ## Start here
 
@@ -57,7 +57,9 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`. Already run changes are never edited; add a new numbered file |
+| `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
+| `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
 | `src/index.html` | Page structure and all the CSS |
 | `build.py` | Joins the source, fonts, libraries and sounds into `dist.html` |
@@ -124,6 +126,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - It adds a second picking step: `peekPhase` in `ui.js` (host) and `peek` (every device). `phase` is `peek`, and `phaseV` is `pick` for the owl and `watch` for everyone else. Nobody else can change their move by then, so the picks can safely go to every device.
 - His real move reaches `resolve` with `eyes: 1`. If the clock runs out, he drops out, or he's a bot, `peekMove` in the engine picks the best move for him by trying each one on a copy of the match.
 - **In raids it works for the whole team** (the owner's idea, a small buff): everyone sees the boss's move and who he'll hit. Real teammates keep the move they had and have the same 9 seconds to tap "Keep my pick" or choose another (`team`, `pend` and `kept` in `ui.js`), and bot teammates choose again knowing the move (`scout` in the engine). A bot Hoot triggers it too. It took his raid teams from about 3 points below average to about 2 above.
+- **In team battles it works the same way** (also the owner's idea): his teammates see every pick and may change theirs (`crew` in the engine decides who). It took his team win rate from about 45% to 50, so he's now fair there.
 - His menu card and the raid character screen say so in one short line (`tip` in `RAIDK`). Keep it short enough for one line on a phone.
 - He turns his head all the way round (`gaze` in `world.js`). A person's look plays while they pick, a bot's plays at the start of the round (`pre` on the event tells them apart).
 - One phone: the phone goes back to him after everyone has picked. Two owls can look at once.
@@ -167,6 +170,34 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 - **Unlocked with seven shards**, saved on the account (see [Accounts and saves](#accounts-and-saves)). The old secret code is gone, because the owner asked for that. Online, the host checks with the database that a player really has him (`prove` in `ui.js`, `sb_ticket` and `sb_owns`).
 - **Krampus as a bot:** see Special characters in matches. The announcer warns everyone.
 - **Playable Krampus and the raid boss Krampus are different things.** They share a model, not abilities.
+
+## Adventure
+
+The owner's idea: a story mode through different worlds, each ending with a boss. Solo for now, co-op later.
+
+- **World 1, the Hollow Woods:** a haunted forest with snow. **15 stages** (he first said 30; he agreed to 15 so each one can bring something new): 1 to 5 the edge of the woods, 6 to 10 deep woods, 11 to 15 the heart. **Stages 1 to 5 are built.** The rest show as "Coming soon".
+- **Story:** the village's Christmas lights are gone. Wick, a little lantern and the last light left, leads you after them. Lines are in `TALK` and `AFTER` in `story.js`, at most four short ones per stage, tap to skip. They only play until the stage is beaten.
+- **A stage** is waves of creatures (`WORLDS`, `FOES` in the engine), one player against up to three. It runs on the normal round code: `newStory`, `planS`, `foeMoves`, `foeAfter`, `nextWave`. There's no clock, no sudden death, and powers work from round 1.
+- **Every creature shows its next move** over its head, so a round is a small puzzle. Each has one trick:
+
+| Creature | Lives | Loop | Trick |
+|---|---|---|---|
+| Twig | 1 | pack, throw | The basic one |
+| Crow | 1 | circle, dive | Steals a snowball, or pecks for a life if you have none. Block it, or hit it as it dives. Knock it out and you get your snowballs back |
+| Ghost | 2 | pack, fade, throw | Nothing hits it while faded |
+| Pumpkin | 3 | rest, wind up, giant | One hit while he winds up and he drops it |
+| Strawjack (stage 5) | 7 | swing, rest, call, wind up, giant, rest | Double damage when worn out, 2 damage stops his giant, furious at half health |
+
+- **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
+- **Hoot** can't peek in Adventure, since everyone sees every move. There his power dodges everything and finds 2 snowballs (`STK`).
+- **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
+- **Balance:** win rates for a careful player are 94, 100, 91, 82 and 69% for stages 1 to 5; 44% on stage 5 for someone still learning.
+
+**Planned next, agreed with the owner:**
+- **Stages 6 to 14:** a Stump creature that hides behind a wall you have to break, mixed waves, and a tree mini boss (Old Hollow) at stage 10.
+- **Stage 15, the Headless Horseman:** he steals the lights to keep his pumpkin head burning. You knock the pumpkin off before you can hurt him, and each new one makes him meaner. Hard enough that a good player wins about 1 in 3.
+- **He's also a playable Epic (purple), 6 shards.** Power **Midnight Ride:** charges one rival for 1 life and all their snowballs, a fort stops it. Passive **Lose Your Head:** the first hit knocks his pumpkin off instead of costing a life (if that's too strong in 1v1: giants only take 1 from him).
+- **His shards:** 5% per win on stages 1 to 14, but at most 2 until the boss is beaten. The boss always drops 1. The database must decide the drops, so stage wins need to be saved as matches first.
 
 ## Raids
 
@@ -294,6 +325,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/one_of_each_legendary.py` | The Legendary rule online and on one phone, and the surprise bot odds |
 | `node tools/sim_shard_raids.js` | Wins and raids needed to unlock each character |
 | `python3 tools/film_nick.py open,fort,dragon,krampus`, `photo_nick.py`, `online_nick.py` | His cutscene, menus and Miracle, and a match online |
+| `node tools/check_story_rules.js`, `sim_story.js 1` | Every creature case by case, and win rates per stage and character |
+| `python3 tools/play_story_stage.py 4 0 390 780 x 200` | Plays a stage from the menu to the end with pictures (stage, character, size, name, seconds) |
+| `python3 tools/film_story.py '[["crow"]]' 'load,block' out.mp4 390 780 0` | Films any lineup, move by move. Also `photo_story_round.py` and `photo_story_screens.py` |
+| `python3 tools/accounts_story.py` | Stars on accounts, other devices and offline |
+| `python3 tools/online_owl_team.py` | Hoot sharing his sight with a teammate online |
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
 | `node tools/check_shogun_rules.js`, `sim_shogun.js` | Winter's Edge, Last Stand and the bleed case by case, and his strength |
@@ -316,6 +352,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 ## Traps to avoid
 
+- The woods have fog. It follows the camera (`woodsStep`), because a fixed fog hid everything on small screens where the camera sits further back.
+
 - **`n` in the boss plans is the number of players still alive.** Use `m.players.length` for the team size. Getting this wrong made both bosses go easy on the last survivor.
 - Test players must not see hidden targets on Normal and Nightmare, or groups look stronger than they are.
 - Bots of a different skill change raid difficulty completely. Chill bots once dropped a Normal raid from 49% to 9%.
@@ -333,7 +371,13 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
+**Asked for, do next**
+- **Display names:** the username stays the login, and players can change the name others see.
+- **Teams in a room:** make it obvious how the host moves players and bots between teams (tapping the color button already does it, but the owner didn't notice).
+- The rest of Adventure (see [Adventure](#adventure)).
+
 **Ideas to come back to (nothing built)**
+- **A life back for a knockout** was tested and turned down: the first knockout would win 49% of 4-player matches instead of 37%, and the Legendaries gain most.
 - **Yuki as a Rare** (the owner's idea, for later): a new rarity between free and Epic. He's already the best free character in 1v1 (62%). Color, how to unlock him and how many shards are undecided; Rare would naturally be fewer than an Epic's 6.
 - **Playable ice dragon as a basic character:** a small, round baby dragon, maybe called Frostbite. Power "Swoop": normal throws miss him that round, then he hits a rival for 1 life (a fort blocks it). A giant or a power knocks him down first. Free for everyone. A legendary Frostfang with a cutscene was also sketched, but the owner said that was too strong for a basic character.
 - **Frosty in raids:** he could heal a teammate instead of himself.
@@ -348,6 +392,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 33 | Dec 26 | Adventure: the Hollow Woods, stages 1 to 5. Hoot buff: his team sees the picks in team battles |
 | 32 | Dec 26 | Sammy the leopard seal with Feeding frenzy. Shogun nerf: Last Stand's extra damage isn't doubled on a stunned boss. 1 more health for both Nightmare bosses |
 | 31 | Dec 26 | Shogun rework: Last Stand replaces Discipline, and his slash can make rivals bleed |
 | 30 | Dec 26 | Bjorn nerf and Ginger nerf: their powers cost 1 snowball in 1v1 |
