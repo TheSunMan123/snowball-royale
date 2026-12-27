@@ -502,7 +502,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - More basic characters: Bristle the hedgehog (hurts attackers), Clover the squirrel (0 to 3 damage), Salem the black cat (a rival misses their next throw), Wally the walrus (forts for himself and a friend), Fox, Woodpecker, Turtle, Magpie, Baker mouse, Sleepy bear cub.
 - More legendaries and raids with original heroes: Frost ronin with a shadow shogun raid, Kitsune the spirit fox girl (splits into three), storm fighter, Captain Avalanche, Gadget kid.
 - Other additions mentioned earlier: ghost mode, tournament mode.
-- **Roblox:** a rebuild, not a transfer. The rules, numbers, sounds and models carry over; the code, menus, animations and online play get remade in Roblox Studio. Start with the basic fight and 4 characters, then powers, then raids.
+- **Roblox (started Dec 27, first version plays):** everything is in `roblox/`. `python3 roblox/build.py` makes `out/Snowball Royale.rbxlx`, which opens in Roblox Studio. The owner's copy is in his Documents, "Snowball Royale Roblox". He's signed in to Studio as Sunbuzo.
+  - `Rules.luau` is the web game's rules in Luau: throw, giant, block, reload, sudden death and four powers. `tests/parity.py` replays 4,000 matches through both and they must match every round (needs `tools/luau_runner`, `cargo build --release`).
+  - `Server.server.luau` runs the match (lobby 12 s, bots fill to 4, up to 8 players, 15 s to pick, moves stay secret). `Client.client.luau` is the camera, buttons and animations. `World.luau` builds the arena. `Avatar.luau` builds characters from `Shapes.luau`, the exact shapes of ours (`tools/export_shapes.py` exports more).
+  - **Characters so far:** Pip, Frosty, Rudy, Bjorn. **Not there yet:** the other characters, presents, teams, raids, Adventure, accounts, our own sounds and announcer, and a test with two real players.
+  - **Next:** Blender models (runs in Claude's workspace, `pip install bpy`), which get uploaded to his Roblox account. **Ask him before uploading or publishing anything on Roblox.**
 
 ## History
 
