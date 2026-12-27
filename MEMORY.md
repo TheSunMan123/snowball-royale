@@ -190,6 +190,8 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 
 **Uncommons** (green, `UNC` in `SP`, class `unc`/`uncS`) sit between Common and Rare: Bjorn, Ginger and Sammy, free, Dec 27. The owner asked about Yuki too; he's no stronger than a Common in groups (18% with 4 players), so he'd need a small group buff first. Person, 2/3/4/6/8 players: Bjorn 76/28/22/12/10, Ginger 67/41/24/14/10, Sammy 58/44/26/15/11. Rares are only at 24 to 25% with 4 players, so they may need a small buff to stay ahead.
 
+**Commons** are gray (`COM` in `SP`, class `com`/`comS`), so every character now has an entry in `SP`. Check `!SP[c].free` before asking the account server about a character: only locked ones need it.
+
 **Rares** (blue) sit between the free characters and the Epics. The owner's rules: Rares come in pairs of rivals, and each one gets a single quick cutscene (about a second) for his power, then straight back to the fight. No rivalry scene, just the text "Rivals, The Hunter vs Greg" at the start. They are free for now; how to unlock Rares is undecided.
 
 **The Hunter** (`HU`, 23): brown clothes, puffy mustache, dark purple-blue coonskin hat.
