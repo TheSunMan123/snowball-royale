@@ -482,6 +482,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 ## What's next
 
 **Waiting on the owner**
+- **How do people unlock the Corrupt King?** He's locked with "His shards are still to come". Ideas: a throne room raid (Claude's pick), or a side stage like the Hollow Road.
+- **A small buff for the Rares** (tested Dec 27, not built, waiting for his pick), person with 2/3/4/6/8 players. Hunter now 67/46/24/13/9: **Trophy, a knockout with the gun gives a snowball 67/51/29/14/10** (2 snowballs: 32 with 4), a ball at the start 27, always bleeds 25, a ball on every hit 31, 3 shots 37, a new shot on a knockout 39, can't be hit while shooting 32 and 15 with 8. Greg now 66/43/24/12/9: **Trophy, a knockout while raging gives a snowball 66/48/31/14/9**, roar finds 3 29, Rage 4 rounds 27, a life on a knockout 36, takes one less from the first hit 37, can't be hit while roaring 31. Epics are at 30 to 31 with 4 players and 15 to 16 with 8. 1v1 didn't move for any of them.
 - Shards and chests (the owner's plan, Dec 27): most characters will be locked, and you open chests to get shards and unlock characters. Not designed yet. Rares are free until then. Lumi and Murray are names Claude picked; he may change them.
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
