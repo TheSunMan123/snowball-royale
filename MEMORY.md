@@ -58,7 +58,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`, `009_lend_mjolnir.sql`, `010_horseman_shards.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`, `009_lend_mjolnir.sql`, `010_horseman_shards.sql`, `011_lend_king.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/rider.js` | The Headless Horseman: model, horse, Midnight Ride cutscene, pumpkin flying off. Goes in at `//@@woods`, after `woods.js` |
 | `src/deep.js` | The deep woods (stages 6 to 10), the Stump and Old Hollow. Goes in after `rider.js` |
@@ -127,7 +127,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
-| 37 | **Corrupt King**, legendary, locked for now | **Impale** (leaps with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
+| 37 | **The Corrupt King** (that's his full name in the game), legendary, locked for now, lent to the owner's account | **Impale** (leaps with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
 | 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
 | 23 | **The Hunter**, Rare, free for now | Double Barrel | See below |
 | 24 | **Greg the Grizzly**, Rare, free for now | Rage | See below |
@@ -318,7 +318,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - The crystal is drawn in code (`medal` in `ui.js`), and `shardShow` plays the drop and the final unlock.
 - **The end of a raid shows a reward card** (`rewardCard` in `ui.js`), because the owner found the old line of small white text hard to read. One card per outcome: checking, found, no luck (with a luck bar), too little damage, lost, already owned, guest, one phone. In raids the award boxes hide on phones to make room. Pictures of all of them: `tools/reward_cards.py`.
 - Matches wait on the device (`sbroyale_wait`) until saved, so a bad connection loses nothing. Inside Claude, accounts can't work, so only guest play is offered there.
-- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun. `select game.lend_mjolnir('Name',true);` lends Mjolnir, and `false` takes him back. `select game.give_horseman('Name',6);` sets how many Horseman shards somebody has.
+- **For the owner, in the Supabase SQL editor:** `select * from game.overview;` lists every player. `select game.reset_password('Name','new password');` resets a forgotten password. `select game.give_shards('Name',7);` gives Krampus shards, and a minus number takes them back. `game.give_shogun('Name',6)` does the same for the Shogun. `select game.lend_mjolnir('Name',true);` lends Mjolnir, and `false` takes him back, and `game.lend_king` does the same for the Corrupt King. `select game.give_horseman('Name',6);` sets how many Horseman shards somebody has.
 - A free Supabase project pauses after a week with almost no use, and can be resumed from its dashboard. Until then people can play as guests.
 
 ## Announcer, music and sound
