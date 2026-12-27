@@ -23,7 +23,7 @@ CH.push({n:'Frost Wisp',d:'Frozen flame',b:'#7fdcff',foe:1,top:2.3,f(a){const w=
  a.mou=S(dk,[0,-.085,.318],[.035,.03,.02]);a.h.add(a.mou);a.haze=glow('#7fdcff',2.6,[0,.95,-.15],.4);a.b.add(a.haze);a.shut.position.set(0,-.02,-.13);a.shut.scale.set(.8,.8,1);a.wispy=1}});
 const WS=CH.length-1;
 // how big a creature stands. The Horseman is only this big as a boss
-const bigS=ci=>CH[ci].s||(ci===RI?1.28:0);
+const bigS=ci=>CH[ci].s||(ci===RI?1.28:ci===CK?1.12:0);
 // what they do every frame
 function heartStep(a,dt){if(a.ci===HD){const f=a.dead?null:a.fp,k=a.jk=lerp(a.jk||0,f==='bite'?1:f==='prowl'?.25:.12,Math.min(1,dt*7));a.jaw.rotation.x=.12+k*.42+Math.sin(now*(f==='bite'?16:2.6)+a.ph)*.05*(k+.4)+(a.snap||0);a.h.rotation.x+=f==='bite'?.16:f==='prowl'?.28:0;if(f==='prowl'){a.b.position.x=Math.sin(now*1.7+a.ph)*.16;a.L.rotation.x+=Math.sin(now*6.8+a.ph)*.35;a.R.rotation.x-=Math.sin(now*6.8+a.ph)*.35}else a.b.position.x*=.85;if(k>.6&&Math.random()<dt*7){vA.copy(head(a));vA.y-=.5*a.s;vA.z+=.7*a.s;burst(vA,1,.5,.06,['#ff7a2a','#ffd0a0'],2,1)}}
  if(a.ci===WS&&!a.dead){const f=a.fp==='frost',k=a.fz=lerp(a.fz||0,f?1:0,Math.min(1,dt*5));a.t.children[0]&&(a.t.scale.set(1+k*.13,1-k*.05,1+k*.13));a.h.scale.setScalar(1+k*.1);a.haze.scale.setScalar(2.6+k*1.5+Math.sin(now*4+a.ph)*.12);a.b.rotation.z+=Math.sin(now*2+a.ph)*.06;if(Math.random()<dt*(f?26:5)){const t=rr(0,6.28),r=f?1.3:.4;vA.set(a.g.position.x+Math.cos(t)*r,rr(.5,1.9)*a.s,a.g.position.z+Math.sin(t)*r*.6+.2);burst(vA,1,.3,.07,['#dff8ff','#8fe4ff'],f?-.4:1.5,.6)}}

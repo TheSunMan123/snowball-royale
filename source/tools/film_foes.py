@@ -3,6 +3,7 @@ import json
 # steps the game's clock by hand and saves smooth video: python3 film.py scene out.mp4 [w h]
 from playwright.sync_api import sync_playwright as P
 import subprocess,sys,time,os
+WD=int(os.environ.get('WD',1))
 ST=int(os.environ.get('ST',5))
 wv,mv,out,w,h,ch=sys.argv[1],sys.argv[2].split(","),sys.argv[3],int(sys.argv[4]),int(sys.argv[5]),int(sys.argv[6])
 VC="""window.SB_K8=1;(()=>{let t=0,id=1,q=[],T=[];const RD=Date.now(),st=window.setTimeout.bind(window),rr=window.requestAnimationFrame.bind(window);let man=false;
@@ -13,8 +14,8 @@ window.__man=v=>man=v;(function pump(){if(!man)window.__step(40);st(()=>rr(pump)
 with P() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
     g=b.new_page(viewport={'width':w,'height':h}); g.on('pageerror',lambda e:print('ERR',(e.stack or str(e))[:500])); X=lambda c:g.evaluate("c=>__x(c)",c)
-    g.add_init_script(VC+"localStorage.setItem('sbroyale',JSON.stringify({char:%d,name:'Sunny',seen:true,log:99,st:{'':[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}));"%ch); g.goto('file://'+__import__('os').path.abspath('dbg.html')); g.wait_for_timeout(1500)
-    X("WORLDS[0].stages[%d].w=%s"%(ST,wv)); X("startStage(%d)"%ST); g.wait_for_function("__sb.phase==='pick'",timeout=120000); g.evaluate("__man(true)")
+    g.add_init_script(VC+"localStorage.setItem('sbroyale',JSON.stringify({char:%d,name:'Sunny',seen:true,log:99,st:{'':Array(15).fill(1),'#2':Array(15).fill(1)}}));"%ch); g.goto('file://'+__import__('os').path.abspath('dbg.html')); g.wait_for_timeout(1500)
+    X("WORLDS[%d].stages[%d].w=%s"%(WD,ST,wv)); X("wd=%d;startStage(%d)"%(WD,ST)); g.wait_for_function("__sb.phase==='pick'",timeout=120000); g.evaluate("__man(true)")
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r','15','-i','-','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-crf','20',out],stdin=subprocess.PIPE); n=0
     def step(): 
         global n; g.evaluate("(async()=>{for(let i=0;i<4;i++){window.__skip=i<3;await __step(16.67)}})()"); ff.stdin.write(g.screenshot(type='jpeg',quality=85)); n+=1

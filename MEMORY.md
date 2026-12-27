@@ -65,6 +65,8 @@ Standing wishes, gathered from the whole project:
 | `src/storm.js` | Mjolnir: model, axe, lightning (`bolt`, `spark`, `crackle`), Thunder Throw, the axe coming home. Goes in after `deep.js` |
 | `src/taiga.js` | The Taiga crew: Hunter, Greg, Lumi and Murray, their models and power animations. Goes in after `storm.js` |
 | `src/heart.js` | The heart of the woods: the Hound, the Frost Wisp and the Horseman's moves as a boss. Goes in after `taiga.js` |
+| `src/kingdom.js`, `src/king.js`, `src/castle.js`, `src/crown.js` | World 2, in that order after `heart.js`: its creatures, the King with his trident and throne, the three places, then everybody's poses and attacks (and the King's Impale) |
+| `src/story2.js` | World 2's story lines, icons, boss bars and map. Goes into `ui.js` after `story.js` |
 | `src/crew.jpg` | The group picture in the change log. `build.py` swaps it in for `@@crew.jpg` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
@@ -125,6 +127,7 @@ Slot numbers are used everywhere in the code (`POWERS[i]`, `CH[i]`, `IC['p'+i]`,
 | 14-18 | Twig, Crow, Ghost, Pumpkin, Strawjack | none | Adventure creatures, not playable |
 | 20-21 | Stump, Old Hollow | none | Adventure creatures, not playable |
 | 19 | **Headless Horseman**, epic, locked for now | Midnight Ride + **Lose Your Head** | See below |
+| 37 | **Corrupt King**, legendary, locked for now | **Impale** (leaps with his trident: 2 lives, 1 in 1v1, and the rival kneels, `p.knee`, so they can't attack him next round; a fort stops it but breaks; 2 damage to raid bosses) + **Broken Crown** (every life he loses recharges Impale, never above one; in 1v1 only once, at 1 life) | Person: 70, 61, 37, 21, 15% at 2, 3, 4, 6, 8 players. Raids 59/19 and 58/24. His own design, from the owner's reference picture (approved Dec 27) |
 | 22 | **Mjolnir, the Storm Ram**, legendary, locked for now | Thunder Throw + **Storm Charge** | See below |
 | 23 | **The Hunter**, Rare, free for now | Double Barrel | See below |
 | 24 | **Greg the Grizzly**, Rare, free for now | Rage | See below |
@@ -241,12 +244,27 @@ The owner's idea: a story mode through different worlds, each ending with a boss
 | Headless Horseman (stage 15) | 6 | charge, wait, burning pumpkin, call a Hound | His pumpkin takes 2 hits before he can be hurt (`p.pk`), and drops 2 snowballs when it comes off. Then he's bare for two rounds, spends a third lighting a new one, and his next order is meaner (`seqs`). The charge takes a life and every snowball. A fort stops the pumpkin but melts |
 | Strawjack (stage 5) | 7 | swing, rest, call, wind up, giant, rest | Double damage when worn out, 2 damage stops his giant, furious at half health |
 
+- **World 2, the Fallen Kingdom** (opens when the Horseman is beaten): the star from the village tree went to the Corrupt King, who traded his kingdom for a crown that can't break. Stages 1 to 5 are the broken yard, 6 to 10 the great hall, 11 to 15 the throne room. Tabs at the top of the map switch worlds (`wd` in `story.js`, 0 or 1; guest progress for world 2 is under `'#2'`). The owner wanted it a little harder than the woods.
+
+| Creature | Lives | Loop | Trick |
+|---|---|---|---|
+| Servant | 1 | pray, pack, throw | If nobody hits him while he prays, somebody else gets a life back |
+| Shieldbearer | 2 | shield, pack, throw | Counts as a block while the shield is up, so only a giant gets through |
+| Crossbow | 1 | reload, aim, fire | The bolt ignores forts. A hit while he aims makes him miss |
+| Gargoyle | 2 | stone, dive | Nothing hurts stone. The dive takes a life or breaks your fort |
+| Empty Armor | 2 | pack, throw | Falls to pieces (`p.pile`) instead of being beaten, and gets up again once unless the pile is hit |
+| Jester | 2 | pack, mock, throw two | Throws at his mirror come back |
+| The Gatekeeper (stage 5) | 8 | shield, halberd, chain, rest | The chain ignores forts, but a hit makes him drop it |
+| The Thorn Queen (stage 10) | 6 | vine, roots, bloom, call, rest | Blooming heals 2 unless she's hit |
+| The Corrupt King (stage 15) | 8 | red lightning, order, Impale, rest, call | Hit him during the order or you kneel. Impale takes 2 or breaks your fort |
+
 - **Between waves** you pick a life, 3 snowballs or your power back (`BOONS`). **Stars** are the lives you finish with, up to 3.
 - **Hoot** can't peek in Adventure, since everyone sees every move. There his power dodges everything and finds 2 snowballs (`STK`).
 - **Progress** is `P.st` on the device and `story` in the database (`sb_story`, best stars per stage). A guest's stars move to the account when they log in.
 - **Balance:** win rates for a careful player are 94, 94, 91, 71, 64, 78, 76, 63, 57 and 53% for stages 1 to 10 (someone still learning: 29% on stage 10); 37% on stage 5 for someone still learning. The owner found circling pointless when crows could be shot out of it, so it was made untouchable (stages 4 and 5 were 81 and 67% before). Giving crows 2 lives was tried too: stage 5 dropped to 43%. Stage 2 was too easy (99%), so both its waves are now a Crow and a Twig: 81% for someone still learning, 94% for a careful player.
 
 - **Stages 11 to 15, win rates** for learner / careful / expert: 70/85/98, 40/61/84, 55/82/97, 20/45/75, and 9/29/68 for the Horseman (about 1 in 3 was the aim). The Hollow Road is 35/56/76.
+- **World 2 win rates** come from `tools/sim_story_think.js`, a player who thinks two rounds ahead (it's stronger than the older one: careful is 85% on the Horseman). Learner / careful / expert: 94/100/100, 66/100/100, 97/100/100, 86/100/100, 72/94/100 (Gatekeeper), 81/98/100, 70/98/100, 59/91/100, 47/97/100, 19/80/97 (Thorn Queen), 55/95/98, 69/91/100, 41/81/97, 45/79/100, 22/52/84 (the King). The Horseman with the same player: 30/85/100.
 - **The Hollow Road** (the owner's idea): a side stage on the map that opens when the Horseman is beaten. Three random waves from the whole woods (`WORLDS[0].road`, `roadWaves`), never a boss, as often as you like. Stage number `'road'`.
 - **Horseman shards**, 6 to unlock: the first win over him always gives one, repeat wins 30%, the road 20%, with the usual luck rule at 1.5 (at most 8 road wins for one, about 21 on average for all of them). These wins are saved as matches of kind `rider` and `road`, kept out of the player's normal stats. The database decides (`sb_save`); `RODDS` in `story.js` only shows it.
 
@@ -412,6 +430,8 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/film_shogun_strike.py open,fort,dragon,krampus`, `film_shogun_moves.py` | His strike and other moves, frame by frame |
 | `python3 tools/film_shogun_match.py "power" out.mp4 390 780 3` | A smooth film of his strike in a match. `fort` for a rival behind a fort, and `TT=1` in front picks another rival |
 | `node tools/sim_shards.js`, `sim_yuki_raids.js`, `sim_raid_damage.js` | Raids needed to unlock Krampus, Yuki against other characters, and damage by kind of player |
+| `node tools/check_kingdom_rules.js`, `node tools/sim_story_think.js 0 14 1` | World 2 and King rules case by case, and win rates for any world with a player who thinks ahead |
+| `python3 tools/photo_models.py 29,30 out.png`, `photo_kingdom_menus.py` | Any characters side by side with their triangle counts, and the King's menus and World 2's map |
 | `node tools/check_heart_rules.js`, `python3 tools/horseman_shards.py` | The Hound, Frost Wisp, Horseman boss and road rules, and his shards from first win to unlock against the local database |
 | `python3 tools/film_foes.py`, `photo_stage.py` | Films any creatures frame by frame (`ST=14` picks the stage), and photographs a stage at four screen sizes |
 | `node db/check_accounts.mjs` | The account database on a local copy: names, passwords, fake data, limits (needs `npm i @electric-sql/pglite`) |
@@ -453,12 +473,11 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 ## What's next
 
 **Waiting on the owner**
+- **How do people unlock the Corrupt King?** He's locked with "His shards are still to come". Ideas: a throne room raid, or a side stage like the Hollow Road.
+- **The King's kit was changed after he approved it, tell him:** with 1 life per Impale and one recharge he won only 22% of 4-player matches, like a Common. Impale now takes 2 lives (1 in 1v1), and Broken Crown gives it back after every life he loses (once in 1v1): 37%.
 - Shards and chests (the owner's plan, Dec 27): most characters will be locked, and you open chests to get shards and unlock characters. Not designed yet. Rares are free until then. Lumi and Murray are names Claude picked; he may change them.
 - Should Nick stay free? A free legendary means many people will pick the strongest character. Special delivery (open a present) is unused now and could go to a new free character.
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 7 right for surprise Legendaries?
-
-**Asked for, do next**
-- **World 2, the Fallen Kingdom:** 15 stages, a little harder than the woods, ending with the **Corrupt King** (Legendary, locked). Kit agreed: **Impale** (leaps and stabs with a black trident and red lightning, 1 life, and the rival **kneels**: they can't attack him next round) and **Broken Crown** (the first time he drops to 1 life, Impale comes back once).
 
 **Ideas to come back to (nothing built)**
 - **Hard mode for Adventure** (agreed, for later): opens after beating the woods, so the normal stages stay friendly for new players.
@@ -479,6 +498,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 47 | Dec 27 | World 2, the Fallen Kingdom: 15 stages, 9 creatures and bosses, and the Corrupt King as a locked Legendary |
 | 46 | Dec 27 | The Hollow Woods finished: stages 11 to 15, the Hound, the Frost Wisp, the Horseman as a boss, his shards and the Hollow Road |
 | 45 | Dec 27 | Greg nerf: a fort fully blocks his raging throws |
 | 44 | Dec 27 | Bandage, a move that stops bleeding. Raid bosses don't bleed, and Last Stand's slash does 3 to them instead |
