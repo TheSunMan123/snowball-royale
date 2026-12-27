@@ -1,7 +1,7 @@
 # Snowball Royale: project memory
 
 Everything needed to pick this game up on any computer, in any chat, with any assistant. Read this first.
-**Last updated:** Dec 26, 2026, after change log entry 33 ("Adventure").
+**Last updated:** Dec 26, 2026, after change log entry 34 ("Names and teams").
 
 > **Rule for whoever works on this:** every change to the game also updates this file, in the same commit. Update the sections it touches, add a line to [History](#history), and move finished items out of [What's next](#whats-next). `tools/ship.sh` refuses to upload if this file wasn't touched.
 >
@@ -57,7 +57,7 @@ Standing wishes, gathered from the whole project:
 | `src/ui.js` | Menus, match flow, cards, tags, online lobby, change log, saved settings |
 | `src/net.js` | Online rooms. Exposes `Net` |
 | `src/acct.js` | Player accounts and saving matches. Exposes `Acct` |
-| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`. Already run changes are never edited; add a new numbered file |
+| `db/*.sql` | The whole Supabase database, in order: `001_accounts.sql`, `002_krampus_shards.sql`, `003_shard_odds.sql`, `004_take_part.sql`, `005_shogun_shards.sql`, `006_seven_shards.sql`, `007_adventure.sql`, `008_display_names.sql`. Already run changes are never edited; add a new numbered file |
 | `src/woods.js` | The haunted forest, its creatures and their animations. `build.py` drops it into `world.js` at `//@@woods` |
 | `src/story.js` | Adventure: map, story lines, waves, stars. `build.py` drops it into `ui.js` at `//@@story` |
 | `src/audio.js` | Music, announcer, sound effects. Exposes `Snd` |
@@ -229,6 +229,8 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 
 ## Online play
 
+- **Teams in a room:** `lobList` groups everyone by team, and the host taps a color to move any player or bot (guests only themselves). Uneven teams are allowed. Shuffle deals everyone out evenly. New bots and players go to the smallest team, and nobody else moves when someone joins.
+
 - 4-letter room codes. The host's device runs the match and sends results to everyone.
 - Messages travel over free public relays (MQTT: emqx, hivemq, mosquitto, eclipseprojects), several at once, with a direct connection (PeerJS) as a backup. Rooms need no server of our own.
 - Inside Claude it uses Claude's own room feature instead, where friends must be signed in and invited.
@@ -239,6 +241,7 @@ Everyone works together against one boss. The Raids box on the menu lists them f
 - **Where:** a free Supabase project called `snowball-royale` in the owner's account (project id `cozcqoiwwcqwpiudohkf`). Change it with a migration, and add the same SQL to `source/db/` as the next numbered file. Don't touch his other two projects, `cortexhub` and `anki-clash`.
 - **Before the menu** there's a login screen (`gate` in `ui.js`): log in, create an account (in-game name and password typed twice, no email), or play as a guest. Guests save nothing.
 - **What's saved:** one row per finished match (mode, raid and difficulty, character, win or loss, hits, knockouts, rounds, time played), plus visits and last seen. The profile page shows the totals. Leaving after round 1 counts as a loss. One phone games aren't saved. A tie counts as a win.
+- **Display names** (the owner's idea): the username is only for logging in, and `display` is what others see (`shown()` in `ui.js`, `sb_display`). Changed from the profile. Same spelling rules, unique, and nobody can use another player's username.
 - **Safety:** the tables sit in a private `game` schema the website can't read. The site can only call the `sb_` functions, and each checks the login. Passwords are scrambled on the device and again in the database, login tokens are stored only as fingerprints, and guessing is limited. Supabase's checker lists the `sb_` functions as public; that's on purpose.
 - **The key in `acct.js` is Supabase's public key**, made to be in web pages. The secret or service key must never go in this repo.
 - **Limits:** the page reports its own results, so a technical person could fake wins, up to 60 matches an hour. Anything worth unlocking should be decided in the database, not by the page.
@@ -329,6 +332,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `python3 tools/play_story_stage.py 4 0 390 780 x 200` | Plays a stage from the menu to the end with pictures (stage, character, size, name, seconds) |
 | `python3 tools/film_story.py '[["crow"]]' 'load,block' out.mp4 390 780 0` | Films any lineup, move by move. Also `photo_story_round.py` and `photo_story_screens.py` |
 | `python3 tools/accounts_story.py` | Stars on accounts, other devices and offline |
+| `python3 tools/names_and_teams.py` | Display names and moving players between teams, with two devices |
 | `python3 tools/online_owl_team.py` | Hoot sharing his sight with a teammate online |
 | `node tools/check_sammy_rules.js`, `sim_sammy.js`, `python3 tools/online_sammy.py` | Feeding frenzy case by case, his strength, and two phones agreeing online |
 | `python3 tools/photo_character_grid.py` | The character grid at three phone sizes |
@@ -372,8 +376,6 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 - Feedback from playing with friends on real phones: does the roar sound right, does the dragon run smoothly, is 1 in 8 right for the Krampus bot?
 
 **Asked for, do next**
-- **Display names:** the username stays the login, and players can change the name others see.
-- **Teams in a room:** make it obvious how the host moves players and bots between teams (tapping the color button already does it, but the owner didn't notice).
 - The rest of Adventure (see [Adventure](#adventure)).
 
 **Ideas to come back to (nothing built)**
@@ -392,6 +394,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 34 | Dec 26 | Display names. The host can move players and bots between teams, plus Shuffle |
 | 33 | Dec 26 | Adventure: the Hollow Woods, stages 1 to 5. Hoot buff: his team sees the picks in team battles |
 | 32 | Dec 26 | Sammy the leopard seal with Feeding frenzy. Shogun nerf: Last Stand's extra damage isn't doubled on a stunned boss. 1 more health for both Nightmare bosses |
 | 31 | Dec 26 | Shogun rework: Last Stand replaces Discipline, and his slash can make rivals bleed |

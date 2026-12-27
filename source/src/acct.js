@@ -16,7 +16,7 @@ async function flush(){clearTimeout(timer);if(busy||!user)return;busy=true;try{f
   if(r.error==='login'){set(null);break}if(r.error==='net'||r.error==='slow'){timer=setTimeout(flush,r.error==='net'?20000:300000);break}
   wait=wait.filter(x=>x!==w);put('sbroyale_wait',wait);if(r.me){const was=user.me;user.me=r.me;set(user);saved(w.m,r,was)}}}finally{busy=false;on()}}
 addEventListener('online',()=>flush());
-return{enter,resume,record,flush,get user(){return user},get waiting(){return user?wait.filter(w=>w.who===user.name).length:0},get had(){return!!get('sbroyale_had',0)},onchange:f=>on=f,onsaved:f=>saved=f,onlogin:f=>logged=f,
+return{enter,resume,record,flush,get user(){return user},get waiting(){return user?wait.filter(w=>w.who===user.name).length:0},get had(){return!!get('sbroyale_had',0)},onchange:f=>on=f,async display(n){const u=user;if(!u)return'login';const r=await call('sb_display',{p_token:u.token,p_name:n});if(user!==u||!r.me)return r.error||'net';u.me=r.me;set(u);return''},onsaved:f=>saved=f,onlogin:f=>logged=f,
  // story progress. The database keeps the best stars for each stage
  async story(s){const u=user;if(!u)return false;const r=await call('sb_story',{p_token:u.token,p_story:s});if(user!==u||!r.me)return false;u.me=r.me;set(u);return true},
  // online proof of owning Krampus: the player gets a ticket, the host checks it with the database
