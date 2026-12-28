@@ -508,14 +508,16 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 
 ## Roblox version
 
-`python3 roblox/build.py` makes `roblox/out/Snowball Royale.rbxlx`, which opens in Roblox Studio (he's signed in as Sunbuzo). His copy is in Documents, "Snowball Royale Roblox". **Never publish the game to Roblox without asking him.** He said yes to uploading models, pictures and sounds to his account when the fee is 0 Robux.
+`python3 roblox/build.py` makes `roblox/out/Snowball Royale.rbxlx`, which opens in Roblox Studio (he's signed in as Sunbuzo). His copy is in Documents, "Snowball Royale Roblox". **A private copy is on Roblox (Dec 27, only his account can open it), so he can try it on his phone.** To update it: File > Publish As > Snowball Royale > overwrite. Never make it public without asking him. He said yes to uploading models, pictures and sounds to his account when the fee is 0 Robux.
 
 **Web first, then Roblox** (his rule): new gameplay is settled in the web version, then moved over in batches.
 
 ### What's in it
 - 20 characters with every power, cutscene, item and passive, on the web game's timing. Presents, sudden death, bots, surprise legends as bots, 15 second picks, Hoot's peek, up to 8 players. The five from raids and Adventure (Krampus, Shogun, Horseman, Mjolnir, King) are locked for everyone except the owner; how to unlock them in Roblox is undecided.
 - **Only in Roblox so far:** levels, three goals a day, eight snowball colours unlocked by level (looks only, never strength), a results screen with Play again, "Skip to the end" when only bots are left, arrows that show a new player who to hit, keyboard (1 to 9, arrows, Enter) and controller, and an invite button. Missing a day costs nothing: that's on purpose, it's a game for kids.
-- **Not there yet:** teams, raids, Adventure, web accounts, a shop, publishing.
+- **Power cards play a clip** instead of showing text (his idea, Dec 27: kids won't read). Keep words to about six; the full rules are behind the "i" button.
+- **Not there yet:** teams, raids, Adventure, web accounts, a shop.
+- **The plan (he agreed Dec 27):** no raids or Adventure in Roblox yet. First 10 to 20 people try it, and we watch whether they press Play again without being asked. If yes: a small looks-only shop, less Christmas, then release. If no: keep the characters and try a game where you run around and throw in real time.
 
 ### Code (`roblox/src/`)
 | File | What it does |
@@ -524,6 +526,7 @@ Run everything from `source/`. The `.py` ones need `pip install playwright` and 
 | `Server.server.luau` | Runs the match. Moves stay secret until everyone has picked. The next round starts when every player's screen says "done" (at most 45 s) |
 | `Save.luau`, `Goals.luau` | Saved progress (Roblox DataStore; if it can't be read it's never written over), levels, goals, colours |
 | `Client.client.luau` | Menu, buttons, names and lives, pop-ups, banners, announcer picks |
+| `Clips.luau` | The little shows behind the power cards: for each character a few cases (picture, a few words, moves for three characters). `demo` in the client plays them live with the real rules, cutscenes at double speed (`S.rate`). A new power needs an entry here |
 | `Menu.luau`, `UI.luau`, `Icons.luau` | Level strip, goals, colours, results. The shared button and icon style, like the web game: icons first, little text |
 | `Show.luau` | Everything that plays after the picks, all powers and cutscenes, ported from world.js, rider.js, storm.js, taiga.js and crown.js |
 | `Stage.luau` | The game clock (slow motion, hit stop), tweens, particles, rings, lightning, night sky, camera |
@@ -541,6 +544,7 @@ One web unit is 3 studs. Studio turns imported models half way round (`FLIP`).
 - `./game.sh` checks the code and builds the game. `./tour.sh tests/plan1.lua` builds a file that plays scripted rounds, to look at any power (plans 1 to 8; each line is a character and what everybody does). `OUT=folder` says where the copy goes.
 - In Studio: F5 plays, Test > Device Simulator is a phone, F7 is a server where you can add two players. Close old windows first: several at once run his laptop out of memory.
 - Checked Dec 27 in Studio: every power, items, storm, 8 players, full matches start to finish, a phone screen on its side, somebody joining halfway, and two players in one match. **Not checked:** a real phone, two real people over the internet, saving between visits (it needs a published game), the invite button.
+- In Studio, Ctrl+F4 then Ctrl+O reuses the same window; opening on top of an open place makes a new one, and too many are refused.
 - After testing, close every Studio window you opened and hand the screen back.
 - Worth remembering: easing can reach exactly 1 a frame early, so `tw` only passes 1 on the real last frame. The screen size can be 1x1 when the game loads, so everything is laid out again when it changes.
 
@@ -550,6 +554,7 @@ Newest first. The in-game change log (`LOG` in `ui.js`) has the same entries in 
 
 | # | Date | Change |
 |---|---|---|
+| 53 | Dec 27 | Roblox: tapping a power plays a short clip of it, for all 20 characters. A private copy is on Roblox for phone testing |
 | 52 | Dec 27 | Roblox version: the whole cast with every power, a menu like the web one, levels, daily goals, snowball colours and a results screen. The web game didn't change |
 | 51 | Dec 27 | Yuki's Ice hammer stops the rival's move in the same round instead of their next one |
 | 50 | Dec 27 | Trophy: a knockout gives the Hunter (gun) or Greg (raging) a snowball |

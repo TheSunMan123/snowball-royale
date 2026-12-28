@@ -22,13 +22,13 @@ def cast():
         o+=', pieces = { '+', '.join('{ "%s", "%s" }'%(k,k[len(n)+1:].split('_glow')[0]) for k in IDS if k.startswith(n+'_'))+' } }\n'
     return o+'return C\n'
 open(H+'src/Cast.luau','w').write(cast())
-assert not any(']]>' in S(f) for f in ('World','Models','Sounds','Audio','Engine','Stage','Avatar','Cast','Show','UI','Icons','Goals','Menu','Save','Server.server','Client.client'))
+assert not any(']]>' in S(f) for f in ('World','Models','Sounds','Audio','Engine','Stage','Avatar','Cast','Show','UI','Icons','Goals','Menu','Clips','Save','Server.server','Client.client'))
 TOUR=open(H+'tests/Tour.server.luau').read().replace('--PLAN',os.environ.get('TOUR',''))
 x='<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">\n'
 x+=item('Workspace','Workspace','<bool name="StreamingEnabled">false</bool>')
 x+=item('Lighting','Lighting','<token name="Technology">4</token>')
 x+=item('Players','Players','<bool name="CharacterAutoLoads">false</bool><int name="MaxPlayersInternal">8</int>')
-x+=item('ReplicatedStorage','ReplicatedStorage','',item('Folder','Shared','',''.join(item('ModuleScript',f,src(f)) for f in('Engine','World','Stage','Avatar','Models','Cast','Show','UI','Icons','Goals','Menu','Sounds','Audio')))+item('Folder','Meshes','',''.join(mesh(n,m) for n,m in IDS.items()))+item('Folder','Paints','',''.join(item('StringValue',k,f'<string name="Value">{v}</string>') for k,v in PA.items()))+item('Folder','Sheets','',''.join(item('StringValue',k,f'<string name="Value">rbxassetid://{v}</string>') for k,v in J('models/sheet_ids.json').items()))+item('Folder','SoundIds','',''.join(item('StringValue',k,f'<string name="Value">rbxassetid://{v}</string>') for k,v in SND.items())))
+x+=item('ReplicatedStorage','ReplicatedStorage','',item('Folder','Shared','',''.join(item('ModuleScript',f,src(f)) for f in('Engine','World','Stage','Avatar','Models','Cast','Show','UI','Icons','Goals','Menu','Clips','Sounds','Audio')))+item('Folder','Meshes','',''.join(mesh(n,m) for n,m in IDS.items()))+item('Folder','Paints','',''.join(item('StringValue',k,f'<string name="Value">{v}</string>') for k,v in PA.items()))+item('Folder','Sheets','',''.join(item('StringValue',k,f'<string name="Value">rbxassetid://{v}</string>') for k,v in J('models/sheet_ids.json').items()))+item('Folder','SoundIds','',''.join(item('StringValue',k,f'<string name="Value">rbxassetid://{v}</string>') for k,v in SND.items())))
 x+=item('ServerScriptService','ServerScriptService','',item('Script','Server',(src('Server.server') if not os.environ.get('TOUR') else f'<ProtectedString name="Source"><![CDATA[{TOUR}]]></ProtectedString>'))+item('ModuleScript','Save',src('Save')))
 x+=item('StarterGui','StarterGui','<token name="ScreenOrientation">2</token>')
 x+=item('StarterPlayer','StarterPlayer','',item('StarterPlayerScripts','StarterPlayerScripts','',item('LocalScript','Client',src('Client.client'))))

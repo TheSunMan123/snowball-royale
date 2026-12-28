@@ -373,7 +373,7 @@ end
 hud = function()
 	local p = match and mine()
 	local open = match ~= nil and not inFilm and phase ~= "lobby"
-	top.Visible = open and phase ~= "over"
+	top.Visible = open and phase ~= "over" and phase ~= "demo"
 	dock.Visible = open and p ~= nil and T(p.alive) and phase ~= "over"
 	hint.Visible = open and p ~= nil and T(p.alive) and (phase == "pick" or phase == "peek")
 	mineBox.Visible = open and p ~= nil and phase ~= "over"
@@ -439,7 +439,7 @@ local function nextRival(step)
 	choose(arm or (if choice and choice.to then choice.t else "throw"), L[k].id)
 end
 local DIGIT = { One = 1, Two = 2, Three = 3, Four = 4, Five = 5, Six = 6, Seven = 7, Eight = 8, Nine = 9 }
-local menuKey, overKey, endKey
+local menuKey, overKey, endKey, demoKey
 UIS.InputBegan:Connect(function(input, used)
 	local k = input.KeyCode.Name
 	if used or k == "Unknown" then
@@ -447,6 +447,8 @@ UIS.InputBegan:Connect(function(input, used)
 	end
 	if phase == "lobby" then
 		return menuKey(k)
+	elseif phase == "demo" then
+		return demoKey(k)
 	elseif phase == "over" then
 		if k == "Return" or k == "Space" or k == "ButtonA" then
 			overKey("again")
@@ -1044,7 +1046,10 @@ for i = 1, 2 do
 	local x = G.button(lobby, { ZIndex = 2 }, G.TINT.white, 18)
 	x.icon = icon(x.face, "p0", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(0, 46, 0, 46) })
 	x.kind = text(x.face, { Position = UDim2.new(0, 56, 0.12, 0), Size = UDim2.new(1, -66, 0.27, 0), Font = BODY, Text = if i == 1 then "POWER" else "PASSIVE", TextColor3 = Color3.fromHex("6b7fae"), TextXAlignment = LEFT })
-	x.name = text(x.face, { Position = UDim2.new(0, 56, 0.4, 0), Size = UDim2.new(1, -66, 0.44, 0), TextColor3 = INK, TextXAlignment = LEFT })
+	x.name = text(x.face, { Position = UDim2.new(0, 56, 0.4, 0), Size = UDim2.new(1, -102, 0.44, 0), TextColor3 = INK, TextXAlignment = LEFT })
+	-- a play button, because tapping it plays the clip
+	local go = round(make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromHex("22b573"), BorderSizePixel = 0, ZIndex = 3 }, x.b), 1)
+	icon(go, "right", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.54, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 4 })
 	chips[i] = x
 end
 local tip = round(make("Frame", { AnchorPoint = Vector2.new(0.5, 1), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, Visible = false, ZIndex = 6 }, lobby), 18)
@@ -1136,6 +1141,7 @@ local function layLobby()
 		a.b.Position = UDim2.fromOffset(if i == 1 then math.max(40, cw / 2 - 210) else math.min(cw - 40, cw / 2 + 210), (t0 + b0) / 2)
 	end
 end
+local demo = { on = false, n = 0 }
 local tipFor
 local function showTip(i)
 	if tipFor == i or i == nil then
@@ -1152,7 +1158,239 @@ end
 for i, x in chips do
 	x.b.Activated:Connect(function()
 		sfx("tap")
-		showTip(i)
+		demo.start(i)
+	end)
+end
+-- ---- tap a power and see it happen: a short show on the snow with one line of words. The pictures switch between the cases
+do
+	local CLIPS = require(RS.Shared.Clips)
+	local box = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, gui)
+	local panelE = round(make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), BackgroundColor3 = Color3.fromHex("8e9fcf"), BorderSizePixel = 0, ZIndex = 4 }, box), 24)
+	local panel = round(make("Frame", { Size = UDim2.new(1, 0, 1, -6), BorderSizePixel = 0, ZIndex = 4 }, panelE), 24)
+	G.grad(panel, "ffffff", "dfeaff")
+	local pic = icon(panel, "p0", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(62, 62), ZIndex = 5 })
+	local name = text(panel, { Position = UDim2.new(0, 84, 0.13, 0), TextColor3 = Color3.fromHex("6b7fae"), TextXAlignment = LEFT, ZIndex = 5 })
+	local words = make("TextLabel", { Position = UDim2.new(0, 84, 0.36, 0), BackgroundTransparency = 1, Font = FONT, TextColor3 = INK, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true, TextScaled = true, ZIndex = 5 }, panel)
+	make("UITextSizeConstraint", { MaxTextSize = 25, MinTextSize = 12 }, words)
+	local row = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, -2), BackgroundTransparency = 1, ZIndex = 5 }, panel)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+	local close = G.button(box, { AnchorPoint = Vector2.new(0, 0), Size = UDim2.fromOffset(52, 44), ZIndex = 6 }, G.TINT.red, 15)
+	outline(text(close.face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.62), Text = "X", ZIndex = 7 }), Color3.fromHex("99162a"), 2)
+	local info = G.button(box, { AnchorPoint = Vector2.new(0, 0), Size = UDim2.fromOffset(44, 44), ZIndex = 6 }, G.TINT.load, 22)
+	text(info.face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.62), Text = "i", ZIndex = 7 })
+	local cases, bs, at = {}, {}, 1
+	local function lay()
+		S.size()
+		local W, h = math.min(S.W - 20, 680), if S.H < 480 then 88 else 100
+		local n = #cases
+		panelE.Size = UDim2.fromOffset(W, h)
+		row.Size = UDim2.new(0, if n > 1 then n * 64 else 0, 1, -16)
+		local w = W - 84 - 20 - (if n > 1 then n * 64 else 0)
+		name.Size, words.Size = UDim2.new(0, w, 0.2, 0), UDim2.new(0, w, 0.52, 0)
+		close.b.Position, info.b.Position = UDim2.fromOffset(14, 66), UDim2.fromOffset(74, 66)
+		S.top, S.bottom = 70, h + 22
+		if S.cineK == 0 then
+			S.fit()
+		end
+		if tip.Parent == box then
+			tip.Position, tip.Size = UDim2.new(0.5, 0, 1, -(h + 20)), UDim2.fromOffset(math.min(S.W - 24, 520), 0)
+		end
+	end
+	demo.lay = lay
+	local function show(i)
+		local k = cases[i]
+		at = i
+		words.Text = k.t
+		name.Text = if k.pas then E.PASSIVE[myChar + 1].n else E.POWERS[myChar + 1].n .. "  -  from round " .. (E.RULES.power - (if myChar == 8 then 1 else 0))
+		G.setIcon(pic, if k.pas then E.PASSIVE[myChar + 1].k else "p" .. myChar)
+		for j, b in bs do
+			b.line.Thickness = if j == i then 4 else 0
+			b.lift(if j == i then 3 else 0)
+		end
+	end
+	-- what goes to a screen in a real match is a copy too
+	local function copy(o)
+		if type(o) ~= "table" then
+			return if type(o) == "function" then nil else o
+		end
+		local c = {}
+		for k, v in o do
+			c[k] = copy(v)
+		end
+		return c
+	end
+	local function play(k, me)
+		local a, b = if myChar == 0 then 2 else 0, if myChar == 1 then 2 else 1
+		local m = E.newMatch({ { id = "d1", name = WHO[a][1], char = a, bot = true }, { id = "d2", name = WHO[myChar][1], char = myChar, bot = true }, { id = "d3", name = WHO[b][1], char = b, bot = true } }, false, false)
+		m.round = 3
+		for i, p in m.players do
+			p.hp = if k.hp then k.hp[i] else p.hp
+			p.ammo = if k.ammo then k.ammo[i] else p.ammo
+		end
+		if k.used then
+			m.players[2].pow = 0
+		end
+		film(nil)
+		panelE.Visible = true
+		match, disp = copy(m), {}
+		for _, p in match.players do
+			disp[p.id] = p.hp
+		end
+		Show.setup(match, "d1", stage)
+		lay()
+		S.arena(true)
+		buildTags()
+		for _, p in match.players do
+			tag(p.id)
+		end
+		tags.d2.line.Thickness = 3
+		hud()
+		S.wait(0.9)
+		for n, set in k.r do
+			local acts = {}
+			for i, p in m.players do
+				acts[p.id] = if T(p.frozen) then { t = "frozen" } else { t = set[i][1], to = if set[i][2] then m.players[set[i][2]].id else nil }
+			end
+			local res = copy(E.resolve(m, acts, function()
+				return k.rnd or 0.9
+			end))
+			local fin = copy(m)
+			for id, a0 in res.acts do
+				local x = if a0.was then a0.was else a0
+				-- reloading isn't the point, so only the other moves get a picture
+				if x.t ~= "load" and x.t ~= "rest" and x.t ~= "frozen" or k.i == "load" and id == "d3" then
+					chip(id, actIcon(find(id), x), x.t)
+				end
+			end
+			local on, finish = react(res, fin)
+			Show.play(res, fin, function(what, d)
+				-- the big scenes run at double speed here, so the full one stays special
+				if what == "film" then
+					S.rate = 2
+					panelE.Visible = false
+				elseif what == "filmoff" then
+					S.rate = 1
+					panelE.Visible = true
+				elseif what == "cut" then
+					-- the panel already says which power this is
+					for _, e in d do
+						on("cue", { e })
+					end
+					return
+				end
+				on(what, d)
+			end)
+			S.rate = 1
+			finish()
+			match = fin
+			for _, p in match.players do
+				disp[p.id] = p.hp
+				tag(p.id)
+				chip(p.id, nil)
+				local a1 = Show.by(p.id)
+				if a1 then
+					a1:setAmmo(p.ammo)
+					a1.rage = p.char == 24 and T(E.raging(match, p))
+				end
+			end
+			tags.d2.line.Thickness = 3
+			Show.kneeling(match.players)
+			m.round += 1
+			S.wait(if n < #k.r then 0.5 else 1.1)
+		end
+	end
+	function demo.start(which)
+		cases = CLIPS[myChar]
+		if not cases then
+			return
+		end
+		demo.on, phase = true, "demo"
+		demo.n += 1
+		local me = demo.n
+		lobby.Visible, box.Visible = false, true
+		tip.Visible, tip.Parent = false, box
+		for _, b in bs do
+			b.b:Destroy()
+		end
+		bs = {}
+		local first = 1
+		for i, k in cases do
+			if which == 2 and k.pas and first == 1 then
+				first = i
+			end
+			if #cases > 1 then
+				local b = G.button(row, { LayoutOrder = i, Size = UDim2.fromOffset(56, 56), ZIndex = 5 }, if k.pas then G.TINT.power else G.TINT.white, 16)
+				b.line.Color = Color3.fromHex("f39a12")
+				icon(b.face, k.i, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), ZIndex = 6 })
+				local good = k.m == "ok"
+				local w = round(text(b.face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 1, -6), Size = UDim2.fromOffset(if good or k.m == "no" then 22 else 28, 22), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromHex(if good then "22b573" elseif k.m:sub(1, 1) == "+" then "22b573" elseif k.m == "x2" or k.m == "?" then "4a68a8" else "e5344b"), Text = if good then "" elseif k.m == "no" then "X" else k.m, ZIndex = 7 }), 11)
+				make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2), PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }, w)
+				if good then
+					icon(w, "check", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95, 0.95), ZIndex = 8 })
+				end
+				b.b.Activated:Connect(function()
+					sfx("tap")
+					demo.go(i)
+				end)
+				bs[i] = b
+			end
+		end
+		demo.go(first)
+	end
+	-- plays one case, then the next, round and round
+	function demo.go(i)
+		demo.n += 1
+		local me = demo.n
+		show(i)
+		S.go(function()
+			while demo.on and me == demo.n do
+				local ok, err = pcall(play, cases[at], me)
+				if not ok and me == demo.n then
+					warn("The clip stopped: " .. tostring(err))
+					S.wait(1)
+				end
+				if me ~= demo.n then
+					return
+				end
+				show(at % #cases + 1)
+			end
+		end)
+	end
+	-- puts the screen back without touching the menu, for when a match starts in the middle of a clip
+	function demo.stop()
+		if not demo.on then
+			return
+		end
+		demo.on = false
+		demo.n += 1
+		box.Visible = false
+		tip.Visible, tip.Parent = false, lobby
+		tipFor = nil
+		banId += 1
+		ban.Visible = false
+		cutBox:ClearAllChildren()
+		dark.BackgroundTransparency = 1
+		film(nil)
+		for _, g in tags do
+			g.g:Destroy()
+			g.ag:Destroy()
+			g.f:Destroy()
+		end
+		tags = {}
+		match, phase = nil, "lobby"
+	end
+	function demo.has(i)
+		return cases[i] ~= nil
+	end
+	function demo.flip()
+		sfx("tap")
+		showTip(if cases[at].pas then 2 else 1)
+		lay()
+	end
+	info.b.Activated:Connect(demo.flip)
+	close.b.Activated:Connect(function()
+		sfx("tap")
+		demo.close()
 	end)
 end
 -- level, wins, goals and snowball colours
@@ -1232,6 +1470,19 @@ local function go()
 	remote:FireServer({ k = "play" })
 end
 play.b.Activated:Connect(go)
+demoKey = function(k)
+	if k == "Escape" or k == "Backspace" or k == "Return" or k == "Space" or k == "ButtonA" or k == "ButtonB" then
+		sfx("tap")
+		demo.close()
+	elseif k == "E" or k == "ButtonY" then
+		demo.flip()
+	elseif k == "Left" or k == "Right" or k == "A" or k == "D" or k == "ButtonL1" or k == "ButtonR1" then
+		myChar = ORDER[(table.find(ORDER, myChar) - 1 + (if k == "Left" or k == "A" or k == "ButtonL1" then -1 else 1)) % #ORDER + 1]
+		demo.start(1)
+	elseif DIGIT[k] and demo.has(DIGIT[k]) then
+		demo.go(DIGIT[k])
+	end
+end
 menuKey = function(k)
 	local step = ({ Left = -1, A = -1, DPadLeft = -1, ButtonL1 = -1, Right = 1, D = 1, DPadRight = 1, ButtonR1 = 1 })[k]
 	if step then
@@ -1241,8 +1492,9 @@ menuKey = function(k)
 	elseif k == "One" or k == "Two" then
 		sfx("tap")
 		Menu.show(if Menu.page then nil elseif k == "One" then "goals" else "balls")
-	elseif k == "I" or k == "ButtonY" then
-		showTip(1)
+	elseif k == "E" or k == "ButtonY" then
+		sfx("tap")
+		demo.start(1)
 	end
 end
 local relay = function() end
@@ -1251,6 +1503,8 @@ cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		layLobby()
 	elseif phase == "over" then
 		relay()
+	elseif phase == "demo" then
+		demo.lay()
 	elseif match then
 		local was = S.wide
 		S.size()
@@ -1269,7 +1523,15 @@ cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		end
 	end
 end)
+function demo.close()
+	demo.stop()
+	lobby.Visible = true
+	hud()
+	pick(myChar, true)
+	S.view.p, S.view.l, S.view.off = S.goal.p, S.goal.l, S.goal.off
+end
 local function openLobby()
+	demo.stop()
 	run += 1
 	phase, match, choice, pressed, ends = "lobby", nil, nil, false, 0
 	film(nil)
@@ -1352,8 +1614,9 @@ local function onMessage(msg)
 		Menu.hide()
 		lobby.Visible = false
 		quietUI()
+		demo.stop()
 		begin(msg, msg.k == "start")
-	elseif not match then
+	elseif not match or demo.on then
 		return
 	elseif msg.k == "pick" then
 		match, phase, choice, arm, seen, looking = msg.match, "pick", nil, nil, nil, false

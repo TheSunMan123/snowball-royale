@@ -509,10 +509,11 @@ function S.arena(snap)
 	end
 end
 
+S.rate = 1
 S.onStep = function() end
 local function step(raw)
 	raw = math.min(raw, 0.05)
-	local dt = raw * S.scale
+	local dt = raw * S.scale * S.rate
 	if S.freeze > 0 then
 		S.freeze -= raw
 		dt = 0
@@ -581,13 +582,14 @@ Run:BindToRenderStep("Snowball", Enum.RenderPriority.Camera.Value, step)
 
 function S.clear()
 	local me = coroutine.running()
+	local mine = threads[me]
 	for th in threads do
 		if th ~= me and coroutine.status(th) ~= "dead" then
 			pcall(task.cancel, th)
 		end
 	end
-	threads, tws = {}, {}
-	S.scale, S.freeze, S.cineK = 1, 0, 0
+	threads, tws = { [me] = mine }, {}
+	S.scale, S.freeze, S.cineK, S.rate = 1, 0, 0, 1
 	shake, punch, foc.k = 0, 0, 0
 	S.day()
 	for _, q in bits do

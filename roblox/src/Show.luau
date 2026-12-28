@@ -3774,6 +3774,9 @@ end
 function W.clear()
 	S.clear()
 	W.gift, W.beam, W.busy = nil, nil, 0
+	if fire then
+		fire.Brightness = 0
+	end
 	for _, a in avs do
 		a.model:Destroy()
 	end
